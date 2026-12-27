@@ -1,0 +1,18 @@
+{
+	"permissions": {
+		"allow": [
+			"Bash(vendor/bin/phpunit)",
+			"Bash(vendor/bin/phpunit *)",
+			"Bash(vendor/bin/phpcs)",
+			"Bash(vendor/bin/phpcs *)",
+			"Bash(php -l *)",
+			"Bash(npm run build)",
+			"Bash(npm run lint:js)",
+			"Bash(npm run lint:css)",
+			"Bash(git add *)",
+			"Bash(git commit *)",
+			"Bash(git switch *)",
+			"Bash(git push origin develop)"
+		]
+	}
+}
