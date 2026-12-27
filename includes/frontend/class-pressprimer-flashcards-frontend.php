@@ -40,7 +40,8 @@ class PressPrimer_Flashcards_Frontend {
 	/**
 	 * Card themes
 	 *
-	 * Each id has a matching block of rules in src/player/player.css.
+	 * Each id has rules in src/player/player.css, or its own stylesheet in
+	 * assets/css/themes when it carries artwork.
 	 *
 	 * @since 1.0.0
 	 *
@@ -53,6 +54,8 @@ class PressPrimer_Flashcards_Frontend {
 			'chalk'    => __( 'Chalkboard', 'pressprimer-flashcards' ),
 			'bloom'    => __( 'Bloom', 'pressprimer-flashcards' ),
 			'bold'     => __( 'Bold', 'pressprimer-flashcards' ),
+			'papercut' => __( 'Papercut', 'pressprimer-flashcards' ),
+			'riso'     => __( 'Riso print', 'pressprimer-flashcards' ),
 		];
 	}
 
@@ -82,6 +85,8 @@ class PressPrimer_Flashcards_Frontend {
 				'nonce'    => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
 				'nonceUrl' => admin_url( 'admin-ajax.php?action=rest-nonce' ),
 				'cssUrl'   => add_query_arg( 'ver', $asset['version'], PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'build/player.css' ),
+				'assets'   => PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/',
+				'version'  => PRESSPRIMER_FLASHCARDS_VERSION,
 				'siteId'   => get_current_blog_id(),
 
 				/**

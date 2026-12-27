@@ -19,6 +19,13 @@ Flashcards with spaced practice. Build decks and let learners review each card w
 1. Upload the plugin files to `/wp-content/plugins/pressprimer-flashcards/`, or install through the WordPress plugins screen
 2. Activate the plugin through the 'Plugins' screen in WordPress
 
+== Credits ==
+
+* Fredoka, by The Fredoka Project Authors, SIL Open Font License 1.1
+* Bricolage Grotesque, by The Bricolage Grotesque Project Authors, SIL Open Font License 1.1
+
+Both fonts are included in the plugin and load from your own site.
+
 == Changelog ==
 
 = 1.0.0 =

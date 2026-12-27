@@ -9,4 +9,6 @@ export const themes = () => [
 	{ value: 'chalk', label: __( 'Chalkboard', 'pressprimer-flashcards' ) },
 	{ value: 'bloom', label: __( 'Bloom', 'pressprimer-flashcards' ) },
 	{ value: 'bold', label: __( 'Bold', 'pressprimer-flashcards' ) },
+	{ value: 'papercut', label: __( 'Papercut', 'pressprimer-flashcards' ) },
+	{ value: 'riso', label: __( 'Riso print', 'pressprimer-flashcards' ) },
 ];

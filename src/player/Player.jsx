@@ -26,6 +26,11 @@ import {
 
 const EXIT_TIME = 240;
 
+const isPhone = () =>
+	window.matchMedia(
+		'(max-width: 600px), (max-height: 500px) and (pointer: coarse)'
+	).matches;
+
 const byCard = ( list ) =>
 	Object.fromEntries( list.map( ( item ) => [ item.card_id, item ] ) );
 
@@ -42,6 +47,7 @@ export default function Player( { deckId, theme, onBack } ) {
 	const [ failed, setFailed ] = useState( false );
 	const [ progress, setProgress ] = useState( {} );
 	const [ screen, setScreen ] = useState( 'start' );
+	const [ full, setFull ] = useState( false );
 	const [ queue, setQueue ] = useState( [] );
 	const [ planned, setPlanned ] = useState( 0 );
 	const [ index, setIndex ] = useState( 0 );
@@ -122,6 +128,17 @@ export default function Player( { deckId, theme, onBack } ) {
 		? cards.find( ( { id } ) => id === queue[ 0 ] )
 		: cards[ index ];
 
+	// On a phone a session fills the screen, like a study app.
+	const open = ( next ) => {
+		setScreen( next );
+		setFull( next !== 'start' && ( full || isPhone() ) );
+	};
+
+	const close = () => {
+		setScreen( 'start' );
+		setFull( false );
+	};
+
 	const startReview = async () => {
 		let current = { cards, progress, today };
 
@@ -150,14 +167,14 @@ export default function Player( { deckId, theme, onBack } ) {
 		setPlanned( next.length );
 		setFlipped( false );
 		setTurn( ( value ) => value + 1 );
-		setScreen( next.length ? 'review' : 'start' );
+		open( next.length ? 'review' : 'start' );
 	};
 
 	const startBrowse = () => {
 		setIndex( 0 );
 		setFlipped( false );
 		setTurn( ( value ) => value + 1 );
-		setScreen( 'browse' );
+		open( 'browse' );
 	};
 
 	// Let the card fly out, then show what comes next.
@@ -243,6 +260,12 @@ export default function Player( { deckId, theme, onBack } ) {
 	const flip = () => ! leaving && setFlipped( ! flipped );
 
 	const onKeyDown = ( event ) => {
+		if ( event.key === 'Escape' && full ) {
+			event.preventDefault();
+			setFull( false );
+			return;
+		}
+
 		if (
 			! card ||
 			( ! reviewing && screen !== 'browse' ) ||
@@ -326,6 +349,7 @@ export default function Player( { deckId, theme, onBack } ) {
 		<Frame
 			theme={ theme || deck.theme }
 			accent={ deck.accent }
+			full={ full }
 			role="region"
 			aria-label={ deck.title }
 			data-tint={ card ? cards.indexOf( card ) % 4 : 0 }
@@ -470,16 +494,38 @@ export default function Player( { deckId, theme, onBack } ) {
 			{ ( reviewing || screen === 'browse' ) && card && (
 				<div className="study">
 					<div className="bar">
-						<button
-							className="quiet"
-							onClick={ () => setScreen( 'start' ) }
-						>
+						<button className="quiet" onClick={ close }>
 							{ __( 'End', 'pressprimer-flashcards' ) }
 						</button>
 						<div className="track" aria-hidden="true">
 							<i style={ { '--share': share } } />
 						</div>
 						<span className="place">{ place }</span>
+						<button
+							className="quiet icon"
+							aria-label={
+								full
+									? __(
+											'Exit full screen',
+											'pressprimer-flashcards'
+									  )
+									: __(
+											'Full screen',
+											'pressprimer-flashcards'
+									  )
+							}
+							onClick={ () => setFull( ! full ) }
+						>
+							<svg viewBox="0 0 20 20" aria-hidden="true">
+								<path
+									d={
+										full
+											? 'M6.5 2v4.5H2M13.5 2v4.5H18M6.5 18v-4.5H2M13.5 18v-4.5H18'
+											: 'M2 8V2h6M18 8V2h-6M2 12v6h6M18 12v6h-6'
+									}
+								/>
+							</svg>
+						</button>
 					</div>
 
 					<div
@@ -599,7 +645,7 @@ export default function Player( { deckId, theme, onBack } ) {
 					}
 					onExit={ () => {
 						load();
-						setScreen( 'start' );
+						close();
 					} }
 				/>
 			) }
