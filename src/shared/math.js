@@ -24,6 +24,10 @@ const OPTIONS = {
 
 let loading;
 
+// Our own copy. Another plugin's can be a version our styles don't fit.
+let katex;
+let renderIn;
+
 const script = ( url ) =>
 	new Promise( ( resolve, reject ) => {
 		const element = document.createElement( 'script' );
@@ -62,14 +66,16 @@ export function loadMath() {
 	if ( ! loading ) {
 		addStyles( document );
 		loading = ( async () => {
-			// Another plugin may have loaded it already.
-			if ( ! window.katex ) {
-				await script( `${ folder() }katex.min.js` );
-			}
+			const { katex: theirs, renderMathInElement: theirRender } = window;
 
-			if ( ! window.renderMathInElement ) {
-				await script( `${ folder() }contrib/auto-render.min.js` );
-			}
+			await script( `${ folder() }katex.min.js` );
+			await script( `${ folder() }contrib/auto-render.min.js` );
+			katex = window.katex;
+			renderIn = window.renderMathInElement;
+
+			// Other plugins keep the one they loaded.
+			window.katex = theirs || katex;
+			window.renderMathInElement = theirRender || renderIn;
 		} )();
 		loading.catch( () => {
 			loading = null;
@@ -77,6 +83,42 @@ export function loadMath() {
 	}
 
 	return loading;
+}
+
+// KaTeX's own size, and the smallest that is still easy to read. Anything
+// wider than that can be scrolled.
+const SIZE = 1.21;
+const SMALLEST = 0.5;
+
+/**
+ * Shrink formulas that are wider than the element.
+ *
+ * @param {Element} element Element with drawn math.
+ */
+function fit( element ) {
+	const room = element.clientWidth;
+
+	if ( ! room ) {
+		return;
+	}
+
+	element.querySelectorAll( '.katex' ).forEach( ( formula ) => {
+		formula.style.fontSize = '';
+
+		// A formula in a line of text can wrap between its parts.
+		const parts = [ ...formula.querySelectorAll( '.katex-base' ) ].map(
+			( part ) => part.offsetWidth
+		);
+		const width = formula.closest( '.katex-display' )
+			? parts.reduce( ( sum, part ) => sum + part, 0 )
+			: Math.max( 0, ...parts );
+
+		if ( width > room ) {
+			const scale = Math.max( SMALLEST, ( room / width ) * 0.98 );
+
+			formula.style.fontSize = `${ SIZE * scale }em`;
+		}
+	} );
 }
 
 function draw( element ) {
@@ -94,7 +136,20 @@ function draw( element ) {
 		}
 	}
 
-	window.renderMathInElement( element, OPTIONS );
+	renderIn( element, OPTIONS );
+
+	// Sizes change with the screen, and when the styles and fonts arrive.
+	// The next frame, because fitting changes the sizes being watched.
+	let frame;
+	const observer = new window.ResizeObserver( () => {
+		window.cancelAnimationFrame( frame );
+		frame = window.requestAnimationFrame( () => fit( element ) );
+	} );
+
+	observer.observe( element );
+	element
+		.querySelectorAll( '.katex-base' )
+		.forEach( ( part ) => observer.observe( part ) );
 }
 
 /**
@@ -109,7 +164,7 @@ export function renderMath( element ) {
 
 	addStyles( element.getRootNode() );
 
-	if ( window.katex && window.renderMathInElement ) {
+	if ( renderIn ) {
 		draw( element );
 	} else {
 		loadMath().then(
@@ -130,7 +185,7 @@ export async function renderExpression( latex, element, display ) {
 	await loadMath();
 
 	if ( latex ) {
-		window.katex.render( latex, element, {
+		katex.render( latex, element, {
 			...OPTIONS,
 			displayMode: display,
 		} );

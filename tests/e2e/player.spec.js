@@ -255,6 +255,10 @@ test( 'math, the explanation and a word after each card @browsers', async ( {
 	const page = await as( '', { viewport: { width: 900, height: 900 } } );
 	const status = page.locator( '.feedback' );
 
+	// Another plugin's older KaTeX must not draw these cards, or be replaced.
+	await page.addInitScript( () => {
+		window.katex = { version: 'theirs' };
+	} );
 	await page.goto( studyPage( 'math' ) );
 	await button( page, 'Start review' ).click();
 	await page.locator( '.front .katex' ).waitFor();
@@ -287,6 +291,29 @@ test( 'math, the explanation and a word after each card @browsers', async ( {
 	);
 	await shot( page, 'player-feedback' );
 	await button( page, 'Show answer' ).click();
+
+	// A wide formula shrinks to fit, and grows again when there is room.
+	const cutOff = () =>
+		page
+			.locator( '.back .katex-display' )
+			.evaluate( ( line ) => line.scrollWidth - line.clientWidth );
+	const size = () =>
+		page
+			.locator( '.back .katex' )
+			.evaluate( ( formula ) =>
+				parseFloat( window.getComputedStyle( formula ).fontSize )
+			);
+	await expect.poll( cutOff ).toBeLessThanOrEqual( 0 );
+	const large = await size();
+	await page.setViewportSize( { width: 360, height: 780 } );
+	await expect.poll( size ).toBeLessThan( large );
+	await expect.poll( cutOff ).toBeLessThanOrEqual( 0 );
+	await shot( page, 'player-math-phone' );
+	await page.setViewportSize( { width: 900, height: 900 } );
+	await expect.poll( size ).toBe( large );
+	expect( await page.evaluate( () => window.katex.version ) ).toBe(
+		'theirs'
+	);
 	await page.getByRole( 'button', { name: /^Good/ } ).click();
 	await expect( status ).toHaveText( /^Got it\. Back in \d+ days?\.$/ );
 	await expect( status ).toHaveText( '', { timeout: 6000 } );

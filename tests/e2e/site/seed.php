@@ -107,7 +107,7 @@ $decks['math'] = $make(
 			'back'        => '\\[ A = \\pi r^2 \\]',
 			'explanation' => 'Double the radius and the area is \\( 2^2 = 4 \\) times as large.',
 		],
-		$card( 'Distance around a circle', 'Circumference' ),
+		$card( 'Distance around a circle', '\\[ C = 2 \\pi r = \\pi d = \\lim_{n \\to \\infty} 2 n r \\sin \\frac{\\pi}{n} \\]' ),
 	]
 );
 $pages['math'] = wp_insert_post(
