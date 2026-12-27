@@ -1,0 +1,48 @@
+/*
+ * WordPress styles every input and button in wp-admin, which leaks into Ant
+ * Design's own controls. Same fixes as the other PressPrimer plugins.
+ */
+.ant-radio-input,
+.ant-checkbox-input {
+	position: absolute !important;
+	inset: 0 !important;
+	z-index: 1 !important;
+	width: 100% !important;
+	height: 100% !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	cursor: pointer !important;
+	opacity: 0 !important;
+}
+
+.ant-input-affix-wrapper input,
+.ant-input-affix-wrapper input:focus,
+.ant-input-number input,
+.ant-input-number input:focus {
+	min-height: 0 !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	outline: none !important;
+}
+
+.ant-input-search input,
+.ant-input-search input:focus,
+.ant-select input,
+.ant-select input:focus {
+	min-height: 0 !important;
+	margin: 0 !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	outline: none !important;
+}
+
+.ant-select input,
+.ant-select input:focus {
+	padding: 0 !important;
+	background: transparent !important;
+}
+
+.ant-modal-close {
+	cursor: pointer !important;
+	pointer-events: auto !important;
+}

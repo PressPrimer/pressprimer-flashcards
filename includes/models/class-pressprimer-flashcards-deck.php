@@ -233,11 +233,11 @@ class PressPrimer_Flashcards_Deck {
 		$clean = [];
 
 		if ( isset( $data['title'] ) ) {
-			$clean['title'] = trim( mb_substr( sanitize_text_field( (string) $data['title'] ), 0, 200 ) );
+			$clean['title'] = trim( mb_substr( self::plain_text( sanitize_text_field( (string) $data['title'] ) ), 0, 200 ) );
 		}
 
 		if ( isset( $data['description'] ) ) {
-			$clean['description'] = sanitize_textarea_field( (string) $data['description'] );
+			$clean['description'] = self::plain_text( sanitize_textarea_field( (string) $data['description'] ) );
 		}
 
 		if ( isset( $data['status'] ) && in_array( $data['status'], self::STATUSES, true ) ) {
@@ -253,6 +253,22 @@ class PressPrimer_Flashcards_Deck {
 		}
 
 		return $clean;
+	}
+
+	/**
+	 * Undo the entities WordPress adds while sanitizing plain text
+	 *
+	 * After a less-than sign, sanitize_text_field() also escapes what follows it.
+	 * These fields are always escaped as text on output, so learners would see
+	 * "pH &lt; 7".
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $text Sanitized text.
+	 * @return string
+	 */
+	public static function plain_text( $text ) {
+		return wp_specialchars_decode( $text, ENT_QUOTES );
 	}
 
 	/**

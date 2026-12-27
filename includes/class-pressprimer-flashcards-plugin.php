@@ -63,10 +63,15 @@ class PressPrimer_Flashcards_Plugin {
 
 		( new PressPrimer_Flashcards_REST_Decks_Controller() )->init();
 		( new PressPrimer_Flashcards_REST_Study_Controller() )->init();
+		( new PressPrimer_Flashcards_REST_Settings_Controller() )->init();
 		PressPrimer_Flashcards_REST_Cache_Guard::init();
 		PressPrimer_Flashcards_Privacy::init();
 		PressPrimer_Flashcards_Frontend::init();
 		PressPrimer_Flashcards_Blocks::init();
+
+		if ( is_admin() ) {
+			( new PressPrimer_Flashcards_Admin() )->init();
+		}
 
 		/**
 		 * Fires when the plugin is fully loaded.

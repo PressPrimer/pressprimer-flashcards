@@ -94,17 +94,25 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	public function get_decks( $request ) {
 		$status = sanitize_key( (string) $request['status'] );
 
-		return rest_ensure_response(
-			PressPrimer_Flashcards_Deck::query(
-				[
-					'author_id' => current_user_can( PressPrimer_Flashcards_Capabilities::MANAGE_ALL ) ? 0 : get_current_user_id(),
-					'status'    => in_array( $status, PressPrimer_Flashcards_Deck::STATUSES, true ) ? $status : '',
-					'search'    => sanitize_text_field( (string) $request['search'] ),
-					'page'      => absint( $request['page'] ?? 1 ),
-					'per_page'  => absint( $request['per_page'] ?? 20 ),
-				]
-			)
+		$decks = PressPrimer_Flashcards_Deck::query(
+			[
+				'author_id' => current_user_can( PressPrimer_Flashcards_Capabilities::MANAGE_ALL ) ? 0 : get_current_user_id(),
+				'status'    => in_array( $status, PressPrimer_Flashcards_Deck::STATUSES, true ) ? $status : '',
+				'search'    => PressPrimer_Flashcards_Deck::plain_text( sanitize_text_field( (string) $request['search'] ) ),
+				'page'      => absint( $request['page'] ?? 1 ),
+				'per_page'  => absint( $request['per_page'] ?? 20 ),
+			]
 		);
+
+		cache_users( array_column( $decks['items'], 'author_id' ) );
+
+		foreach ( $decks['items'] as &$deck ) {
+			$author          = get_userdata( $deck['author_id'] );
+			$deck['author']  = $author ? $author->display_name : '';
+			$deck['updated'] = wp_date( get_option( 'date_format' ), strtotime( $deck['updated_at'] . ' UTC' ) );
+		}
+
+		return rest_ensure_response( $decks );
 	}
 
 	/**
@@ -133,7 +141,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 		$decks = PressPrimer_Flashcards_Deck::query(
 			[
 				'status'   => 'published',
-				'search'   => sanitize_text_field( (string) $request['search'] ),
+				'search'   => PressPrimer_Flashcards_Deck::plain_text( sanitize_text_field( (string) $request['search'] ) ),
 				'per_page' => 50,
 			]
 		);

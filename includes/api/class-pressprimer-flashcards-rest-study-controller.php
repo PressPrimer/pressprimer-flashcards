@@ -131,7 +131,7 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 				'id'          => $deck['id'],
 				'title'       => $deck['title'],
 				'description' => $deck['description'],
-				'theme'       => $deck['theme'],
+				'theme'       => $deck['theme'] ? $deck['theme'] : PressPrimer_Flashcards_Settings::get( 'default_theme' ),
 				'accent'      => $deck['accent'],
 				'cards'       => $cards,
 				'progress'    => $user_id ? PressPrimer_Flashcards_Progress::get_for_deck( $user_id, $deck['id'] ) : [],

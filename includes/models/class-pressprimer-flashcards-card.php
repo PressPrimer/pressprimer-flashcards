@@ -217,7 +217,7 @@ class PressPrimer_Flashcards_Card {
 			$tags = is_array( $data['tags'] ) ? $data['tags'] : explode( ',', (string) $data['tags'] );
 			$tags = array_map(
 				static function ( $tag ) {
-					return is_scalar( $tag ) ? trim( str_replace( ',', ' ', sanitize_text_field( (string) $tag ) ) ) : '';
+					return is_scalar( $tag ) ? trim( str_replace( ',', ' ', PressPrimer_Flashcards_Deck::plain_text( sanitize_text_field( (string) $tag ) ) ) ) : '';
 				},
 				$tags
 			);

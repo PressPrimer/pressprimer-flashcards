@@ -77,30 +77,40 @@ class PressPrimer_Flashcards_Frontend {
 
 		wp_register_script( self::HANDLE, PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'build/player.js', $asset['dependencies'], $asset['version'], true );
 		wp_set_script_translations( self::HANDLE, 'pressprimer-flashcards' );
-		wp_localize_script(
-			self::HANDLE,
-			'pressprimer_flashcards_player',
-			[
-				'root'     => esc_url_raw( rest_url( PressPrimer_Flashcards_REST_Decks_Controller::NAMESPACE_V1 ) ),
-				'nonce'    => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
-				'nonceUrl' => admin_url( 'admin-ajax.php?action=rest-nonce' ),
-				'cssUrl'   => add_query_arg( 'ver', $asset['version'], PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'build/player.css' ),
-				'assets'   => PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/',
-				'version'  => PRESSPRIMER_FLASHCARDS_VERSION,
-				'siteId'   => get_current_blog_id(),
-
-				/**
-				 * Filters how many new cards one study session introduces.
-				 *
-				 * @since 1.0.0
-				 *
-				 * @param int $limit Number of new cards. Default 20.
-				 */
-				'newCards' => max( 1, absint( apply_filters( 'pressprimer_flashcards_new_cards_per_session', 20 ) ) ),
-			]
-		);
+		wp_localize_script( self::HANDLE, 'pressprimer_flashcards_player', self::get_script_config() );
 
 		wp_register_style( self::HANDLE, PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/css/container.css', [], PRESSPRIMER_FLASHCARDS_VERSION );
+	}
+
+	/**
+	 * Data the player script needs
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array
+	 */
+	public static function get_script_config() {
+		$asset_file = PRESSPRIMER_FLASHCARDS_PLUGIN_DIR . 'build/player.asset.php';
+		$asset      = file_exists( $asset_file ) ? require $asset_file : [ 'version' => PRESSPRIMER_FLASHCARDS_VERSION ];
+
+		return [
+			'root'     => esc_url_raw( rest_url( PressPrimer_Flashcards_REST_Decks_Controller::NAMESPACE_V1 ) ),
+			'nonce'    => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+			'nonceUrl' => admin_url( 'admin-ajax.php?action=rest-nonce' ),
+			'cssUrl'   => add_query_arg( 'ver', $asset['version'], PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'build/player.css' ),
+			'assets'   => PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/',
+			'version'  => PRESSPRIMER_FLASHCARDS_VERSION,
+			'siteId'   => get_current_blog_id(),
+
+			/**
+			 * Filters how many new cards one study session introduces.
+			 *
+			 * @since 1.0.0
+			 *
+			 * @param int $limit Number of new cards. Default from the settings.
+			 */
+			'newCards' => max( 1, absint( apply_filters( 'pressprimer_flashcards_new_cards_per_session', PressPrimer_Flashcards_Settings::get( 'new_cards_per_session' ) ) ) ),
+		];
 	}
 
 	/**
@@ -169,7 +179,7 @@ class PressPrimer_Flashcards_Frontend {
 	 * @return string
 	 */
 	public static function render_my_decks( $theme = '' ) {
-		return self::container( 'my-decks', $theme );
+		return self::container( 'my-decks', $theme ? $theme : PressPrimer_Flashcards_Settings::get( 'default_theme' ) );
 	}
 
 	/**

@@ -5,7 +5,7 @@ module.exports = {
 	...defaultConfig,
 	entry: {
 		player: path.resolve( process.cwd(), 'src', 'player', 'index.js' ),
-		settings: path.resolve( process.cwd(), 'src', 'settings', 'index.js' ),
+		admin: path.resolve( process.cwd(), 'src', 'admin', 'index.js' ),
 		// Blocks are keyed 'blocks/<name>/index' so they emit into build/blocks/<name>/.
 		'blocks/deck/index': path.resolve(
 			process.cwd(),

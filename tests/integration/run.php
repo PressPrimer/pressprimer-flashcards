@@ -161,6 +161,27 @@ $check( 'shortcode', true, false !== strpos( do_shortcode( "[pressprimer_flashca
 $check( 'missing deck shows guests nothing', '', do_shortcode( '[pressprimer_flashcards_deck id="999999"]' ) );
 $check( 'block matches shortcode', true, false !== strpos( do_blocks( "<!-- wp:pressprimer-flashcards/deck {\"deckId\":{$id},\"theme\":\"bold\"} /-->" ), do_shortcode( "[pressprimer_flashcards_deck id='{$id}' theme='bold']" ) ) );
 
+// Settings.
+$check( 'teacher cannot read settings', 403, $call( 'GET', '/settings', [], $teacher )[0] );
+$check( 'teacher cannot save settings', 403, $call( 'POST', '/settings', [ 'new_cards_per_session' => 5 ], $teacher )[0] );
+$check( 'settings cleaned', [ 'default_theme' => 'clean', 'new_cards_per_session' => 200, 'remove_data_on_uninstall' => false ], $call( 'POST', '/settings', [ 'default_theme' => 'nope', 'new_cards_per_session' => 9999, 'remove_data_on_uninstall' => 'false', 'junk' => 1 ], $admin )[1] );
+$check( 'unknown setting not stored', false, get_option( 'pressprimer_flashcards_junk' ) );
+$call( 'POST', '/settings', [ 'default_theme' => 'riso' ], $admin );
+$check( 'default theme used when a deck has none', 'riso', $call( 'GET', "/study/decks/{$id}" )[1]['theme'] );
+$call( 'POST', '/settings', [ 'remove_data_on_uninstall' => true ], $admin );
+$check( 'uninstall option readable by uninstall.php', 1, (int) get_option( 'pressprimer_flashcards_remove_data_on_uninstall' ) );
+$call( 'POST', '/settings', [ 'remove_data_on_uninstall' => false ], $admin );
+$listed = $call( 'GET', '/decks', [], $admin )[1]['items'][0];
+$check( 'list shows author', get_userdata( $teacher )->display_name, $listed['author'] );
+
+// Plain text fields keep a less-than sign as typed.
+$math = $call( 'POST', '/decks', [ 'title' => 'pH < 7 & "x" <script>x</script>', 'description' => 'a < b' ], $teacher )[1];
+$check( 'less-than kept in title and description', [ 'pH < 7 & "x"', 'a < b' ], [ $math['title'], $math['description'] ] );
+$check( 'search finds it', 1, $call( 'GET', '/decks', [ 'search' => 'pH < 7' ], $teacher )[1]['total'] );
+$tagged = $call( 'POST', "/decks/{$math['id']}/cards", [ 'cards' => [ [ 'front' => 'a', 'back' => 'b', 'tags' => [ 'x < y' ] ] ] ], $teacher )[1];
+$check( 'less-than kept in tags', [ 'x < y' ], $tagged[0]['tags'] );
+$call( 'DELETE', "/decks/{$math['id']}", [], $teacher );
+
 // Privacy.
 $email  = get_userdata( $learner )->user_email;
 $export = PressPrimer_Flashcards_Privacy::export( $email );
