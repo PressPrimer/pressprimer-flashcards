@@ -58,6 +58,7 @@ sql() {
 sync() { rsync -a --delete --exclude-from="$ROOT/.distignore" "$ROOT/" "$DIR/www/wp-content/plugins/$SLUG/"; }
 
 up() {
+	[ -f "$WP_CLI" ] || { echo "WP-CLI not found. Install it, or set WP_CLI to its phar file."; exit 1; }
 	[ -e "$DIR" ] && { echo "$DIR exists. Run: SITE=$SITE tests/bin/site.sh down"; exit 1; }
 	mkdir -p "$DIR/www/wp-content/plugins" "$DIR/www/wp-content/mu-plugins" "$DIR/www/wp-content/themes"
 
