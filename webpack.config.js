@@ -20,11 +20,24 @@ module.exports = {
 			'index.js'
 		),
 	},
+	optimization: {
+		...defaultConfig.optimization,
+		splitChunks: {
+			...defaultConfig.optimization.splitChunks,
+			cacheGroups: {
+				...defaultConfig.optimization.splitChunks.cacheGroups,
+				// Keep the chart library in the named chart chunk.
+				default: false,
+				defaultVendors: false,
+			},
+		},
+	},
 	output: {
 		path: path.resolve( process.cwd(), 'build' ),
 		filename: '[name].js',
 		// Async chunks use their webpackChunkName so code-split screens emit
 		// with readable names instead of numeric ids.
-		chunkFilename: '[name].js',
+		// The hash makes browsers fetch a new one after an update.
+		chunkFilename: '[name].js?ver=[contenthash:8]',
 	},
 };

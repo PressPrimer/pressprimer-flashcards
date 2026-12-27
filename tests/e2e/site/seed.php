@@ -71,17 +71,7 @@ $cells   = [
 	$card( 'Phases of mitosis, in order', '<ol><li>Prophase</li><li>Metaphase</li><li>Anaphase</li><li>Telophase</li></ol>' ),
 ];
 $decks   = [
-	'chromium' => $make( 'Keys Chromium', [], 'draft' ),
-	'webkit'   => $make( 'Keys WebKit', [], 'draft' ),
-	'firefox'  => $make( 'Keys Firefox', [], 'draft' ),
-	'many'     => $make( 'Many deck', $terms( 3 ) ),
-	'order'    => $make( 'Order deck', $terms( 8 ) ),
-	'fail'     => $make( 'Failure deck', $terms( 2 ) ),
-	'look'     => $make( 'Look deck', $cells ),
 	'export'   => $make( 'Cell biology basics', $cells ),
-	'delete'   => $make( 'Zebra to delete', $terms( 1 ), 'private' ),
-	'bulk1'    => $make( 'Bulk one', $terms( 1 ), 'draft' ),
-	'bulk2'    => $make( 'Bulk two', $terms( 1 ), 'draft' ),
 	'study'    => $make(
 		'Cell biology five',
 		[
@@ -140,6 +130,7 @@ $users = [
 	'admin'    => 1,
 	'newcomer' => $user( 'newcomer', 'administrator', 'welcome' ),
 	'skipper'  => $user( 'skipper', 'administrator', 'welcome' ),
+	'veteran'  => $user( 'veteran', 'administrator' ),
 	'teacher'  => $user( 'teacher' ),
 	'reporter' => $user( 'reporter' ),
 	'learner'  => $user( 'learner' ),
@@ -173,6 +164,19 @@ foreach ( $results as list( $name, $position, $interval, $lapses ) ) {
 			'lapses'        => $lapses,
 			'due_on'        => gmdate( 'Y-m-d', time() + 9 * DAY_IN_SECONDS ),
 			'reviewed_at'   => current_time( 'mysql', true ),
+		]
+	);
+}
+
+// 70 cards in the last month and 100 in the last three.
+foreach ( [ [ 'learner', 0, 8 ], [ 'studier', 0, 4 ], [ 'learner', 3, 38 ], [ 'studier', 20, 20 ], [ 'learner', 60, 30 ] ] as list( $name, $ago, $count ) ) {
+	$wpdb->insert(
+		PressPrimer_Flashcards_Schema::table( 'study_days' ),
+		[
+			'user_id'        => $users[ $name ],
+			'studied_on'     => PressPrimer_Flashcards_Scheduler::add_days( PressPrimer_Flashcards_Progress::today(), -$ago ),
+			'deck_id'        => $reported,
+			'cards_reviewed' => $count,
 		]
 	);
 }

@@ -117,8 +117,10 @@ class PressPrimer_Flashcards_Schema {
 		CREATE TABLE {$days} (
 			user_id bigint(20) unsigned NOT NULL,
 			studied_on date NOT NULL,
+			deck_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			cards_reviewed int(10) unsigned NOT NULL DEFAULT 0,
-			PRIMARY KEY  (user_id,studied_on)
+			PRIMARY KEY  (user_id,studied_on,deck_id),
+			KEY studied_on (studied_on)
 		) {$collate};";
 	}
 }

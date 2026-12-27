@@ -29,7 +29,7 @@ The plugin can offer administrators an optional free email course. It connects t
 * **Terms of Service:** https://pressprimer.com/terms-conditions/
 * **Privacy Policy:** https://pressprimer.com/privacy-policy/
 
-Closing the form is remembered on your own site, and it isn't shown again.
+The form can appear at the end of the setup tour, on the Dashboard, and once more after learners have reviewed 100 cards. Closing a form is remembered on your own site, and that one isn't shown again. Signing up hides all of them.
 
 == Credits ==
 

@@ -3,6 +3,7 @@ import {
 	button,
 	expect,
 	field,
+	newDeck,
 	noSidewaysScroll,
 	openDeck,
 	rest,
@@ -23,7 +24,9 @@ test( 'deck list: search, filter, sort, export and duplicate', async ( {
 } ) => {
 	const page = await as( 'admin' );
 	const rows = page.locator( '#the-list tr' );
+	const name = `Export ${ Date.now() }`;
 
+	await newDeck( page, name, 3 );
 	await page.goto( screen( 'decks' ) );
 	await expect( rows ).toHaveCount( 20 );
 	await expect(
@@ -42,26 +45,28 @@ test( 'deck list: search, filter, sort, export and duplicate', async ( {
 	await expect( rows.first() ).toContainText( 'Filler 1' );
 
 	await page.goto( screen( 'decks' ) );
-	await search( page, 'Cell biology basics' );
+	await search( page, name );
 	await rows.first().hover();
 	const download = page.waitForEvent( 'download' );
 	await button( page, 'Export CSV' ).click();
 	const file = await download;
-	expect( file.suggestedFilename() ).toBe( 'cell-biology-basics.csv' );
+	expect( file.suggestedFilename() ).toBe(
+		`${ name.toLowerCase().replace( ' ', '-' ) }.csv`
+	);
 	expect( fs.readFileSync( await file.path(), 'utf8' ) ).toMatch(
-		/^\ufefffront,back,tags\r\n"What does/
+		/^\ufefffront,back,tags\r\n"?Term 1/
 	);
 
 	await rows.first().hover();
 	await rows.first().getByRole( 'link', { name: 'Duplicate' } ).click();
 	await page.getByText( '1 deck duplicated.', { exact: false } ).waitFor();
 	const copy = page.getByRole( 'link', {
-		name: 'Cell biology basics (Copy)',
+		name: `${ name } (Copy)`,
 	} );
 	await copy.click();
 	await field( page, 'Deck title' ).waitFor();
 	await expect( field( page, 'Back of card 3' ) ).toContainText(
-		'Telophase'
+		'Meaning 3'
 	);
 } );
 
@@ -69,6 +74,9 @@ test( 'deck list: delete one deck, then several', async ( { as } ) => {
 	const page = await as( 'admin' );
 	const rows = page.locator( '#the-list tr' );
 
+	await newDeck( page, 'Zebra to delete', 1, { status: 'private' } );
+	await newDeck( page, 'Bulk one', 1 );
+	await newDeck( page, 'Bulk two', 1 );
 	await page.goto( screen( 'decks', '&s=zebra' ) );
 	await rows.first().hover();
 	await rows
@@ -130,7 +138,7 @@ test( 'dashboard for administrators, and dismissing the email offer', async ( {
 } ) => {
 	const page = await as( 'admin' );
 
-	await page.goto( screen() );
+	await page.goto( screen( '', '&tests_reset=done' ) );
 	await page.getByText( 'Osmosis' ).waitFor();
 	await expect( field( page, 'Email address' ) ).toHaveValue( '' );
 	await shot( page, 'dashboard', { fullPage: true } );
@@ -142,9 +150,91 @@ test( 'dashboard for administrators, and dismissing the email offer', async ( {
 		page.waitForResponse( /email-optin/ ),
 		button( page, 'Dismiss' ).click(),
 	] );
-	await page.reload();
+	await page.goto( screen() );
 	await page.getByText( 'Osmosis' ).waitFor();
 	await expect( field( page, 'Email address' ) ).toHaveCount( 0 );
+} );
+
+test( 'study activity as a chart and a table', async ( { as } ) => {
+	const page = await as( 'reporter' );
+	const panel = page.locator( '.pressprimer-flashcards-activity' );
+	const line = panel.locator( '.recharts-line-curve' );
+	const tip = panel.locator( '.pressprimer-flashcards-chart-tip' );
+
+	await page.goto( screen( 'reports' ) );
+	await line.waitFor();
+	await expect( panel ).toContainText( '70 cards reviewed in this period' );
+	await shot( page, 'activity' );
+
+	// Today is at the right edge: 12 cards by 2 learners.
+	const box = await panel.locator( '.recharts-cartesian-grid' ).boundingBox();
+	const today = () =>
+		page.mouse.move( box.x + box.width - 1, box.y + box.height / 2 );
+	await today();
+	await expect( tip ).toContainText( '12 Cards Reviewed' );
+	await panel.getByText( 'Active Learners' ).click();
+	await today();
+	await expect( tip ).toContainText( '2 Active Learners' );
+
+	await button( page, 'Show as table' ).click();
+	await expect( panel.locator( 'tr.ant-table-row' ) ).toHaveCount( 3 );
+	await expect( panel.locator( 'tr.ant-table-row' ).first() ).toContainText(
+		/122$/
+	);
+	await button( page, 'Show as chart' ).click();
+
+	await panel.locator( '.ant-select' ).click();
+	await page.locator( '.ant-select-item', { hasText: '90 days' } ).click();
+	await expect( panel ).toContainText( '100 cards reviewed in this period' );
+	await line.waitFor();
+	await page.setViewportSize( { width: 390, height: 844 } );
+	await noSidewaysScroll( page );
+	await shot( page, 'activity-phone', { fullPage: true } );
+} );
+
+test( 'email offer at a milestone, then the review request', async ( {
+	as,
+} ) => {
+	const page = await as( 'veteran' );
+	const offer = page.getByRole( 'region', { name: /reviewed 100 cards/ } );
+
+	// The dashboard has its own form, so the offer waits for another screen.
+	await page.goto( screen( '', '&tests_reset=done' ) );
+	await page.getByText( 'Quick Actions' ).waitFor();
+	await expect( offer ).toHaveCount( 0 );
+	await expect( field( page, 'Email address' ) ).toHaveCount( 1 );
+
+	await page.goto( screen( 'decks' ) );
+	await expect( offer.getByLabel( 'Email address' ) ).toHaveValue( '' );
+	await shot( page, 'milestone' );
+	await page.setViewportSize( { width: 390, height: 844 } );
+	await noSidewaysScroll( page );
+	await page.setViewportSize( { width: 1360, height: 900 } );
+	await Promise.all( [
+		page.waitForResponse( /email-optin/ ),
+		button( page, 'Dismiss this notice' ).click(),
+	] );
+	await expect( offer ).toHaveCount( 0 );
+	await page.reload();
+	await page.getByRole( 'heading', { name: 'Decks' } ).waitFor();
+	await expect( offer ).toHaveCount( 0 );
+
+	// A week later it is time for the review request.
+	await page.goto( screen( 'reports', '&tests_later=1' ) );
+	await expect( offer ).toContainText( 'Are you enjoying the plugin?' );
+	await shot( page, 'review-request' );
+	const love = page.getByRole( 'link', { name: 'Yes, I love it!' } );
+	await expect( love ).toHaveAttribute(
+		'href',
+		'https://wordpress.org/support/plugin/pressprimer-flashcards/reviews/#new-post'
+	);
+	await Promise.all( [
+		page.waitForResponse( /review-request/ ),
+		button( page, 'Remind me later' ).click(),
+	] );
+	await page.goto( screen( 'reports' ) );
+	await page.getByText( 'Deck Results' ).waitFor();
+	await expect( offer ).toHaveCount( 0 );
 } );
 
 test( 'reports: results, hardest cards, search and sort', async ( { as } ) => {
@@ -178,6 +268,11 @@ test( 'settings are kept', async ( { as } ) => {
 	const count = page.locator( '#pressprimer-flashcards-new-cards' );
 
 	await page.goto( screen( 'settings' ) );
+	await rest( page, '/settings', {
+		method: 'POST',
+		data: { new_cards_per_session: 10, default_theme: 'clean' },
+	} );
+	await page.reload();
 	await count.fill( '7' );
 	await page.locator( 'label', { hasText: /^Midnight$/ } ).click();
 	await shot( page, 'settings', { fullPage: true } );
@@ -226,7 +321,7 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 	const page = await as( 'newcomer', { quiet: true } );
 	const next = button( page, 'Next' );
 
-	await page.goto( screen() );
+	await page.goto( screen( '', '&tests_reset=welcome' ) );
 	await page.getByText( 'Let’s build your first deck' ).waitFor();
 	await shot( page, 'tour-1-welcome' );
 	await button( page, 'Let’s Go!' ).click();
@@ -309,7 +404,7 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 test( 'the tour can be skipped for good', async ( { as } ) => {
 	const page = await as( 'skipper' );
 
-	await page.goto( screen() );
+	await page.goto( screen( '', '&tests_reset=welcome' ) );
 	await Promise.all( [
 		page.waitForResponse( /onboarding/ ),
 		button( page, 'Skip Tour' ).click(),

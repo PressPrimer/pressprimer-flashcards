@@ -3,29 +3,49 @@ import {
 	expect,
 	field,
 	focusedLabel,
+	newDeck,
 	noSidewaysScroll,
 	openDeck,
 	rest,
 	saved,
 	screen,
-	seed,
 	shot,
 	test,
 } from './helpers';
+
+const cells = [
+	{ front: 'What does a mitochondrion do?', back: 'It makes ATP.' },
+	{ front: 'Osmosis', back: 'Movement of water across a membrane.' },
+	{ front: 'Mitosis', back: '<ol><li>Prophase</li><li>Metaphase</li></ol>' },
+];
 
 const cardsOf = async ( page, id ) =>
 	( await rest( page, `/decks/${ id }` ) ).cards;
 
 test( 'write cards with the keyboard @browsers', async ( { as }, info ) => {
-	const id = seed.decks[ info.project.name ];
 	const page = await as( 'admin' );
+	const id = await newDeck( page, 'Keys' );
 
 	await openDeck( page, id );
 	await expect( field( page, 'Front of card 1' ) ).toBeFocused();
 
 	await page.keyboard.type( 'x < 3 & y', { delay: 4 } );
-	await page.keyboard.press( 'Enter' );
-	await expect( field( page, 'Back of card 1' ) ).toBeFocused();
+	// Enter moves on at once: a fast typist's next letter must not land in
+	// the old field.
+	expect(
+		await field( page, 'Front of card 1' ).evaluate( ( front ) => {
+			front.dispatchEvent(
+				new window.KeyboardEvent( 'keydown', {
+					key: 'Enter',
+					bubbles: true,
+					cancelable: true,
+				} )
+			);
+			return front.ownerDocument.activeElement.getAttribute(
+				'aria-label'
+			);
+		} )
+	).toBe( 'Back of card 1' );
 	await page.keyboard.type( 'line one' );
 	await page.keyboard.press( 'Shift+Enter' );
 	await page.keyboard.type( 'line two' );
@@ -85,8 +105,8 @@ test( 'write cards with the keyboard @browsers', async ( { as }, info ) => {
 } );
 
 test( 'pictures, links, theme and preview', async ( { as } ) => {
-	const id = seed.decks.look;
 	const page = await as( 'admin' );
+	const id = await newDeck( page, 'Look', cells );
 	const preview = () =>
 		page.evaluate(
 			() =>
@@ -142,8 +162,8 @@ test( 'pictures, links, theme and preview', async ( { as } ) => {
 } );
 
 test( 'paste a list and import a large CSV', async ( { as } ) => {
-	const id = seed.decks.many;
 	const page = await as( 'admin' );
+	const id = await newDeck( page, 'Many', 3 );
 
 	await openDeck( page, id );
 	await button( page, 'Add Many Cards', false ).click();
@@ -195,16 +215,16 @@ test( 'paste a list and import a large CSV', async ( { as } ) => {
 		back: '=1+1',
 	} );
 
-	const start = Date.now();
 	await field( page, 'Front of card 1' ).click();
+	const start = Date.now();
 	await page.keyboard.type( 'abcdefghij' );
 	expect( Date.now() - start, 'typing in a large deck' ).toBeLessThan( 4000 );
 	await saved( page );
 } );
 
 test( 'reorder, delete and find cards', async ( { as } ) => {
-	const id = seed.decks.order;
 	const page = await as( 'admin' );
+	const id = await newDeck( page, 'Order', 8 );
 	const order = async () =>
 		( await cardsOf( page, id ) )
 			.map( ( { front } ) => front.replace( 'Term ', '' ) )
@@ -246,8 +266,8 @@ test( 'reorder, delete and find cards', async ( { as } ) => {
 } );
 
 test( 'nothing typed is lost when saving fails', async ( { as } ) => {
-	const id = seed.decks.fail;
 	const page = await as( 'admin', { quiet: true } );
+	const id = await newDeck( page, 'Failure', 2 );
 	const back = () => button( page, 'All Decks', false ).click();
 
 	await openDeck( page, id );
@@ -289,7 +309,7 @@ test( 'nothing typed is lost when saving fails', async ( { as } ) => {
 
 test( 'teachers and learners see only what they may', async ( { as } ) => {
 	const teacher = await as( 'teacher' );
-	await teacher.goto( screen( 'decks' ) );
+	await teacher.goto( screen( 'decks', '&tests_reset=done' ) );
 	await teacher.getByText( 'No decks found.', { exact: false } ).waitFor();
 	await expect(
 		teacher.locator( '#adminmenu a[href*="flashcards-settings"]' )

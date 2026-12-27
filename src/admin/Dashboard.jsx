@@ -10,6 +10,7 @@ import {
 	UnorderedListOutlined,
 } from '@ant-design/icons';
 import { api, boot, deckUrl } from './api';
+import Activity from './Activity';
 import EmailAsk from './EmailAsk';
 import { Mastery, Totals, number } from './results';
 
@@ -122,6 +123,8 @@ export default function Dashboard( { tourStep, onTour } ) {
 					</div>
 				</div>
 			</div>
+
+			<Activity />
 
 			<div className="pressprimer-flashcards-columns">
 				<div className="pressprimer-flashcards-panel">

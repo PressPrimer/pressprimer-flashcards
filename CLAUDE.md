@@ -33,7 +33,7 @@ Same as the other plugins:
 
 ## Out of scope
 
-No course time tracking, engagement or behavior reporting, or xAPI/SCORM reporting. If a feature comes close, stop and ask.
+No xAPI/SCORM reporting, standalone learning record store, or course time tracking. Reports about this plugin's own decks, including activity over time, are fine (Ryan, 2026-12-27).
 
 ## Checks before every commit
 

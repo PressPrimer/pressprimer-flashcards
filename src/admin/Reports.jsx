@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Alert, Button, Input, Spin, Table, Tag } from 'antd';
+import Activity from './Activity';
 import { api, deckUrl } from './api';
 import PageHeader from './PageHeader';
 import { Mastery, MasteryNote, Totals, number } from './results';
@@ -138,7 +139,7 @@ export default function Reports() {
 			<PageHeader
 				title={ __( 'Reports', 'pressprimer-flashcards' ) }
 				text={ __(
-					'See how well learners remember each deck, and which cards need work.',
+					'See how much learners study, how well they remember each deck, and which cards need work.',
 					'pressprimer-flashcards'
 				) }
 				image="reports-mascot.png"
@@ -146,6 +147,7 @@ export default function Reports() {
 			<div className="pressprimer-flashcards-reports-totals">
 				<Totals totals={ data?.totals } />
 			</div>
+			<Activity />
 			<div className="pressprimer-flashcards-panel">
 				<div className="pressprimer-flashcards-panel-head">
 					<h3>{ __( 'Deck Results', 'pressprimer-flashcards' ) }</h3>

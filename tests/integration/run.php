@@ -210,6 +210,34 @@ foreach ( PressPrimer_Flashcards_Reports::SORTS as $sort ) {
 }
 $check( 'unknown sort ignored', 200, $call( 'GET', '/reports/decks', [ 'orderby' => 'id; DROP TABLE x', 'order' => 'x' ], $admin )[0] );
 
+// Activity by day. The teacher's deck was studied by two people today; $pupil
+// also studied someone else's deck.
+$days_table = PressPrimer_Flashcards_Schema::table( 'study_days' );
+$site_today = PressPrimer_Flashcards_Progress::today();
+$day        = static function ( $who, $ago, $deck_id, $count ) use ( $wpdb, $days_table, $site_today ) {
+	$wpdb->insert( $days_table, [ 'user_id' => $who, 'studied_on' => PressPrimer_Flashcards_Scheduler::add_days( $site_today, -$ago ), 'deck_id' => $deck_id, 'cards_reviewed' => $count ] );
+};
+$foreign    = $call( 'POST', '/decks', [ 'title' => 'Foreign' ], $stranger )[1]['id'];
+$everyone   = PressPrimer_Flashcards_Reports::get_activity( 7 )[6];
+$mine       = PressPrimer_Flashcards_Reports::get_activity( 7, $teacher )[6];
+$day( $pupil, 0, $report, 5 );
+$day( $admin, 0, $report, 2 );
+$day( $pupil, 0, $foreign, 9 );
+$day( $pupil, 6, $report, 1 );
+$day( $pupil, 7, $report, 50 );
+$activity = $call( 'GET', '/reports/activity', [ 'days' => 7 ], $teacher )[1];
+$check( 'activity has every day', [ 7, PressPrimer_Flashcards_Scheduler::add_days( $site_today, -6 ), $site_today ], [ count( $activity ), $activity[0]['date'], $activity[6]['date'] ] );
+$check( 'activity of own decks', [ $mine['cards'] + 7, $mine['learners'] + 2 ], [ $activity[6]['cards'], $activity[6]['learners'] ] );
+$check( 'activity edge and quiet days', [ 1, 0 ], [ $activity[0]['cards'], $activity[5]['learners'] ] );
+$check( 'administrators see all activity', $everyone['cards'] + 16, $call( 'GET', '/reports/activity', [ 'days' => 7 ], $admin )[1][6]['cards'] );
+$check( 'a person counts once across decks', $everyone['learners'] + 2, $call( 'GET', '/reports/activity', [ 'days' => 7 ], $admin )[1][6]['learners'] );
+$check( 'other teachers see their own activity', 9, $call( 'GET', '/reports/activity', [ 'days' => 7 ], $stranger )[1][6]['cards'] );
+$check( 'learners see no activity', 403, $call( 'GET', '/reports/activity', [], $pupil )[0] );
+$check( 'range is limited', [ 7, 730, 90 ], [ count( $call( 'GET', '/reports/activity', [ 'days' => 1 ], $admin )[1] ), count( $call( 'GET', '/reports/activity', [ 'days' => 99999 ], $admin )[1] ), count( $call( 'GET', '/reports/activity', [], $admin )[1] ) ] );
+$check( 'two decks on one day count as one day of streak', 1, PressPrimer_Flashcards_Progress::get_streak( $pupil, $site_today ) );
+$call( 'DELETE', "/decks/{$foreign}", [], $stranger );
+$check( 'activity outlives its deck', $everyone['cards'] + 16, PressPrimer_Flashcards_Reports::get_activity( 7 )[6]['cards'] );
+
 // Copying a deck.
 $copy = PressPrimer_Flashcards_Deck::duplicate( PressPrimer_Flashcards_Deck::get( $report ), $stranger );
 $check( 'copy', [ 'Report deck (Copy)', 'draft', $stranger, 3 ], [ $copy['title'], $copy['status'], $copy['author_id'], $copy['card_count'] ] );
@@ -253,6 +281,62 @@ add_filter( 'pressprimer_flashcards_email_intake_url', $off );
 $check( 'no address, no form', [ false, 400 ], [ PressPrimer_Flashcards_Email_Optin::is_eligible( $pupil, 'wizard' ), $optin( $signup, $admin )[0] ] );
 remove_filter( 'pressprimer_flashcards_email_intake_url', $off );
 delete_option( 'tests_signups' );
+
+// Milestone email offer and review request.
+$prompt = static function ( $who, $screen = 'decks' ) {
+	return PressPrimer_Flashcards_Prompts::get( $who, $screen )['type'];
+};
+$count  = static function ( $cards ) {
+	set_transient( PressPrimer_Flashcards_Prompts::COUNT_TRANSIENT, $cards );
+};
+$optin  = PressPrimer_Flashcards_Email_Optin::class;
+$week   = 8 * DAY_IN_SECONDS;
+$real   = static function ( $cards, $type ) {
+	return 'milestone' === $type ? PressPrimer_Flashcards_Prompts::MILESTONE_CARDS : PressPrimer_Flashcards_Prompts::REVIEW_CARDS;
+};
+wp_set_current_user( $admin );
+foreach ( [ $optin::META_CONSENT, $optin::META_DISMISSALS ] as $key ) {
+	delete_user_meta( $admin, $key );
+}
+update_user_meta( $admin, PressPrimer_Flashcards_Onboarding::META_STEP, 'done' );
+$count( 5000 );
+$check( 'the test site hides prompts', '', $prompt( $admin ) );
+add_filter( 'pressprimer_flashcards_show_engagement_prompts', '__return_true', 20 );
+add_filter( 'pressprimer_flashcards_prompt_threshold', $real, 20, 2 );
+$count( 99 );
+$check( 'nothing before the milestone', '', $prompt( $admin ) );
+$count( 100 );
+$check( 'not next to the dashboard form, not while writing cards', [ '', '' ], [ $prompt( $admin, 'dashboard' ), $prompt( $admin, 'editor' ) ] );
+$count( 5000 );
+$check( 'the email offer goes first', 'milestone', $prompt( $admin ) );
+$check( 'it stays until closed', 'milestone', $prompt( $admin ) );
+update_user_meta( $admin, PressPrimer_Flashcards_Prompts::META_SEEN, time() - $week );
+$check( 'after a week the review request takes over', 'review', $prompt( $admin ) );
+$check( 'answers are checked', 400, $call( 'POST', '/review-request', [ 'answer' => 'x' ], $admin )[0] );
+$check( 'learners cannot answer', 403, $call( 'POST', '/review-request', [ 'answer' => 'review' ], $pupil )[0] );
+$call( 'POST', '/review-request', [ 'answer' => 'later' ], $admin );
+$check( 'later: the email offer is back', 'milestone', $prompt( $admin ) );
+$call( 'POST', '/email-optin', [ 'decision' => 'dismiss', 'source' => 'milestone' ], $admin );
+$check( 'closed for good', '', $prompt( $admin ) );
+update_option( PressPrimer_Flashcards_Prompts::REVIEW_OPTION, time() - 1 );
+$check( 'closing the offer holds the review request', '', $prompt( $admin ) );
+update_user_meta( $admin, $optin::META_DISMISSALS, [ 'milestone' => time() - $week ] );
+$check( 'the review request returns after 30 days', 'review', $prompt( $admin ) );
+$call( 'POST', '/review-request', [ 'answer' => 'dismiss' ], $admin );
+$check( 'answered for good', '', $prompt( $admin ) );
+delete_option( PressPrimer_Flashcards_Prompts::REVIEW_OPTION );
+delete_user_meta( $admin, PressPrimer_Flashcards_Prompts::META_SEEN );
+update_user_meta( $admin, $optin::META_DISMISSALS, [ 'dashboard-card' => time() ] );
+$count( 200 );
+$check( 'not right after closing the dashboard form', '', $prompt( $admin ) );
+update_user_meta( $admin, $optin::META_DISMISSALS, [ 'dashboard-card' => time() - $week ] );
+update_user_meta( $admin, PressPrimer_Flashcards_Onboarding::META_STEP, 'cards' );
+$check( 'not during the tour', '', $prompt( $admin ) );
+delete_transient( PressPrimer_Flashcards_Prompts::COUNT_TRANSIENT );
+update_user_meta( $admin, PressPrimer_Flashcards_Onboarding::META_STEP, 'done' );
+$prompt( $admin );
+$check( 'cards are counted', (int) $wpdb->get_var( $wpdb->prepare( 'SELECT SUM( cards_reviewed ) FROM %i', $days_table ) ), (int) get_transient( PressPrimer_Flashcards_Prompts::COUNT_TRANSIENT ) );
+$check( 'the built-in address', 0, strpos( $optin::DEFAULT_INTAKE_URL, 'https://pressprimer.com/?fluentcrm=1&route=contact&hash=' ) );
 
 // Privacy.
 $email  = get_userdata( $learner )->user_email;

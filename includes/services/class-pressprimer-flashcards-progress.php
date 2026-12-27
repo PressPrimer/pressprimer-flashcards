@@ -76,11 +76,12 @@ class PressPrimer_Flashcards_Progress {
 
 		$wpdb->query(
 			$wpdb->prepare(
-				'INSERT INTO %i ( user_id, studied_on, cards_reviewed ) VALUES ( %d, %s, 1 )
+				'INSERT INTO %i ( user_id, studied_on, deck_id, cards_reviewed ) VALUES ( %d, %s, %d, 1 )
 				ON DUPLICATE KEY UPDATE cards_reviewed = cards_reviewed + 1',
 				PressPrimer_Flashcards_Schema::table( 'study_days' ),
 				$user_id,
-				$today
+				$today,
+				$card['deck_id']
 			)
 		);
 
@@ -299,7 +300,7 @@ class PressPrimer_Flashcards_Progress {
 
 		$days = $wpdb->get_col(
 			$wpdb->prepare(
-				'SELECT studied_on FROM %i WHERE user_id = %d AND studied_on <= %s ORDER BY studied_on DESC',
+				'SELECT DISTINCT studied_on FROM %i WHERE user_id = %d AND studied_on <= %s ORDER BY studied_on DESC',
 				PressPrimer_Flashcards_Schema::table( 'study_days' ),
 				$user_id,
 				$today

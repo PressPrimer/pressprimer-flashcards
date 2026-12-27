@@ -8,6 +8,7 @@ import Dashboard from './Dashboard';
 import DeckEditor from './DeckEditor';
 import DeckListActions from './DeckListActions';
 import NewDeck from './NewDeck';
+import Prompt from './Prompt';
 import Reports from './Reports';
 import Settings from './Settings';
 import Tour from './Tour';
@@ -47,6 +48,7 @@ function App() {
 	return (
 		<>
 			{ screens[ boot.screen ]() }
+			{ tourStep === 'done' && <Prompt /> }
 			{ tourStep !== 'done' && (
 				<Tour step={ tourStep } onStep={ setTourStep } deck={ deck } />
 			) }

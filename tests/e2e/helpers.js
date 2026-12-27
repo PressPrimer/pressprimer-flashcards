@@ -76,6 +76,40 @@ export const rest = ( page, path, options = {} ) =>
 		[ path, options ]
 	);
 
+/**
+ * Makes a deck of its own for a test, so the test can be tried again.
+ *
+ * @param {Object}          page  Page.
+ * @param {string}          title Title.
+ * @param {number|Object[]} cards Cards, or how many: Term 1, Term 2 and so on.
+ * @param {Object}          more  More deck fields.
+ * @return {number} Deck id.
+ */
+export const newDeck = async ( page, title, cards = 0, more = {} ) => {
+	await page.goto( screen( 'reports' ) );
+	const { id } = await rest( page, '/decks', {
+		method: 'POST',
+		data: { title, ...more },
+	} );
+
+	const list = Array.isArray( cards )
+		? cards
+		: Array.from( { length: cards }, ( _, i ) => ( {
+				front: `Term ${ i + 1 }`,
+				back: `Meaning <b>${ i + 1 }</b>`,
+				tags: [ i % 2 ? 'even' : 'odd' ],
+		  } ) );
+
+	if ( list.length ) {
+		await rest( page, `/decks/${ id }/cards`, {
+			method: 'POST',
+			data: { cards: list },
+		} );
+	}
+
+	return id;
+};
+
 export const openDeck = async ( page, id ) => {
 	await page.goto( screen( 'decks', `&action=edit&deck=${ id }` ) );
 	await field( page, 'Deck title' ).waitFor();
@@ -94,13 +128,19 @@ export const saved = async ( page ) => {
 export const focusedLabel = ( page ) =>
 	page.locator( ':focus' ).getAttribute( 'aria-label' );
 
-export const noSidewaysScroll = async ( page ) =>
-	expect(
-		await page.evaluate(
-			() => document.documentElement.scrollWidth - window.innerWidth
-		),
-		'page scrolls sideways'
-	).toBeLessThanOrEqual( 1 );
+// A tooltip that is still closing can be wider than a window that just
+// shrank, so this waits for the page to settle.
+export const noSidewaysScroll = ( page ) =>
+	expect
+		.poll(
+			() =>
+				page.evaluate(
+					() =>
+						document.documentElement.scrollWidth - window.innerWidth
+				),
+			{ message: 'page scrolls sideways' }
+		)
+		.toBeLessThanOrEqual( 1 );
 
 /**
  * Keeps a screenshot when SHOTS names a folder.

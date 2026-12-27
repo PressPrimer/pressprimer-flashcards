@@ -141,7 +141,7 @@ class PressPrimer_Flashcards_Privacy {
 
 		$days = (array) $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT studied_on, cards_reviewed FROM %i WHERE user_id = %d ORDER BY studied_on ASC LIMIT %d OFFSET %d',
+				'SELECT studied_on, SUM( cards_reviewed ) AS cards_reviewed FROM %i WHERE user_id = %d GROUP BY studied_on ORDER BY studied_on ASC LIMIT %d OFFSET %d',
 				PressPrimer_Flashcards_Schema::table( 'study_days' ),
 				$user->ID,
 				self::BATCH_SIZE,

@@ -46,18 +46,17 @@ class PressPrimer_Flashcards_Email_Optin {
 	 * @since 1.0.0
 	 * @var string[]
 	 */
-	const SOURCES = [ 'wizard', 'dashboard-card' ];
+	const SOURCES = [ 'wizard', 'dashboard-card', 'milestone' ];
 
 	/**
 	 * Signup address on pressprimer.com
 	 *
-	 * Empty until the list for this plugin exists there. While it is empty
-	 * no form is shown.
+	 * A FluentCRM webhook; the list and tag are set there, not here.
 	 *
 	 * @since 1.0.0
 	 * @var string
 	 */
-	const DEFAULT_INTAKE_URL = '';
+	const DEFAULT_INTAKE_URL = 'https://pressprimer.com/?fluentcrm=1&route=contact&hash=21d3590e-51c5-4da0-b628-3c31571e3ddf';
 
 	/**
 	 * The signup address
@@ -160,7 +159,7 @@ class PressPrimer_Flashcards_Email_Optin {
 		 * @since 1.0.0
 		 *
 		 * @param int    $user_id User.
-		 * @param string $source  Form: wizard or dashboard-card.
+		 * @param string $source  Form: wizard, dashboard-card or milestone.
 		 */
 		do_action( 'pressprimer_flashcards_email_optin_submitted', $user_id, $source );
 	}

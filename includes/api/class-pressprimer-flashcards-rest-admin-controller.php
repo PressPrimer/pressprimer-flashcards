@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * REST admin controller class
  *
- * Dashboard, reports, status, setup tour and email signup.
+ * Dashboard, reports, status, setup tour, email signup and review request.
  *
  * @since 1.0.0
  */
@@ -46,12 +46,14 @@ class PressPrimer_Flashcards_REST_Admin_Controller {
 
 		$routes = [
 			[ '/dashboard', 'GET', 'get_dashboard', $author ],
+			[ '/reports/activity', 'GET', 'get_activity', $author ],
 			[ '/reports/decks', 'GET', 'get_deck_report', $author ],
 			[ '/reports/decks/(?P<id>\\d+)/cards', 'GET', 'get_card_report', $author ],
 			[ '/status', 'GET', 'get_status', $settings ],
 			[ '/status/repair', 'POST', 'repair', $settings ],
 			[ '/onboarding', 'POST', 'save_onboarding', $author ],
 			[ '/email-optin', 'POST', 'save_email_optin', $admin ],
+			[ '/review-request', 'POST', 'save_review_answer', $settings ],
 		];
 
 		foreach ( $routes as list( $path, $method, $callback, $permission ) ) {
@@ -105,6 +107,38 @@ class PressPrimer_Flashcards_REST_Admin_Controller {
 				),
 			]
 		);
+	}
+
+	/**
+	 * Study activity by day
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request with days.
+	 * @return WP_REST_Response
+	 */
+	public function get_activity( $request ) {
+		return rest_ensure_response( PressPrimer_Flashcards_Reports::get_activity( absint( $request['days'] ?? 90 ), $this->get_scope() ) );
+	}
+
+	/**
+	 * Save the answer to the review request
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request with an answer: review, feedback, later or dismiss.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function save_review_answer( $request ) {
+		$answer = sanitize_key( (string) $request['answer'] );
+
+		if ( ! in_array( $answer, [ 'review', 'feedback', 'later', 'dismiss' ], true ) ) {
+			return new WP_Error( 'pressprimer_flashcards_unknown_answer', __( 'Unknown answer.', 'pressprimer-flashcards' ), [ 'status' => 400 ] );
+		}
+
+		PressPrimer_Flashcards_Prompts::answer_review( $answer );
+
+		return rest_ensure_response( [ 'answer' => $answer ] );
 	}
 
 	/**

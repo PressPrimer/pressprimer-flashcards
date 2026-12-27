@@ -15,9 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Reports class
  *
- * Learning results per deck and card, added up across learners. It never
- * reports on one person, on time spent or on activity over time, and it
- * leaves out guests, whose progress stays in their browser.
+ * Study activity by day, and learning results per deck and card, added up
+ * across learners. Guests are left out: their progress stays in their
+ * browser.
  *
  * @since 1.0.0
  */
@@ -84,6 +84,53 @@ class PressPrimer_Flashcards_Reports {
 			'learners' => (int) $learners,
 			'mastery'  => self::percent( $mastery['mastered'], $mastery['possible'] ),
 		];
+	}
+
+	/**
+	 * Cards reviewed and people studying, day by day
+	 *
+	 * Every day in the range is there, also the quiet ones. A learner's day
+	 * is their own calendar date.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $days      Days to go back, 7 to 730.
+	 * @param int $author_id Only this author's decks; 0 for all.
+	 * @return array[] { date, cards, learners }, oldest first.
+	 */
+	public static function get_activity( $days = 90, $author_id = 0 ) {
+		global $wpdb;
+
+		$days  = min( 730, max( 7, absint( $days ) ) );
+		$today = PressPrimer_Flashcards_Progress::today();
+		$first = PressPrimer_Flashcards_Scheduler::add_days( $today, 1 - $days );
+		$rows  = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT s.studied_on, SUM( s.cards_reviewed ) AS cards, COUNT( DISTINCT s.user_id ) AS learners
+				FROM %i s LEFT JOIN %i d ON d.id = s.deck_id
+				WHERE s.studied_on BETWEEN %s AND %s AND ( 0 = %d OR d.author_id = %d ) GROUP BY s.studied_on',
+				PressPrimer_Flashcards_Schema::table( 'study_days' ),
+				PressPrimer_Flashcards_Schema::table( 'decks' ),
+				$first,
+				$today,
+				$author_id,
+				$author_id
+			),
+			OBJECT_K
+		);
+
+		$activity = [];
+
+		for ( $i = 0; $i < $days; $i++ ) {
+			$date       = PressPrimer_Flashcards_Scheduler::add_days( $first, $i );
+			$activity[] = [
+				'date'     => $date,
+				'cards'    => (int) ( $rows[ $date ]->cards ?? 0 ),
+				'learners' => (int) ( $rows[ $date ]->learners ?? 0 ),
+			];
+		}
+
+		return $activity;
 	}
 
 	/**

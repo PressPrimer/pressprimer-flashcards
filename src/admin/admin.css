@@ -209,6 +209,100 @@
 	color: #0a7040;
 }
 
+.pressprimer-flashcards-activity .pressprimer-flashcards-panel-head {
+	align-items: center;
+	margin-bottom: 16px;
+}
+
+.pressprimer-flashcards-activity h3 {
+	margin: 0;
+}
+
+.pressprimer-flashcards-activity-tools {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.pressprimer-flashcards-chart {
+	height: 225px;
+}
+
+.pressprimer-flashcards-chart-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	height: 225px;
+	margin: 0;
+}
+
+.pressprimer-flashcards-chart-tip {
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: #fff;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+	color: #1d2327;
+	font-size: 13px;
+}
+
+.pressprimer-flashcards-chart-tip div {
+	color: #5c636b;
+}
+
+.pressprimer-flashcards-activity-foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 12px;
+	color: #5c636b;
+}
+
+/* Milestone email offer and review request */
+
+.pressprimer-flashcards-prompt {
+	position: relative;
+	display: flex;
+	gap: 16px;
+	margin-top: 12px;
+	border-inline-start: 4px solid #1890ff;
+}
+
+.pressprimer-flashcards-prompt .pressprimer-flashcards-prompt-close {
+	position: absolute;
+	top: 12px;
+	inset-inline-end: 12px;
+}
+
+.pressprimer-flashcards-prompt-icon {
+	font-size: 28px;
+	line-height: 1.2;
+}
+
+.pressprimer-flashcards-prompt h2 {
+	margin: 0 0 8px;
+	padding-inline-end: 28px;
+	font-size: 17px;
+	line-height: 1.4;
+}
+
+.pressprimer-flashcards-prompt p {
+	margin: 0 0 12px;
+	font-size: 14px;
+}
+
+.pressprimer-flashcards-prompt-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.pressprimer-flashcards-prompt .pressprimer-flashcards-email {
+	max-width: 620px;
+}
+
 /* Setup tour */
 
 .pressprimer-flashcards-tour .ant-modal-content {

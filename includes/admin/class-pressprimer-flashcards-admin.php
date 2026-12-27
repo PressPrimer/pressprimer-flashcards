@@ -196,7 +196,7 @@ class PressPrimer_Flashcards_Admin {
 		$table = new PressPrimer_Flashcards_Decks_List_Table();
 		$table->prepare_items();
 
-		echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__( 'Decks', 'pressprimer-flashcards' ) . '</h1> <a href="' . esc_url( self::get_deck_url() ) . '" class="page-title-action">' . esc_html__( 'Add New', 'pressprimer-flashcards' ) . '</a><hr class="wp-header-end">';
+		echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__( 'Decks', 'pressprimer-flashcards' ) . '</h1> <a href="' . esc_url( self::get_deck_url() ) . '" class="page-title-action">' . esc_html__( 'Add New', 'pressprimer-flashcards' ) . '</a><hr class="wp-header-end"><div id="pressprimer-flashcards-prompt"></div>';
 		$this->render_deck_notice();
 		echo '<form method="get" id="pressprimer-flashcards-decks"><input type="hidden" name="page" value="' . esc_attr( self::DECKS_PAGE ) . '">';
 		$table->search_box( __( 'Search Decks', 'pressprimer-flashcards' ), 'pressprimer-flashcards-decks' );
@@ -241,7 +241,7 @@ class PressPrimer_Flashcards_Admin {
 	 */
 	public function render() {
 		// The heading is where WordPress puts other plugins' notices.
-		echo '<div class="wrap pressprimer-flashcards-wrap"><h1 class="screen-reader-text">' . esc_html( get_admin_page_title() ) . '</h1><hr class="wp-header-end"><div id="pressprimer-flashcards-admin"></div></div>';
+		echo '<div class="wrap pressprimer-flashcards-wrap"><h1 class="screen-reader-text">' . esc_html( get_admin_page_title() ) . '</h1><hr class="wp-header-end"><div id="pressprimer-flashcards-prompt"></div><div id="pressprimer-flashcards-admin"></div></div>';
 	}
 
 	/**
@@ -296,6 +296,7 @@ class PressPrimer_Flashcards_Admin {
 					'settings'  => admin_url( 'admin.php?page=' . self::SETTINGS_PAGE ),
 				],
 				'tourStep'    => PressPrimer_Flashcards_Onboarding::get_step(),
+				'prompt'      => PressPrimer_Flashcards_Prompts::get( $user_id, $screen ),
 				'canAddPages' => current_user_can( 'publish_pages' ) ? '1' : '',
 				'askEmail'    => [
 					'wizard'         => PressPrimer_Flashcards_Email_Optin::is_eligible( $user_id, 'wizard' ) ? '1' : '',

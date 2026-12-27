@@ -46,8 +46,9 @@ if ( 'remove' === ( $args[0] ?? '' ) ) {
 	foreach ( $made['pages'] as $id ) {
 		wp_delete_post( $id, true );
 	}
-	foreach ( $made['days'] as list( $user_id, $date ) ) {
-		$wpdb->delete( $days, [ 'user_id' => $user_id, 'studied_on' => $date ] );
+	foreach ( $made['days'] as $day ) {
+		// Entries from before decks were recorded have two parts.
+		$wpdb->delete( $days, array_combine( array_slice( [ 'user_id', 'studied_on', 'deck_id' ], 0, count( $day ) ), $day ) );
 	}
 	delete_option( $option );
 	exit( "Sample data removed.\n" );
@@ -238,9 +239,10 @@ foreach ( $decks as $key => list( $title, $description, $theme, $status, $author
 					$state = PressPrimer_Flashcards_Scheduler::rate( $state, 3 );
 				}
 
-				$last                        = $date;
-				$studied[ $user_id ][ $last ] = ( $studied[ $user_id ][ $last ] ?? 0 ) + 1;
-				$date                        = PressPrimer_Flashcards_Scheduler::add_days( $last, $state['interval_days'] );
+				$last            = $date;
+				$day             = "$user_id|$last|{$deck['id']}";
+				$studied[ $day ] = ( $studied[ $day ] ?? 0 ) + 1;
+				$date            = PressPrimer_Flashcards_Scheduler::add_days( $last, $state['interval_days'] );
 			}
 
 			$wpdb->insert(
@@ -259,13 +261,11 @@ foreach ( $decks as $key => list( $title, $description, $theme, $status, $author
 	update_option( $option, $made, false );
 }
 
-foreach ( $studied as $user_id => $dates ) {
-	foreach ( $dates as $date => $count ) {
-		// Never touch a day the user really studied.
-		if ( $wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i ( user_id, studied_on, cards_reviewed ) VALUES ( %d, %s, %d )', $days, $user_id, $date, $count ) ) ) {
-			$made['days'][] = [ $user_id, $date ];
-		}
-	}
+foreach ( $studied as $key => $count ) {
+	list( $user_id, $date, $deck_id ) = explode( '|', $key );
+
+	$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i ( user_id, studied_on, deck_id, cards_reviewed ) VALUES ( %d, %s, %d, %d )', $days, $user_id, $date, $deck_id, $count ) );
+	$made['days'][] = [ (int) $user_id, $date, (int) $deck_id ];
 }
 
 if ( empty( $made['pages']['my-decks'] ) || ! get_post( $made['pages']['my-decks'] ) ) {
