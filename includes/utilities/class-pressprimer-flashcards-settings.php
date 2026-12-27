@@ -33,6 +33,11 @@ class PressPrimer_Flashcards_Settings {
 		'font'                     => '',
 		'font_size'                => 0,
 		'new_cards_per_session'    => 20,
+		'ai_provider'              => 'openai',
+		'ai_model_openai'          => '',
+		'ai_model_anthropic'       => '',
+		'ai_user_limit_enabled'    => false,
+		'ai_user_limit'            => 200,
 		'remove_data_on_uninstall' => false,
 	];
 
@@ -180,6 +185,17 @@ class PressPrimer_Flashcards_Settings {
 
 			case 'new_cards_per_session':
 				return min( 200, max( 1, absint( is_scalar( $value ) ? $value : 0 ) ) );
+
+			case 'ai_provider':
+				return is_string( $value ) && isset( PressPrimer_Flashcards_AI::get_providers()[ $value ] ) ? $value : self::DEFAULTS[ $key ];
+
+			// Empty for the one we recommend, which can change in an update.
+			case 'ai_model_openai':
+			case 'ai_model_anthropic':
+				return is_string( $value ) && preg_match( '/^[\w.:-]{1,100}$/', $value ) ? $value : '';
+
+			case 'ai_user_limit':
+				return min( 10000, max( 1, absint( is_scalar( $value ) ? $value : 0 ) ) );
 
 			default:
 				return rest_sanitize_boolean( $value );

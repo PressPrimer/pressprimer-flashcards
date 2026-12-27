@@ -10,6 +10,7 @@ import {
 	message,
 } from 'antd';
 import {
+	ApiOutlined,
 	BgColorsOutlined,
 	InfoCircleOutlined,
 	SaveOutlined,
@@ -18,6 +19,7 @@ import {
 } from '@ant-design/icons';
 import { api, boot } from './api';
 import CardPreview from './CardPreview';
+import IntegrationsTab from './IntegrationsTab';
 import PageHeader from './PageHeader';
 import StatusTab from './StatusTab';
 import ThemePicker from './ThemePicker';
@@ -31,7 +33,13 @@ export default function Settings() {
 	const [ settings, setSettings ] = useState( () =>
 		JSON.parse( boot.settings )
 	);
-	const [ tab, setTab ] = useState( 'general' );
+	const [ tab, setTab ] = useState(
+		// Other screens link to a tab.
+		new URLSearchParams( window.location.search ).get( 'tab' ) ===
+			'integrations'
+			? 'integrations'
+			: 'general'
+	);
 	const [ changed, setChanged ] = useState( false );
 	const [ saving, setSaving ] = useState( false );
 
@@ -80,6 +88,11 @@ export default function Settings() {
 			'appearance',
 			__( 'Appearance', 'pressprimer-flashcards' ),
 			<BgColorsOutlined key="i" aria-hidden="true" />,
+		],
+		[
+			'integrations',
+			__( 'Integrations', 'pressprimer-flashcards' ),
+			<ApiOutlined key="i" aria-hidden="true" />,
 		],
 		[
 			'status',
@@ -328,6 +341,15 @@ export default function Settings() {
 								/>
 							</div>
 						</>
+					) }
+					{ tab === 'integrations' && (
+						<IntegrationsTab
+							settings={ settings }
+							onChange={ change }
+							onSaved={ ( values ) =>
+								setSettings( { ...settings, ...values } )
+							}
+						/>
 					) }
 					{ tab === 'status' && <StatusTab /> }
 					{ tab === 'advanced' && (

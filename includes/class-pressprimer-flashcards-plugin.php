@@ -65,6 +65,7 @@ class PressPrimer_Flashcards_Plugin {
 		( new PressPrimer_Flashcards_REST_Study_Controller() )->init();
 		( new PressPrimer_Flashcards_REST_Settings_Controller() )->init();
 		( new PressPrimer_Flashcards_REST_Admin_Controller() )->init();
+		( new PressPrimer_Flashcards_REST_AI_Controller() )->init();
 		PressPrimer_Flashcards_REST_Cache_Guard::init();
 		PressPrimer_Flashcards_Privacy::init();
 		PressPrimer_Flashcards_Frontend::init();

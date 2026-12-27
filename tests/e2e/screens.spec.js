@@ -319,6 +319,54 @@ test( 'settings are kept', async ( { as } ) => {
 	await shot( page, 'settings-advanced' );
 } );
 
+test( 'an AI key is added and removed', async ( { as } ) => {
+	// A refused key is a failed request, which browsers report.
+	const page = await as( 'admin', { quiet: true } );
+	const key = page.locator( '#pressprimer-flashcards-api-key' );
+
+	await page.goto( screen( 'settings' ) );
+	await rest( page, '/ai/key?provider=openai', { method: 'DELETE' } );
+	await rest( page, '/settings', {
+		method: 'POST',
+		data: { ai_model_openai: '' },
+	} );
+	await page.goto( screen( 'decks', '&action=new' ) );
+	await expect( button( page, 'Draft with AI' ) ).toBeDisabled();
+	await shot( page, 'ai-no-key', { fullPage: true } );
+	await page.getByRole( 'link', { name: 'Add a Key' } ).click();
+	await page.getByText( 'No API key added' ).waitFor();
+	await shot( page, 'integrations-no-key', { fullPage: true } );
+
+	await key.fill( 'sk-wrong-key' );
+	await button( page, 'Save Key' ).click();
+	await page.getByText( 'OpenAI does not accept this API key.' ).waitFor();
+	await key.fill( 'sk-tests-0123456789abcdef' );
+	await button( page, 'Save Key' ).click();
+	await page.getByText( 'sk-test...cdef' ).waitFor();
+	await expect( key ).toHaveValue( '' );
+
+	await page
+		.locator( '#pressprimer-flashcards-model' )
+		.click( { force: true } );
+	await page.locator( '.ant-select-item', { hasText: 'gpt-6-luna' } ).click();
+	await page.getByRole( 'switch' ).click();
+	await shot( page, 'integrations', { fullPage: true } );
+	await page.getByRole( 'switch' ).click();
+	await button( page, 'Save Settings' ).click();
+	await page.getByText( 'Settings saved.' ).waitFor();
+	expect( await rest( page, '/settings' ) ).toMatchObject( {
+		ai_model_openai: 'gpt-6-luna',
+	} );
+	expect( await page.content() ).not.toContain( 'sk-tests-0123' );
+	await page.setViewportSize( { width: 390, height: 844 } );
+	await noSidewaysScroll( page );
+	await page.setViewportSize( { width: 1360, height: 900 } );
+
+	await button( page, 'Remove' ).click();
+	await page.locator( '.ant-popconfirm .ant-btn-primary' ).click();
+	await page.getByText( 'No API key added' ).waitFor();
+} );
+
 test( 'status can be read and copied', async ( { as } ) => {
 	const page = await as( 'admin', {
 		permissions: [ 'clipboard-read', 'clipboard-write' ],

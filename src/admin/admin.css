@@ -950,6 +950,73 @@
 	margin: 8px 12px;
 }
 
+/* Draft with AI */
+
+.pressprimer-flashcards-draft-count {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+	align-items: center;
+	margin-bottom: 18px;
+}
+
+/* Checkboxes are labels too. */
+.pressprimer-flashcards-draft-count .ant-checkbox-wrapper.ant-checkbox-wrapper {
+	display: inline-flex;
+	margin: 0;
+	font-weight: 400;
+}
+
+.pressprimer-flashcards-draft-count .ant-checkbox-wrapper span {
+	color: inherit;
+}
+
+.pressprimer-flashcards-drafts-title {
+	margin: 0 0 8px;
+	font-size: 16px;
+	outline: 0;
+}
+
+.pressprimer-flashcards-drafts {
+	max-height: 52vh;
+	margin: 12px 0 0;
+	overflow: auto;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+}
+
+.pressprimer-flashcards-drafts li {
+	margin: 0;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.pressprimer-flashcards-drafts li:last-child {
+	border-bottom: 0;
+}
+
+.pressprimer-flashcards-drafts .ant-checkbox-wrapper {
+	display: flex;
+	padding: 12px 14px;
+}
+
+.pressprimer-flashcards-drafts .ant-checkbox {
+	align-self: flex-start;
+	margin-top: 2px;
+}
+
+.pressprimer-flashcards-drafts .ant-checkbox + span {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.pressprimer-flashcards-drafts small {
+	display: block;
+	margin-top: 4px;
+	color: #5c636b;
+	font-size: 13px;
+}
+
 /* Settings */
 
 .pressprimer-flashcards-settings {
@@ -1034,6 +1101,55 @@
 	grid-template-columns: minmax(0, 340px) minmax(0, 380px);
 	gap: 32px;
 	align-items: start;
+}
+
+/* Radio buttons are labels too. */
+.pressprimer-flashcards-settings .ant-radio-button-wrapper.ant-radio-button-wrapper {
+	display: inline-block;
+	margin-bottom: 0;
+	font-weight: 400;
+}
+
+.pressprimer-flashcards-key {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	margin: 20px 0 16px;
+	padding: 8px 12px;
+	border: 1px solid #ffe58f;
+	border-radius: 6px;
+	background: #fffbe6;
+}
+
+.pressprimer-flashcards-key[data-configured] {
+	border-color: #b7eb8f;
+	background: #f6ffed;
+}
+
+.pressprimer-flashcards-key .ant-btn {
+	margin-inline-start: auto;
+}
+
+.pressprimer-flashcards-key-field {
+	display: flex;
+	gap: 8px;
+	max-width: 500px;
+	margin-bottom: 8px;
+}
+
+.pressprimer-flashcards-model {
+	width: 100%;
+	max-width: 340px;
+}
+
+.pressprimer-flashcards-ai-usage {
+	max-width: 520px;
+	margin-bottom: 24px;
+}
+
+.pressprimer-flashcards-ai-usage .ant-progress {
+	margin-bottom: 16px;
 }
 
 @media (max-width: 1100px) {

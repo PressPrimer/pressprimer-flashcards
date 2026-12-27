@@ -151,11 +151,12 @@ $users = [
 	'skipper'  => $user( 'skipper', 'administrator', 'welcome' ),
 	'veteran'  => $user( 'veteran', 'administrator' ),
 	'teacher'  => $user( 'teacher' ),
+	'drafter'  => $user( 'drafter' ),
 	'reporter' => $user( 'reporter' ),
 	'learner'  => $user( 'learner' ),
 	'studier'  => $user( 'studier' ),
 ];
-foreach ( [ 'teacher', 'reporter' ] as $name ) {
+foreach ( [ 'teacher', 'reporter', 'drafter' ] as $name ) {
 	( new WP_User( $users[ $name ] ) )->add_cap( PressPrimer_Flashcards_Capabilities::MANAGE_OWN );
 }
 

@@ -19,8 +19,10 @@ import {
 	AppstoreAddOutlined,
 	DownloadOutlined,
 	ImportOutlined,
+	ThunderboltOutlined,
 } from '@ant-design/icons';
 import AddManyModal from './AddManyModal';
+import AiModal from './AiModal';
 import { fieldId } from './CardFields';
 import CardPreview from './CardPreview';
 import CardRow from './CardRow';
@@ -96,6 +98,7 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 	const [ active, setActive ] = useState( '' );
 	const [ query, setQuery ] = useState( '' );
 	const [ adding, setAdding ] = useState( '' );
+	const [ ai, setAi ] = useState( () => JSON.parse( boot.ai ) );
 	const [ problem, setProblem ] = useState( '' );
 	const [ untitled, setUntitled ] = useState( false );
 	const [ saving, setSaving ] = useState( false );
@@ -616,6 +619,20 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 						>
 							{ __( 'Add Many Cards', 'pressprimer-flashcards' ) }
 						</Button>
+						{ ai && (
+							<Button
+								icon={
+									<ThunderboltOutlined aria-hidden="true" />
+								}
+								disabled={ ! ai.ready }
+								onClick={ () => setAdding( 'ai' ) }
+							>
+								{ __(
+									'Draft with AI',
+									'pressprimer-flashcards'
+								) }
+							</Button>
+						) }
 						<Button
 							icon={ <DownloadOutlined aria-hidden="true" /> }
 							disabled={ ! written.length }
@@ -634,6 +651,19 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 							{ __( 'Export CSV', 'pressprimer-flashcards' ) }
 						</Button>
 					</div>
+					{ ai && ! ai.ready && (
+						<p className="pressprimer-flashcards-muted">
+							{ __(
+								'To draft cards with AI, add an OpenAI or Anthropic API key.',
+								'pressprimer-flashcards'
+							) }{ ' ' }
+							<a
+								href={ `${ boot.urls.settings }&tab=integrations` }
+							>
+								{ __( 'Add a Key', 'pressprimer-flashcards' ) }
+							</a>
+						</p>
+					) }
 					<div className="pressprimer-flashcards-hint">
 						<span>
 							{ __(
@@ -786,6 +816,18 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 			{ adding === 'many' && (
 				<AddManyModal
 					existing={ written }
+					onAdd={ add }
+					onClose={ () => setAdding( '' ) }
+				/>
+			) }
+			{ adding === 'ai' && (
+				<AiModal
+					ai={ ai }
+					title={ deck.title }
+					existing={ written }
+					onAllowance={ ( allowance ) =>
+						setAi( { ...ai, allowance } )
+					}
 					onAdd={ add }
 					onClose={ () => setAdding( '' ) }
 				/>

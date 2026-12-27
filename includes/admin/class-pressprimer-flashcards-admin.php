@@ -451,6 +451,7 @@ class PressPrimer_Flashcards_Admin {
 				'canUpload'   => $can_upload ? '1' : '',
 				'theme'       => PressPrimer_Flashcards_Settings::get( 'default_theme' ),
 				'settings'    => current_user_can( PressPrimer_Flashcards_Capabilities::MANAGE_SETTINGS ) ? wp_json_encode( PressPrimer_Flashcards_Settings::all() ) : '',
+				'ai'          => wp_json_encode( 'editor' === $screen ? $this->get_ai_state( $user_id ) : null ),
 				'fonts'       => wp_json_encode( PressPrimer_Flashcards_Settings::get_fonts() ),
 				'images'      => PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/images/',
 				'urls'        => [
@@ -471,6 +472,30 @@ class PressPrimer_Flashcards_Admin {
 				],
 			]
 		);
+	}
+
+	/**
+	 * What the deck editor needs to know about AI
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $user_id User id.
+	 * @return array|null Null hides it. Only people who can add a key learn that one is missing.
+	 */
+	private function get_ai_state( $user_id ) {
+		if ( PressPrimer_Flashcards_AI::is_ready() ) {
+			return [
+				'ready'     => true,
+				'provider'  => PressPrimer_Flashcards_AI::get_provider()->get_label(),
+				'maxText'   => PressPrimer_Flashcards_AI::MAX_TEXT,
+				'maxTopic'  => PressPrimer_Flashcards_AI::MAX_TOPIC,
+				'maxCards'  => PressPrimer_Flashcards_AI::MAX_CARDS,
+				'maxKnown'  => PressPrimer_Flashcards_AI::MAX_KNOWN,
+				'allowance' => PressPrimer_Flashcards_AI_Usage::get_allowance( $user_id ),
+			];
+		}
+
+		return current_user_can( PressPrimer_Flashcards_Capabilities::MANAGE_SETTINGS ) ? [ 'ready' => false ] : null;
 	}
 
 	/**

@@ -519,3 +519,77 @@ test( 'teachers and learners see only what they may', async ( { as } ) => {
 		expect( ( await learner.goto( screen( name ) ) ).status() ).toBe( 403 );
 	}
 } );
+
+test( 'draft cards with AI', async ( { as } ) => {
+	const page = await as( 'drafter' );
+	const window = page.getByRole( 'dialog', { name: 'Draft with AI' } );
+
+	await page.goto( screen( 'decks', '&tests_reset=done' ) );
+	const id = await newDeck( page, 'Photosynthesis', [
+		{
+			front: 'What gas do plants take in for photosynthesis?',
+			back: 'CO2',
+		},
+	] );
+
+	await openDeck( page, id );
+	await button( page, 'Draft with AI' ).click();
+	await expect( button( window, 'Draft Cards' ) ).toBeDisabled();
+	await field( window, 'Paste a lesson, article or notes' ).fill(
+		'Photosynthesis turns light, water and carbon dioxide into sugar and oxygen.'
+	);
+	await window.getByLabel( 'Number of cards' ).fill( '4' );
+	await expect( window ).toContainText( 'are sent to OpenAI.' );
+	await expect( window ).toContainText( 'You can draft 12 more cards' );
+	await shot( page, 'ai-draft' );
+	await button( window, 'Draft Cards' ).click();
+	await expect(
+		window.getByRole( 'heading', { name: '3 drafts to check' } )
+	).toBeFocused();
+	await expect( window ).toContainText( 'You got fewer cards' );
+	await window.locator( '.katex' ).first().waitFor();
+	await expect( window ).toContainText( '<strong>' );
+	await shot( page, 'ai-review' );
+
+	// Closing leaves the deck as it was: one card, and an empty one to fill in.
+	await button( window, 'Cancel' ).click();
+	await expect( field( page, 'Front of card 3' ) ).toHaveCount( 0 );
+
+	// Again from a topic, which starts as the deck's title.
+	await button( page, 'Draft with AI' ).click();
+	await window.getByRole( 'tab', { name: 'From a topic' } ).click();
+	await expect( field( window, 'Topic' ) ).toHaveValue( 'Photosynthesis' );
+	await expect( window ).toContainText( 'You can draft 9 more cards' );
+	await window.getByLabel( 'Number of cards' ).fill( '4' );
+	await button( window, 'Draft Cards' ).click();
+	await window.getByRole( 'checkbox', { name: /Which HTML tag/ } ).uncheck();
+	await button( window, 'Add 2 cards' ).click();
+	await page
+		.getByText( '2 cards added. Save the deck to keep them.' )
+		.waitFor();
+	expect( await cardsOf( page, id ) ).toHaveLength( 1 );
+	await save( page );
+
+	const cards = await cardsOf( page, id );
+	expect( cards ).toHaveLength( 3 );
+	expect( cards[ 1 ].back ).toContain( '\\(6CO_2 + 6H_2O' );
+	expect( cards[ 2 ].explanation ).toContain( 'chlorophyll' );
+
+	// Six are left this month, so a window can't ask for more.
+	await button( page, 'Draft with AI' ).click();
+	await expect( window.getByLabel( 'Number of cards' ) ).toHaveValue( '6' );
+	await page.setViewportSize( { width: 390, height: 844 } );
+	await noSidewaysScroll( page );
+	await shot( page, 'ai-draft-phone' );
+} );
+
+test( 'AI stays out of sight until it works', async ( { as } ) => {
+	const teacher = await as( 'teacher' );
+
+	await teacher.goto( screen( 'decks' ) );
+	await openDeck( teacher, await newDeck( teacher, 'No AI' ) );
+	await button( teacher, 'Add Many Cards' ).waitFor();
+	await expect( teacher.locator( 'body' ) ).not.toContainText(
+		/with AI|API key/
+	);
+} );

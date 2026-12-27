@@ -164,7 +164,7 @@ $check( 'block matches shortcode', true, false !== strpos( do_blocks( "<!-- wp:p
 // Settings.
 $check( 'teacher cannot read settings', 403, $call( 'GET', '/settings', [], $teacher )[0] );
 $check( 'teacher cannot save settings', 403, $call( 'POST', '/settings', [ 'new_cards_per_session' => 5 ], $teacher )[0] );
-$check( 'settings cleaned', [ 'default_theme' => 'clean', 'accent' => '', 'font' => '', 'font_size' => 0, 'new_cards_per_session' => 200, 'remove_data_on_uninstall' => false ], $call( 'POST', '/settings', [ 'default_theme' => 'nope', 'accent' => 'red;x', 'font' => 'Comic', 'font_size' => 99, 'new_cards_per_session' => 9999, 'remove_data_on_uninstall' => 'false', 'junk' => 1 ], $admin )[1] );
+$check( 'settings cleaned', [ 'default_theme' => 'clean', 'accent' => '', 'font' => '', 'font_size' => 0, 'new_cards_per_session' => 200, 'ai_provider' => 'openai', 'ai_model_openai' => '', 'ai_model_anthropic' => '', 'ai_user_limit_enabled' => false, 'ai_user_limit' => 1, 'remove_data_on_uninstall' => false ], $call( 'POST', '/settings', [ 'default_theme' => 'nope', 'accent' => 'red;x', 'font' => 'Comic', 'font_size' => 99, 'new_cards_per_session' => 9999, 'remove_data_on_uninstall' => 'false', 'ai_provider' => 'x', 'ai_model_openai' => '<b>', 'ai_user_limit' => 0, 'junk' => 1 ], $admin )[1] );
 $check( 'unknown setting not stored', false, get_option( 'pressprimer_flashcards_junk' ) );
 $call( 'POST', '/settings', [ 'default_theme' => 'riso' ], $admin );
 $check( 'default theme used when a deck has none', 'riso', $call( 'GET', "/study/decks/{$id}" )[1]['theme'] );
@@ -357,7 +357,7 @@ $call( 'DELETE', "/decks/{$report}", [], $teacher );
 
 // Status.
 $status = $call( 'GET', '/status', [], $admin );
-$check( 'status', [ 200, false, 6 ], [ $status[0], $status[1]['missing_tables'], count( $status[1]['sections'] ) ] );
+$check( 'status', [ 200, false, 7 ], [ $status[0], $status[1]['missing_tables'], count( $status[1]['sections'] ) ] );
 $check( 'status is private', [ 403, 403 ], [ $call( 'GET', '/status', [], $teacher )[0], $call( 'POST', '/status/repair', [], $teacher )[0] ] );
 
 // Setup tour.
@@ -448,11 +448,123 @@ $prompt( $admin );
 $check( 'cards are counted', (int) $wpdb->get_var( $wpdb->prepare( 'SELECT SUM( cards_reviewed ) FROM %i', $days_table ) ), (int) get_transient( PressPrimer_Flashcards_Prompts::COUNT_TRANSIENT ) );
 $check( 'the built-in address', 0, strpos( $optin::DEFAULT_INTAKE_URL, 'https://pressprimer.com/?fluentcrm=1&route=contact&hash=' ) );
 
+// AI: keys. The test site answers for both companies.
+$ai    = 'PressPrimer_Flashcards_AI';
+$usage = 'PressPrimer_Flashcards_AI_Usage';
+$key   = 'sk-tests-0123456789abcdef-last';
+$send  = static function ( $params = [], $by = 0 ) use ( $call, &$teacher ) {
+	$GLOBALS['tests_ai_sent'] = [];
+	return $call( 'POST', '/ai/draft', $params + [ 'source' => 'text', 'content' => 'Plants make sugar.', 'count' => 4, 'explanations' => true ], $by ? $by : $teacher );
+};
+$sent  = static function () {
+	list( $url, $args ) = end( $GLOBALS['tests_ai_sent'] );
+	return [ $url, $args['headers'], json_decode( (string) $args['body'], true ) ];
+};
+$check( 'only settings managers see AI settings', [ 403, 403, 403, 403, 200 ], [ $call( 'GET', '/ai', [], $teacher )[0], $call( 'POST', '/ai/key', [ 'provider' => 'openai', 'key' => $key ], $teacher )[0], $call( 'DELETE', '/ai/key', [ 'provider' => 'openai' ], $teacher )[0], $call( 'GET', '/ai/models', [ 'provider' => 'openai' ], $teacher )[0], $call( 'GET', '/ai', [], $admin )[0] ] );
+$check( 'learners and guests cannot draft', [ 403, 401 ], [ $send( [], $learner )[0], $call( 'POST', '/ai/draft' )[0] ] );
+$check( 'no key, for an author', [ 503, 'AI isn’t available right now. Ask your site administrator.' ], [ $send()[0], $send()[1]['message'] ] );
+$check( 'no key, for an administrator', 'Add an API key in Settings, under Integrations.', $send( [], $admin )[1]['message'] );
+$check( 'nothing was sent or counted', [ [], 0, 0 ], [ $GLOBALS['tests_ai_sent'], $usage::get_month( $teacher ), $usage::get_hour() ] );
+$check( 'a wrong key is not saved', [ 400, 'OpenAI does not accept this API key.', '' ], [ $call( 'POST', '/ai/key', [ 'provider' => 'openai', 'key' => 'sk-wrong-key' ], $admin )[0], $call( 'POST', '/ai/key', [ 'provider' => 'openai', 'key' => 'sk-wrong-key' ], $admin )[1]['message'], $ai::get_key( 'openai' ) ] );
+$check( 'a key with a line break is refused', 400, $call( 'POST', '/ai/key', [ 'provider' => 'openai', 'key' => "sk-tests-1\r\nX: y" ], $admin )[0] );
+$check( 'an unknown provider is refused', 400, $call( 'POST', '/ai/key', [ 'provider' => 'x', 'key' => $key ], $admin )[0] );
+list( $status, $state ) = $call( 'POST', '/ai/key', [ 'provider' => 'openai', 'key' => " $key " ], $admin );
+$check( 'key saved and masked', [ 200, 'sk-test...last', '' ], [ $status, $state['providers'][0]['key'], $state['problem'] ] );
+$stored = get_option( 'pressprimer_flashcards_ai_key_openai' );
+$check( 'key encrypted and readable', [ $key, false, false ], [ $ai::get_key( 'openai' ), strpos( $stored . base64_decode( $stored ), 'tests-0123' ), array_key_exists( 'pressprimer_flashcards_ai_key_openai', wp_load_alloptions() ) ] );
+$everything = wp_json_encode( [ $call( 'GET', '/settings', [], $admin ), $call( 'GET', '/status', [], $admin ), $call( 'GET', '/ai', [], $admin ) ] );
+$check( 'key never leaves the server', false, strpos( $everything, 'tests-0123' ) );
+$check( 'models that can draft', [ 'gpt-6.2-sol', 'gpt-6-luna' ], array_column( $call( 'GET', '/ai/models', [ 'provider' => 'openai' ], $admin )[1], 'id' ) );
+
+// AI: drafting with OpenAI.
+$before = PressPrimer_Flashcards_Card::query( [] )['total'];
+list( $status, $drafted ) = $send( [ 'known' => [ 'where in a plant cell  does photosynthesis happen?', [ 'x' ] ], 'notes' => 'Short ones' ] );
+list( $url, $headers, $body ) = $sent();
+$check( 'drafted, without the one the deck has', [ 200, 3 ], [ $status, count( $drafted['cards'] ) ] );
+$check( 'math and tags stay as written', [ '\\(6CO_2 + 6H_2O \\rightarrow C_6H_{12}O_6 + 6O_2\\)', '&lt;strong&gt;' ], [ $drafted['cards'][1]['back'], $drafted['cards'][2]['back'] ] );
+$check( 'nothing is saved', $before, PressPrimer_Flashcards_Card::query( [] )['total'] );
+$check( 'only cards received are counted', [ 3, 1 ], [ $usage::get_month( $teacher ), $usage::get_hour() ] );
+$check( 'OpenAI request', [ 'https://api.openai.com/v1/responses', "Bearer $key", 'gpt-6.2-sol', false, 'low', true ], [ $url, $headers['Authorization'], $body['model'], $body['store'], $body['reasoning']['effort'], $body['text']['format']['strict'] ] );
+$check( 'the prompt has the text, notes and count', [ true, true, true ], [ false !== strpos( $body['input'], 'Plants make sugar.' ), false !== strpos( $body['input'], 'Short ones' ), false !== strpos( $body['input'], 'Write 4 flashcards' ) ] );
+$send( [ 'explanations' => false, 'count' => 900 ] );
+$check( 'no explanations, and 50 at most', [ [ 'front', 'back' ], true ], [ $sent()[2]['text']['format']['schema']['properties']['cards']['items']['required'], false !== strpos( $sent()[2]['input'], 'Write 50 flashcards' ) ] );
+$check( 'empty or endless text refused', [ 400, 400, 400 ], [ $send( [ 'content' => ' ' ] )[0], $send( [ 'content' => str_repeat( 'a', 100001 ) ] )[0], $send( [ 'source' => 'topic', 'content' => str_repeat( 'a', 501 ) ] )[0] ] );
+
+// AI: what can go wrong. Authors never read about keys, accounts or models.
+$used  = $usage::get_month( $teacher );
+$away  = 'AI isn’t available right now. Ask your site administrator.';
+$cases = [
+	'key'          => [ [ 401, [ 'error' => [ 'message' => 'Incorrect API key provided: sk-secret' ] ] ], $away ],
+	'billing'      => [ [ 429, [ 'error' => [ 'type' => 'insufficient_quota', 'code' => 'insufficient_quota' ] ] ], $away ],
+	'model'        => [ [ 400, [ 'error' => [ 'code' => 'model_not_found' ] ] ], $away ],
+	'other'        => [ [ 403, [ 'error' => [ 'message' => 'Project proj_1 not allowed' ] ] ], $away ],
+	'unreachable'  => [ new WP_Error( 'http_request_failed', 'cURL error 6: Could not resolve host' ), $away ],
+	'busy'         => [ [ 429, [ 'error' => [ 'type' => 'rate_limit' ] ] ], 'The AI service is busy. Wait a moment and try again.' ],
+	'overloaded'   => [ [ 529, 'not JSON' ], 'The AI service is busy. Wait a moment and try again.' ],
+	'slow'         => [ new WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' ), 'The AI took too long to answer. Try fewer cards or a shorter text.' ],
+	'cut off'      => [ [ 200, [ 'status' => 'incomplete', 'incomplete_details' => [ 'reason' => 'max_output_tokens' ] ] ], 'That is too much for one request. Try fewer cards or a shorter text.' ],
+	'filtered'     => [ [ 200, [ 'status' => 'incomplete', 'incomplete_details' => [ 'reason' => 'content_filter' ] ] ], 'The AI declined to write cards about this. Try other text or another topic.' ],
+	'refused'      => [ [ 200, [ 'status' => 'completed', 'output' => [ [ 'type' => 'message', 'content' => [ [ 'type' => 'refusal', 'refusal' => 'No' ] ] ] ] ] ], 'The AI declined to write cards about this. Try other text or another topic.' ],
+	'not cards'    => [ [ 200, [ 'status' => 'completed', 'output' => [ [ 'type' => 'message', 'content' => [ [ 'type' => 'output_text', 'text' => '{"cards":[{"front":"A"},7,{"front":["x"],"back":"B"}]}' ] ] ] ] ] ], 'The AI’s answer had no usable cards. Try again.' ],
+	'strange body' => [ [ 200, '[]' ], 'The AI’s answer had no usable cards. Try again.' ],
+];
+foreach ( $cases as $label => list( $answer, $message ) ) {
+	$GLOBALS['tests_ai'] = $answer;
+	$check( "AI problem: $label", $message, $send()[1]['message'] ?? null );
+}
+$GLOBALS['tests_ai'] = $cases['billing'][0];
+$check( 'administrators read the reason', 'Your OpenAI account is out of credit or has a billing problem.', $send( [], $admin )[1]['message'] );
+$GLOBALS['tests_ai'] = $cases['busy'][0];
+$check( 'a key is kept when the provider is only busy', [ 200, 'The AI service is busy. Wait a moment and try again.' ], [ $call( 'POST', '/ai/key', [ 'provider' => 'openai', 'key' => $key ], $admin )[0], $call( 'POST', '/ai/key', [ 'provider' => 'openai', 'key' => $key ], $admin )[1]['problem'] ] );
+unset( $GLOBALS['tests_ai'] );
+$check( 'failures cost no cards', $used, $usage::get_month( $teacher ) );
+
+// AI: drafting with Anthropic.
+$call( 'POST', '/ai/key', [ 'provider' => 'anthropic', 'key' => 'sk-ant-tests-0123456789' ], $admin );
+$check( 'adding a key switches to it', 'anthropic', $call( 'GET', '/settings', [], $admin )[1]['ai_provider'] );
+$check( 'models without structured answers are left out', [ [ 'id' => 'claude-sonnet-5-6', 'label' => 'Claude Sonnet 5.6' ] ], $call( 'GET', '/ai/models', [ 'provider' => 'anthropic' ], $admin )[1] );
+$check( 'drafted with Anthropic', 4, count( $send( [ 'source' => 'topic', 'content' => 'Plants' ] )[1]['cards'] ) );
+list( $url, $headers, $body ) = $sent();
+$check( 'Anthropic request', [ 'https://api.anthropic.com/v1/messages', 'sk-ant-tests-0123456789', '2026-10-21', 'server-side-fallback-2026-07-01', 'claude-sonnet-5-6', 'low', 'default', false ], [ $url, $headers['x-api-key'], $headers['anthropic-version'], $headers['anthropic-beta'], $body['model'], $body['output_config']['effort'], $body['fallbacks'], isset( $body['temperature'] ) ] );
+PressPrimer_Flashcards_Settings::update( [ 'ai_model_anthropic' => 'claude-haiku-4-5' ] );
+$send();
+$check( 'an older model gets no newer settings', [ 'claude-haiku-4-5', false, false, false ], [ $sent()[2]['model'], isset( $sent()[2]['output_config']['effort'] ), isset( $sent()[2]['fallbacks'] ), isset( $sent()[1]['anthropic-beta'] ) ] );
+foreach ( [
+	'refusal'                   => 'The AI declined to write cards about this. Try other text or another topic.',
+	'max_tokens'                => 'That is too much for one request. Try fewer cards or a shorter text.',
+	'schema_enforcement_failed' => 'The AI’s answer had no usable cards. Try again.',
+] as $reason => $message ) {
+	$GLOBALS['tests_ai'] = [ 200, [ 'stop_reason' => $reason, 'content' => [ [ 'type' => 'text', 'text' => '{"cards":[{"front":"A","back":"B"}]}' ] ] ] ];
+	$check( "Anthropic stops: $reason", $message, $send()[1]['message'] ?? null );
+}
+unset( $GLOBALS['tests_ai'] );
+
+// AI: limits.
+$used = $usage::get_month( $teacher );
+$call( 'POST', '/settings', [ 'ai_user_limit_enabled' => true, 'ai_user_limit' => $used + 3, 'ai_provider' => 'nobody' ], $admin );
+$check( 'an unknown provider falls back to the default', 'openai', PressPrimer_Flashcards_Settings::get( 'ai_provider' ) );
+$check( 'more than is left', [ 429, true ], [ $send()[0], 0 === strpos( $send()[1]['message'], 'You can draft 3 more cards this month. Your limit resets on ' ) ] );
+$check( 'the rest', [ 200, 0 ], [ $send( [ 'count' => 3 ] )[0], $usage::get_allowance( $teacher )['left'] ] );
+$check( 'nothing left', 0, strpos( $send( [ 'count' => 1 ] )[1]['message'], 'You have used all your AI cards for this month.' ) );
+$check( 'administrators have no limit', [ null, 200 ], [ $usage::get_allowance( $admin ), $send( [], $admin )[0] ] );
+$check( 'the report', [ $teacher, $used + 3 ], [ $usage::get_report()[0]['id'], $usage::get_report()[0]['cards'] ] );
+update_user_meta( $teacher, $usage::META, [ 'month' => '2020-01', 'cards' => 999 ] );
+$check( 'a new month starts at none', [ 0, $used + 3 ], [ $usage::get_month( $teacher ), $usage::get_allowance( $teacher )['left'] ] );
+set_transient( 'pressprimer_flashcards_ai_hour_' . gmdate( 'YmdH' ), $usage::PER_HOUR, HOUR_IN_SECONDS );
+$check( 'hourly limit, administrators too', [ 429, 0 ], [ $send( [], $admin )[0], count( $GLOBALS['tests_ai_sent'] ) ] );
+update_option( 'pressprimer_flashcards_ai_key_openai', base64_encode( str_repeat( 'x', 60 ) ) );
+$state = $call( 'GET', '/ai', [], $admin )[1]['providers'][0];
+$check( 'an unreadable key is reported', [ '', true ], [ $state['key'], $state['lost'] ] );
+$state = $call( 'DELETE', '/ai/key', [ 'provider' => 'openai' ], $admin )[1]['providers'][0];
+$check( 'key removed', [ '', false, false ], [ $state['key'], $state['lost'], get_option( 'pressprimer_flashcards_ai_key_openai' ) ] );
+
 // Privacy.
 $email  = get_userdata( $learner )->user_email;
+update_user_meta( $learner, $usage::META, [ 'month' => wp_date( 'Y-m' ), 'cards' => 5 ] );
 $export = PressPrimer_Flashcards_Privacy::export( $email );
-$check( 'export', [ 7, true ], [ count( $export['data'] ), $export['done'] ] );
+$check( 'export', [ 8, true ], [ count( $export['data'] ), $export['done'] ] );
 $check( 'erase', true, PressPrimer_Flashcards_Privacy::erase( $email )['items_removed'] );
+$check( 'AI usage erased', '', get_user_meta( $learner, $usage::META, true ) );
 $check( 'nothing left', [], PressPrimer_Flashcards_Progress::get_for_deck( $learner, $id ) );
 $rate( $ids[0], 3 );
 require_once ABSPATH . 'wp-admin/includes/user.php';

@@ -17,11 +17,97 @@ add_filter(
 			update_option( 'tests_signups', $sent );
 		}
 
+		if ( preg_match( '#^https://api\.(openai|anthropic)\.com/v1/#', $url, $match ) ) {
+			return tests_ai_answer( $match[1], $args, $url );
+		}
+
 		return new WP_Error( 'blocked', 'Tests send nothing.' );
 	},
 	10,
 	3
 );
+
+/**
+ * Stands in for OpenAI and Anthropic. $GLOBALS['tests_ai'] can hold a status
+ * and body, or a WP_Error, to answer with; tests_ai_sent has what was sent.
+ */
+function tests_ai_answer( $provider, $args, $url ) {
+	$GLOBALS['tests_ai_sent'][] = [ $url, $args ];
+
+	$answer = static function ( $status, $body ) {
+		return [
+			'headers'  => [],
+			'body'     => is_string( $body ) ? $body : wp_json_encode( $body ),
+			'response' => [
+				'code'    => $status,
+				'message' => '',
+			],
+			'cookies'  => [],
+			'filename' => null,
+		];
+	};
+
+	if ( isset( $GLOBALS['tests_ai'] ) ) {
+		return is_wp_error( $GLOBALS['tests_ai'] ) ? $GLOBALS['tests_ai'] : $answer( ...$GLOBALS['tests_ai'] );
+	}
+
+	if ( false !== strpos( wp_json_encode( $args['headers'] ), 'wrong' ) ) {
+		return $answer( 401, [ 'error' => [ 'type' => 'authentication_error', 'message' => 'Incorrect API key provided: sk-secret' ] ] );
+	}
+
+	if ( 'GET' === $args['method'] ) {
+		$models = 'openai' === $provider
+			? [ [ 'id' => 'gpt-6-luna', 'created' => 2 ], [ 'id' => 'gpt-6.2-sol', 'created' => 3 ], [ 'id' => 'gpt-6.2-sol-2026-09-01', 'created' => 3 ], [ 'id' => 'gpt-image-3', 'created' => 4 ], [ 'id' => 'text-embedding-3-small', 'created' => 1 ] ]
+			: [ [ 'id' => 'claude-sonnet-5-6', 'display_name' => 'Claude Sonnet 5.6', 'capabilities' => [ 'structured_outputs' => [ 'supported' => true ] ] ], [ 'id' => 'claude-old', 'display_name' => 'Old', 'capabilities' => [ 'structured_outputs' => [ 'supported' => false ] ] ] ];
+
+		return $answer( 200, [ 'data' => $models ] );
+	}
+
+	$body   = json_decode( $args['body'], true );
+	$prompt = 'openai' === $provider ? $body['input'] : $body['messages'][0]['content'];
+	$some   = [
+		[ 'What gas do plants take in for photosynthesis?', 'Carbon dioxide', 'Plants give off oxygen, which is easy to mix up with what they take in.' ],
+		[ 'What is the equation for photosynthesis?', '\\(6CO_2 + 6H_2O \\rightarrow C_6H_{12}O_6 + 6O_2\\)', 'The atoms on both sides are the same.' ],
+		[ 'Where in a plant cell does photosynthesis happen?', 'In the chloroplasts', 'They hold chlorophyll, the green pigment that absorbs light.' ],
+		[ 'Which HTML tag makes text bold & strong?', '<strong>', 'Tags stay readable text.' ],
+	];
+	$count  = preg_match( '/Write (\d+) flashcards/', $prompt, $match ) ? (int) $match[1] : 0;
+	$cards  = [];
+
+	for ( $i = 0; $i < $count; $i++ ) {
+		list( $front, $back, $explanation ) = $some[ $i ] ?? [ "Question $i?", "Answer $i", '' ];
+		$cards[] = compact( 'front', 'back', 'explanation' );
+	}
+
+	$text = wp_json_encode( [ 'cards' => $cards ] );
+
+	return $answer(
+		200,
+		'openai' === $provider
+			? [ 'status' => 'completed', 'output' => [ [ 'type' => 'reasoning', 'summary' => [] ], [ 'type' => 'message', 'content' => [ [ 'type' => 'output_text', 'text' => $text ] ] ] ] ]
+			: [ 'stop_reason' => 'end_turn', 'content' => [ [ 'type' => 'thinking', 'thinking' => '' ], [ 'type' => 'text', 'text' => $text ] ] ]
+	);
+}
+
+// Only the user "drafter" has an API key and a monthly limit, because the
+// browser tests share one site.
+foreach ( [ 'ai_user_limit_enabled' => 1, 'ai_user_limit' => 12, 'ai_key_openai' => '' ] as $tests_name => $tests_value ) {
+	add_filter(
+		'pre_option_pressprimer_flashcards_' . $tests_name,
+		static function ( $value ) use ( $tests_value ) {
+			if ( ! did_action( 'init' ) || 'drafter' !== wp_get_current_user()->user_login ) {
+				return $value;
+			}
+
+			if ( '' === $tests_value ) {
+				get_option( 'pressprimer_flashcards_ai_key_tests' ) || PressPrimer_Flashcards_AI::set_key( 'tests', 'sk-tests-0123456789abcdef' );
+				return get_option( 'pressprimer_flashcards_ai_key_tests' );
+			}
+
+			return $tests_value;
+		}
+	);
+}
 
 // The milestone offer and review request would show up all over the browser
 // tests, so only one user gets them, both at 100 cards.
@@ -54,6 +140,7 @@ add_action(
 		delete_user_meta( $user, PressPrimer_Flashcards_Email_Optin::META_CONSENT );
 		delete_user_meta( $user, PressPrimer_Flashcards_Email_Optin::META_DISMISSALS );
 		delete_user_meta( $user, PressPrimer_Flashcards_Prompts::META_SEEN );
+		delete_user_meta( $user, PressPrimer_Flashcards_AI_Usage::META );
 
 		// One answer for the whole site, so other tests must leave it alone.
 		if ( 'veteran' === wp_get_current_user()->user_login ) {

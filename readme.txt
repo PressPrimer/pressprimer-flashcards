@@ -21,9 +21,23 @@ Flashcards with spaced practice. Build decks and let learners review each card w
 
 == External Services ==
 
+= OpenAI and Anthropic (optional AI drafts) =
+
+If an administrator adds an API key, authors can draft flashcards with AI from a text or topic. The site uses one provider at a time: OpenAI (https://openai.com) or Anthropic (https://www.anthropic.com). Without a key, the plugin never connects to either.
+
+* **When:** when an author clicks "Draft Cards"; when an administrator saves an API key; and when an administrator opens the AI settings with a key saved, to list the available models.
+* **What data, for drafts:** your API key, the text or topic and the notes the author entered, the number of cards, and the fronts of up to 200 cards already in the deck, so that they aren't repeated.
+* **What data, for keys and models:** only your API key.
+* **What is never sent:** learners' names, answers, ratings or progress, and authors' names or email addresses.
+* **Costs:** the provider bills the owner of the API key.
+* **OpenAI:** Terms of Use https://openai.com/policies/terms-of-use/ and Privacy Policy https://openai.com/policies/privacy-policy/
+* **Anthropic:** Commercial Terms https://www.anthropic.com/legal/commercial-terms and Privacy Policy https://www.anthropic.com/legal/privacy
+
+= PressPrimer (optional email course) =
+
 The plugin can offer administrators an optional free email course. It connects to pressprimer.com only when someone types an email address into the signup form and submits it.
 
-* **When:** only when the form is submitted. Nothing is ever sent automatically: no telemetry, no activation pings, no information about your site.
+* **When:** only when the form is submitted. Nothing is sent to us automatically: no telemetry, no activation pings, no information about your site.
 * **What data:** the email address that was typed, and the name of the screen the form was on.
 * **Unsubscribing:** every email has an unsubscribe link.
 * **Terms of Service:** https://pressprimer.com/terms-conditions/

@@ -82,7 +82,7 @@ class PressPrimer_Flashcards_Privacy {
 		wp_add_privacy_policy_content(
 			'PressPrimer Flashcards',
 			wp_kses_post(
-				'<p>' . __( 'When you study flashcards while logged in, we save when you last reviewed each card, when it is due again, and the days you studied. We use this to show you the right cards at the right time. If you study without logging in, this information stays in your browser.', 'pressprimer-flashcards' ) . '</p>'
+				'<p>' . __( 'When you study flashcards while logged in, we save when you last reviewed each card, when it is due again, and the days you studied. We use this to show you the right cards at the right time. If you study without logging in, this information stays in your browser.', 'pressprimer-flashcards' ) . '</p><p>' . __( 'If this site uses AI to draft flashcards, the text an author enters for that is sent to OpenAI or Anthropic. Information about learners is never sent.', 'pressprimer-flashcards' ) . '</p>'
 			)
 		);
 	}
@@ -169,6 +169,17 @@ class PressPrimer_Flashcards_Privacy {
 			);
 		}
 
+		$drafted = 1 === absint( $page ) ? PressPrimer_Flashcards_AI_Usage::get_month( $user->ID ) : 0;
+
+		if ( $drafted ) {
+			$data[] = self::export_item(
+				'pressprimer-flashcards-ai',
+				__( 'Flashcards drafted with AI', 'pressprimer-flashcards' ),
+				'ai',
+				[ __( 'Cards this month', 'pressprimer-flashcards' ) => $drafted ]
+			);
+		}
+
 		return [
 			'data' => $data,
 			'done' => count( $cards ) < self::BATCH_SIZE && count( $days ) < self::BATCH_SIZE,
@@ -192,6 +203,7 @@ class PressPrimer_Flashcards_Privacy {
 		if ( $user ) {
 			$removed = PressPrimer_Flashcards_Progress::delete_for_user( $user->ID ) > 0;
 			$removed = delete_user_meta( $user->ID, PressPrimer_Flashcards_Email_Optin::META_CONSENT ) || $removed;
+			$removed = delete_user_meta( $user->ID, PressPrimer_Flashcards_AI_Usage::META ) || $removed;
 		}
 
 		return [
