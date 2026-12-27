@@ -1056,6 +1056,11 @@
 		margin-right: 10px;
 	}
 
+	/* Covers the whole label instead of half of it. */
+	.pressprimer-flashcards-tools:has(.mce-panel) {
+		width: 100%;
+	}
+
 	.pressprimer-flashcards-tools .mce-toolbar .mce-btn-group .mce-btn button {
 		min-width: 18px;
 		padding: 3px 0;
