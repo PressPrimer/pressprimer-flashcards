@@ -1,0 +1,174 @@
+import { useCallback, useEffect, useState } from '@wordpress/element';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import Frame from './Frame';
+import Player from './Player';
+import Ring from './Ring';
+import config, { request, timezone } from './api';
+import { localToday, streakLength } from './dates';
+import { readStore } from './guest-store';
+import { MASTERED_DAYS } from '../shared/scheduler';
+
+/**
+ * The guest's own summary, in the same shape as the server's.
+ */
+function guestSummary() {
+	const { decks, days } = readStore( config.siteId );
+	const today = localToday();
+
+	return {
+		streak: streakLength( days, today ),
+		decks: Object.entries( decks ).map( ( [ id, deck ] ) => {
+			const saved = Object.values( deck.cards );
+
+			return {
+				id: Number( id ),
+				title: deck.title,
+				cards: deck.total,
+				due: saved.filter( ( { due_on: due } ) => due <= today ).length,
+				mastered: saved.filter(
+					( { interval_days: wait } ) => wait >= MASTERED_DAYS
+				).length,
+			};
+		} ),
+	};
+}
+
+/**
+ * The decks a learner has started, with what is due.
+ *
+ * @param {Object} props
+ * @param {string} props.theme Theme id.
+ */
+export default function MyDecks( { theme } ) {
+	const [ summary, setSummary ] = useState( null );
+	const [ failed, setFailed ] = useState( false );
+	const [ open, setOpen ] = useState( 0 );
+
+	const load = useCallback( async () => {
+		setFailed( false );
+
+		if ( ! config.nonce ) {
+			setSummary( guestSummary() );
+			return;
+		}
+
+		try {
+			setSummary(
+				await request( '/study/summary', {
+					query: { timezone: timezone() },
+				} )
+			);
+		} catch ( error ) {
+			setFailed( true );
+		}
+	}, [] );
+
+	useEffect( () => {
+		if ( ! open ) {
+			load();
+		}
+	}, [ load, open ] );
+
+	if ( open ) {
+		return (
+			<Player
+				deckId={ open }
+				theme={ theme }
+				onBack={ () => setOpen( 0 ) }
+			/>
+		);
+	}
+
+	return (
+		<Frame theme={ theme }>
+			<div className="my-decks">
+				<div className="my-decks-head">
+					<h2>{ __( 'My decks', 'pressprimer-flashcards' ) }</h2>
+					{ summary && summary.streak > 1 && (
+						<p className="streak">
+							{ sprintf(
+								/* translators: %d: number of days in a row */
+								__(
+									'%d days in a row',
+									'pressprimer-flashcards'
+								),
+								summary.streak
+							) }
+						</p>
+					) }
+				</div>
+				{ failed && (
+					<div className="message" role="alert">
+						<p>
+							{ __(
+								'Your decks could not be loaded.',
+								'pressprimer-flashcards'
+							) }
+						</p>
+						<button className="primary" onClick={ load }>
+							{ __( 'Try again', 'pressprimer-flashcards' ) }
+						</button>
+					</div>
+				) }
+				{ summary && ! failed && summary.decks.length === 0 && (
+					<p>
+						{ __(
+							'Decks appear here once you start studying them.',
+							'pressprimer-flashcards'
+						) }
+					</p>
+				) }
+				{ summary && ! failed && (
+					<ul>
+						{ summary.decks.map( ( deck ) => (
+							<li key={ deck.id }>
+								<button
+									className="deck-row"
+									onClick={ () => setOpen( deck.id ) }
+								>
+									<Ring
+										value={ deck.mastered }
+										total={ deck.cards }
+									/>
+									<span className="deck-name">
+										<strong>{ deck.title }</strong>
+										<span>
+											{ sprintf(
+												/* translators: %d: number of cards */
+												_n(
+													'%d card',
+													'%d cards',
+													deck.cards,
+													'pressprimer-flashcards'
+												),
+												deck.cards
+											) }
+										</span>
+									</span>
+									<span
+										className="due"
+										data-due={ deck.due > 0 || undefined }
+									>
+										{ deck.due > 0
+											? sprintf(
+													/* translators: %d: number of cards */
+													__(
+														'%d due',
+														'pressprimer-flashcards'
+													),
+													deck.due
+											  )
+											: __(
+													'Caught up',
+													'pressprimer-flashcards'
+											  ) }
+									</span>
+								</button>
+							</li>
+						) ) }
+					</ul>
+				) }
+			</div>
+		</Frame>
+	);
+}

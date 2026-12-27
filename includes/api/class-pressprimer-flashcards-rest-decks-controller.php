@@ -50,6 +50,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 		$can_author = [ 'PressPrimer_Flashcards_Capabilities', 'can_author' ];
 
 		$this->route( '/decks', 'GET', 'get_decks', $can_author );
+		$this->route( '/deck-options', 'GET', 'get_deck_options', [ $this, 'can_edit_posts' ] );
 		$this->route( '/decks', 'POST', 'create_deck', $can_author );
 		$this->route( '/decks/(?P<id>\d+)', 'GET', 'get_deck', $can_author );
 		$this->route( '/decks/(?P<id>\d+)', 'PUT', 'update_deck', $can_author );
@@ -102,6 +103,50 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 					'page'      => absint( $request['page'] ?? 1 ),
 					'per_page'  => absint( $request['per_page'] ?? 20 ),
 				]
+			)
+		);
+	}
+
+	/**
+	 * Whether the user can add blocks to content
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return bool
+	 */
+	public function can_edit_posts() {
+		return current_user_can( 'edit_posts' );
+	}
+
+	/**
+	 * Decks to offer in the block's picker
+	 *
+	 * Anyone who edits content can place a published deck, not only people
+	 * who write decks.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function get_deck_options( $request ) {
+		$decks = PressPrimer_Flashcards_Deck::query(
+			[
+				'status'   => 'published',
+				'search'   => sanitize_text_field( (string) $request['search'] ),
+				'per_page' => 50,
+			]
+		);
+
+		return rest_ensure_response(
+			array_map(
+				static function ( $deck ) {
+					return [
+						'id'    => $deck['id'],
+						'title' => $deck['title'],
+					];
+				},
+				$decks['items']
 			)
 		);
 	}

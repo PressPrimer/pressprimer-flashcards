@@ -1,0 +1,99 @@
+import { advanceQueue, buildQueue, deckCounts } from './session';
+import { addDays, localToday, streakLength, waitLabel } from './dates';
+import { buildUrl } from './api';
+import { textOn } from './color';
+import { forgetDeck, readStore, saveCard } from './guest-store';
+
+const cards = [ 1, 2, 3, 4, 5 ].map( ( id ) => ( { id } ) );
+const progress = {
+	2: { due_on: '2027-01-10', interval_days: 21 },
+	3: { due_on: '2027-01-01', interval_days: 3 },
+	4: { due_on: '2027-01-11', interval_days: 30 },
+};
+
+describe( 'session', () => {
+	it( 'takes due cards oldest first, then new cards up to the limit', () => {
+		expect( buildQueue( cards, progress, '2027-01-10', 1 ) ).toEqual( [
+			3, 2, 1,
+		] );
+	} );
+
+	it( 'brings a card rated Again back after three others', () => {
+		expect( advanceQueue( [ 1, 2, 3, 4, 5 ], true ) ).toEqual( [
+			2, 3, 4, 1, 5,
+		] );
+		expect( advanceQueue( [ 1 ], true ) ).toEqual( [ 1 ] );
+		expect( advanceQueue( [ 1, 2 ], false ) ).toEqual( [ 2 ] );
+	} );
+
+	it( 'counts a deck', () => {
+		expect( deckCounts( cards, progress, '2027-01-10' ) ).toEqual( {
+			total: 5,
+			due: 2,
+			fresh: 2,
+			mastered: 2,
+			nextDue: '2027-01-11',
+		} );
+	} );
+} );
+
+describe( 'dates', () => {
+	it( 'uses the local calendar date', () => {
+		expect( localToday( new Date( 2027, 0, 5, 23, 59 ) ) ).toBe(
+			'2027-01-05'
+		);
+	} );
+
+	it( 'adds days across a year', () => {
+		expect( addDays( '2026-12-31', 1 ) ).toBe( '2027-01-01' );
+	} );
+
+	it( 'keeps a streak until a day is missed', () => {
+		const days = [ '2027-01-01', '2027-01-03', '2027-01-04' ];
+		expect( streakLength( days, '2027-01-04' ) ).toBe( 2 );
+		expect( streakLength( days, '2027-01-05' ) ).toBe( 2 );
+		expect( streakLength( days, '2027-01-06' ) ).toBe( 0 );
+	} );
+
+	it( 'labels waits', () => {
+		expect( [ 0, 1, 6, 61, 365 ].map( waitLabel ) ).toEqual( [
+			'Soon',
+			'1 day',
+			'6 days',
+			'2 months',
+			'1 year',
+		] );
+	} );
+} );
+
+describe( 'helpers', () => {
+	it( 'builds URLs for pretty and plain permalinks', () => {
+		expect( buildUrl( 'https://a.test/wp-json/x/', '/y', { z: 1 } ) ).toBe(
+			'https://a.test/wp-json/x/y?z=1'
+		);
+		expect(
+			buildUrl( 'https://a.test/?rest_route=/x', '/y', { z: 1 } )
+		).toBe( 'https://a.test/?rest_route=/x/y&z=1' );
+	} );
+
+	it( 'picks readable text for a color', () => {
+		expect( textOn( '#ffee00' ) ).toBe( '#000000' );
+		expect( textOn( '#1e1b4b' ) ).toBe( '#ffffff' );
+		expect( textOn( '#fff' ) ).toBe( '#000000' );
+	} );
+
+	it( 'saves guest progress and survives damaged storage', () => {
+		window.localStorage.setItem( 'pressprimer_flashcards_1', '{oops' );
+		const deck = { id: 7, title: 'T', cards };
+		saveCard( 1, deck, { card_id: 2, due_on: '2027-01-01' }, '2027-01-01' );
+		expect( readStore( 1 ).decks[ 7 ].cards[ 2 ].due_on ).toBe(
+			'2027-01-01'
+		);
+		expect( readStore( 2 ).decks ).toEqual( {} );
+		forgetDeck( 1, 7 );
+		expect( readStore( 1 ) ).toEqual( {
+			decks: {},
+			days: [ '2027-01-01' ],
+		} );
+	} );
+} );

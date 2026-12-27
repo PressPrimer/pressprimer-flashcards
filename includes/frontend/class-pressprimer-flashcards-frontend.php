@@ -1,0 +1,193 @@
+<?php
+/**
+ * Front-end output
+ *
+ * @package PressPrimer_Flashcards
+ * @subpackage Frontend
+ * @since 1.0.0
+ */
+
+// Prevent direct access
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Frontend class
+ *
+ * Shortcodes and the markup they share with the blocks. PHP prints an
+ * empty container; the player script fills it, so cached pages never hold
+ * one learner's progress.
+ *
+ * @since 1.0.0
+ */
+class PressPrimer_Flashcards_Frontend {
+
+	const HANDLE = 'pressprimer-flashcards-player';
+
+	/**
+	 * Register shortcodes and assets
+	 *
+	 * @since 1.0.0
+	 */
+	public static function init() {
+		add_shortcode( 'pressprimer_flashcards_deck', [ __CLASS__, 'deck_shortcode' ] );
+		add_shortcode( 'pressprimer_flashcards_my_decks', [ __CLASS__, 'my_decks_shortcode' ] );
+
+		self::register_assets();
+	}
+
+	/**
+	 * Card themes
+	 *
+	 * Each id has a matching block of rules in src/player/player.css.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string,string> Theme id => label.
+	 */
+	public static function get_themes() {
+		return [
+			'clean'    => __( 'Clean', 'pressprimer-flashcards' ),
+			'index'    => __( 'Index card', 'pressprimer-flashcards' ),
+			'midnight' => __( 'Midnight', 'pressprimer-flashcards' ),
+			'chalk'    => __( 'Chalkboard', 'pressprimer-flashcards' ),
+			'bloom'    => __( 'Bloom', 'pressprimer-flashcards' ),
+			'bold'     => __( 'Bold', 'pressprimer-flashcards' ),
+		];
+	}
+
+	/**
+	 * Register the player script and the container style
+	 *
+	 * The player's own stylesheet loads inside its shadow root, not here.
+	 *
+	 * @since 1.0.0
+	 */
+	private static function register_assets() {
+		$asset_file = PRESSPRIMER_FLASHCARDS_PLUGIN_DIR . 'build/player.asset.php';
+
+		if ( ! file_exists( $asset_file ) ) {
+			return;
+		}
+
+		$asset = require $asset_file;
+
+		wp_register_script( self::HANDLE, PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'build/player.js', $asset['dependencies'], $asset['version'], true );
+		wp_set_script_translations( self::HANDLE, 'pressprimer-flashcards' );
+		wp_localize_script(
+			self::HANDLE,
+			'pressprimer_flashcards_player',
+			[
+				'root'     => esc_url_raw( rest_url( PressPrimer_Flashcards_REST_Decks_Controller::NAMESPACE_V1 ) ),
+				'nonce'    => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+				'nonceUrl' => admin_url( 'admin-ajax.php?action=rest-nonce' ),
+				'cssUrl'   => add_query_arg( 'ver', $asset['version'], PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'build/player.css' ),
+				'siteId'   => get_current_blog_id(),
+
+				/**
+				 * Filters how many new cards one study session introduces.
+				 *
+				 * @since 1.0.0
+				 *
+				 * @param int $limit Number of new cards. Default 20.
+				 */
+				'newCards' => max( 1, absint( apply_filters( 'pressprimer_flashcards_new_cards_per_session', 20 ) ) ),
+			]
+		);
+
+		wp_register_style( self::HANDLE, PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/css/container.css', [], PRESSPRIMER_FLASHCARDS_VERSION );
+	}
+
+	/**
+	 * The deck shortcode: [pressprimer_flashcards_deck id="12" theme="bold"]
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array|string $atts Attributes.
+	 * @return string
+	 */
+	public static function deck_shortcode( $atts ) {
+		$atts = shortcode_atts(
+			[
+				'id'    => 0,
+				'theme' => '',
+			],
+			$atts,
+			'pressprimer_flashcards_deck'
+		);
+
+		return self::render_deck( absint( $atts['id'] ), sanitize_key( $atts['theme'] ) );
+	}
+
+	/**
+	 * The My Decks shortcode: [pressprimer_flashcards_my_decks theme="bold"]
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array|string $atts Attributes.
+	 * @return string
+	 */
+	public static function my_decks_shortcode( $atts ) {
+		$atts = shortcode_atts( [ 'theme' => '' ], $atts, 'pressprimer_flashcards_my_decks' );
+
+		return self::render_my_decks( sanitize_key( $atts['theme'] ) );
+	}
+
+	/**
+	 * Render a deck
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int    $deck_id Deck id.
+	 * @param string $theme   Theme id; empty uses the deck's own.
+	 * @return string
+	 */
+	public static function render_deck( $deck_id, $theme = '' ) {
+		$deck = $deck_id ? PressPrimer_Flashcards_Deck::get( $deck_id ) : null;
+
+		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) ) {
+			// Only people who can fix it are told that something is missing.
+			return current_user_can( 'edit_posts' )
+				? '<p>' . esc_html__( 'This flashcard deck is not published or no longer exists. Visitors see nothing here.', 'pressprimer-flashcards' ) . '</p>'
+				: '';
+		}
+
+		return self::container( 'deck', $theme, $deck_id );
+	}
+
+	/**
+	 * Render the learner's own decks
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $theme Theme id; empty uses the default.
+	 * @return string
+	 */
+	public static function render_my_decks( $theme = '' ) {
+		return self::container( 'my-decks', $theme );
+	}
+
+	/**
+	 * Print a container for the player script
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $view    deck or my-decks.
+	 * @param string $theme   Theme id.
+	 * @param int    $deck_id Deck id, for the deck view.
+	 * @return string
+	 */
+	private static function container( $view, $theme, $deck_id = 0 ) {
+		wp_enqueue_script( self::HANDLE );
+		wp_enqueue_style( self::HANDLE );
+
+		return sprintf(
+			'<div class="pressprimer-flashcards-player" data-view="%1$s" data-deck="%2$d" data-theme="%3$s"><noscript>%4$s</noscript></div>',
+			esc_attr( $view ),
+			absint( $deck_id ),
+			esc_attr( isset( self::get_themes()[ $theme ] ) ? $theme : '' ),
+			esc_html__( 'Turn on JavaScript to study these flashcards.', 'pressprimer-flashcards' )
+		);
+	}
+}

@@ -1,0 +1,607 @@
+import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import Card from './Card';
+import Finish from './Finish';
+import Frame from './Frame';
+import Ring from './Ring';
+import config, { request, timezone } from './api';
+import {
+	addDays,
+	localToday,
+	nextReviewLabel,
+	streakLength,
+	waitLabel,
+} from './dates';
+import { forgetDeck, readStore, saveCard } from './guest-store';
+import { prefersReducedMotion } from './motion';
+import { advanceQueue, buildQueue, deckCounts } from './session';
+import {
+	AGAIN,
+	HARD,
+	GOOD,
+	EASY,
+	initialState,
+	rate,
+} from '../shared/scheduler';
+
+const EXIT_TIME = 240;
+
+const byCard = ( list ) =>
+	Object.fromEntries( list.map( ( item ) => [ item.card_id, item ] ) );
+
+/**
+ * Study one deck: start screen, spaced review, browse mode, finish screen.
+ *
+ * @param {Object}   props
+ * @param {number}   props.deckId Deck id.
+ * @param {string}   props.theme  Theme to use instead of the deck's own.
+ * @param {Function} props.onBack Return to a list of decks; omit when there is none.
+ */
+export default function Player( { deckId, theme, onBack } ) {
+	const [ deck, setDeck ] = useState( null );
+	const [ failed, setFailed ] = useState( false );
+	const [ progress, setProgress ] = useState( {} );
+	const [ screen, setScreen ] = useState( 'start' );
+	const [ queue, setQueue ] = useState( [] );
+	const [ planned, setPlanned ] = useState( 0 );
+	const [ index, setIndex ] = useState( 0 );
+	const [ turn, setTurn ] = useState( 0 );
+	const [ flipped, setFlipped ] = useState( false );
+	const [ leaving, setLeaving ] = useState( '' );
+	const [ unsaved, setUnsaved ] = useState( [] );
+	const [ offer, setOffer ] = useState( null );
+	const leavingTimer = useRef();
+
+	const load = useCallback( async () => {
+		setFailed( false );
+
+		try {
+			const data = await request( `/study/decks/${ deckId }`, {
+				query: { timezone: timezone() },
+			} );
+			const local = readStore( config.siteId );
+			const saved = local.decks[ deckId ]?.cards || {};
+
+			if ( ! data.logged_in ) {
+				data.today = localToday();
+				data.streak = streakLength( local.days, data.today );
+			}
+
+			setProgress( data.logged_in ? byCard( data.progress ) : saved );
+			setOffer(
+				data.logged_in && Object.keys( saved ).length
+					? Object.values( saved )
+					: null
+			);
+			setDeck( data );
+
+			return data;
+		} catch ( error ) {
+			setFailed( true );
+		}
+	}, [ deckId ] );
+
+	useEffect( () => {
+		load();
+
+		return () => clearTimeout( leavingTimer.current );
+	}, [ load ] );
+
+	if ( failed ) {
+		return (
+			<Frame theme={ theme }>
+				<div className="message" role="alert">
+					<p>
+						{ __(
+							'These flashcards could not be loaded.',
+							'pressprimer-flashcards'
+						) }
+					</p>
+					<button className="primary" onClick={ load }>
+						{ __( 'Try again', 'pressprimer-flashcards' ) }
+					</button>
+				</div>
+			</Frame>
+		);
+	}
+
+	if ( ! deck ) {
+		return (
+			<Frame theme={ theme }>
+				<div className="message" role="status">
+					{ __( 'Loading flashcards…', 'pressprimer-flashcards' ) }
+				</div>
+			</Frame>
+		);
+	}
+
+	const { cards, today } = deck;
+	const counts = deckCounts( cards, progress, today );
+	const reviewing = screen === 'review';
+	const card = reviewing
+		? cards.find( ( { id } ) => id === queue[ 0 ] )
+		: cards[ index ];
+
+	const startReview = async () => {
+		let current = { cards, progress, today };
+
+		// The page may have been open since yesterday.
+		if ( localToday() !== today ) {
+			const fresh = await load();
+
+			if ( ! fresh ) {
+				return;
+			}
+
+			current = {
+				...fresh,
+				progress: fresh.logged_in ? byCard( fresh.progress ) : progress,
+			};
+		}
+
+		const next = buildQueue(
+			current.cards,
+			current.progress,
+			current.today,
+			config.newCards || 20
+		);
+
+		setQueue( next );
+		setPlanned( next.length );
+		setFlipped( false );
+		setTurn( ( value ) => value + 1 );
+		setScreen( next.length ? 'review' : 'start' );
+	};
+
+	const startBrowse = () => {
+		setIndex( 0 );
+		setFlipped( false );
+		setTurn( ( value ) => value + 1 );
+		setScreen( 'browse' );
+	};
+
+	// Let the card fly out, then show what comes next.
+	const leave = ( direction, then ) => {
+		const finish = () => {
+			setLeaving( '' );
+			setFlipped( false );
+			setTurn( ( value ) => value + 1 );
+			then();
+		};
+
+		if ( prefersReducedMotion() ) {
+			finish();
+			return;
+		}
+
+		setLeaving( direction );
+		leavingTimer.current = setTimeout( finish, EXIT_TIME );
+	};
+
+	const save = async ( cardId, rating ) => {
+		try {
+			await request( `/study/cards/${ cardId }/rating`, {
+				method: 'POST',
+				body: { rating, timezone: timezone() },
+			} );
+		} catch ( error ) {
+			setUnsaved( ( list ) => [ ...list, [ cardId, rating ] ] );
+		}
+	};
+
+	const retry = async () => {
+		const list = unsaved;
+
+		setUnsaved( [] );
+
+		// In order: a card rated Again was rated more than once.
+		for ( const [ cardId, rating ] of list ) {
+			await save( cardId, rating );
+		}
+	};
+
+	const rateCard = ( rating ) => {
+		if ( leaving || ! flipped ) {
+			return;
+		}
+
+		const state = rate( progress[ card.id ] || initialState(), rating );
+		const saved = {
+			...state,
+			card_id: card.id,
+			due_on: addDays( today, state.interval_days ),
+			reviewed_at: new Date().toISOString(),
+		};
+
+		setProgress( { ...progress, [ card.id ]: saved } );
+
+		if ( deck.logged_in ) {
+			save( card.id, rating );
+		} else {
+			saveCard( config.siteId, deck, saved, today );
+		}
+
+		const next = advanceQueue( queue, rating === AGAIN );
+
+		leave( rating === AGAIN ? 'left' : 'right', () => {
+			setQueue( next );
+
+			if ( ! next.length ) {
+				setScreen( 'finish' );
+			}
+		} );
+	};
+
+	const browse = ( step ) => {
+		const target = index + step;
+
+		if ( ! leaving && cards[ target ] ) {
+			leave( step > 0 ? 'left' : 'right', () => setIndex( target ) );
+		}
+	};
+
+	const flip = () => ! leaving && setFlipped( ! flipped );
+
+	const onKeyDown = ( event ) => {
+		if (
+			! card ||
+			( ! reviewing && screen !== 'browse' ) ||
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey
+		) {
+			return;
+		}
+
+		const { key, target } = event;
+
+		if ( key === ' ' && ! target.closest( 'button, a' ) ) {
+			event.preventDefault();
+			flip();
+		} else if ( reviewing && flipped && /^[1-4]$/.test( key ) ) {
+			event.preventDefault();
+			rateCard( Number( key ) );
+		} else if ( ! reviewing && /^Arrow(Left|Right)$/.test( key ) ) {
+			const forward =
+				( key === 'ArrowRight' ) !==
+				( window.getComputedStyle( event.currentTarget ).direction ===
+					'rtl' );
+
+			event.preventDefault();
+			browse( forward ? 1 : -1 );
+		}
+	};
+
+	const answerOffer = async ( accept ) => {
+		const items = offer;
+
+		setOffer( null );
+
+		if ( accept ) {
+			try {
+				const data = await request(
+					`/study/decks/${ deckId }/progress`,
+					{
+						method: 'POST',
+						body: { cards: items, timezone: timezone() },
+					}
+				);
+				setProgress( byCard( data.progress ) );
+			} catch ( error ) {
+				setOffer( items );
+				return;
+			}
+		}
+
+		forgetDeck( config.siteId, deckId );
+	};
+
+	const ratings = [
+		[ AGAIN, 'again', __( 'Again', 'pressprimer-flashcards' ) ],
+		[ HARD, 'hard', __( 'Hard', 'pressprimer-flashcards' ) ],
+		[ GOOD, 'good', __( 'Good', 'pressprimer-flashcards' ) ],
+		[ EASY, 'easy', __( 'Easy', 'pressprimer-flashcards' ) ],
+	];
+	const done = planned - queue.length;
+	const place = reviewing
+		? sprintf(
+				/* translators: %d: number of cards */
+				_n(
+					'%d card left',
+					'%d cards left',
+					queue.length,
+					'pressprimer-flashcards'
+				),
+				queue.length
+		  )
+		: sprintf(
+				/* translators: 1: card number, 2: number of cards */
+				__( 'Card %1$d of %2$d', 'pressprimer-flashcards' ),
+				index + 1,
+				cards.length
+		  );
+	const share = reviewing ? done / planned : ( index + 1 ) / cards.length;
+
+	return (
+		<Frame
+			theme={ theme || deck.theme }
+			accent={ deck.accent }
+			role="region"
+			aria-label={ deck.title }
+			onKeyDown={ onKeyDown }
+		>
+			{ unsaved.length > 0 && (
+				<div className="notice" role="alert">
+					{ __(
+						'Some answers were not saved.',
+						'pressprimer-flashcards'
+					) }
+					<button className="quiet" onClick={ retry }>
+						{ __( 'Save again', 'pressprimer-flashcards' ) }
+					</button>
+				</div>
+			) }
+
+			{ screen === 'start' && (
+				<div className="start">
+					{ onBack && (
+						<button className="quiet back" onClick={ onBack }>
+							{ __( 'All my decks', 'pressprimer-flashcards' ) }
+						</button>
+					) }
+					<div className="start-main">
+						<div>
+							<h2>{ deck.title }</h2>
+							{ deck.description && (
+								<p className="description">
+									{ deck.description }
+								</p>
+							) }
+						</div>
+						{ cards.length > 0 && (
+							<Ring
+								caption
+								value={ counts.mastered }
+								started={ counts.total - counts.fresh }
+								total={ counts.total }
+							/>
+						) }
+					</div>
+					{ offer && (
+						<div className="notice">
+							{ __(
+								'You studied this deck before you logged in. Add that progress to your account?',
+								'pressprimer-flashcards'
+							) }
+							<span>
+								<button
+									className="quiet"
+									onClick={ () => answerOffer( true ) }
+								>
+									{ __( 'Add it', 'pressprimer-flashcards' ) }
+								</button>
+								<button
+									className="quiet"
+									onClick={ () => answerOffer( false ) }
+								>
+									{ __(
+										'Discard it',
+										'pressprimer-flashcards'
+									) }
+								</button>
+							</span>
+						</div>
+					) }
+					{ cards.length === 0 ? (
+						<p>
+							{ __(
+								'This deck has no cards yet.',
+								'pressprimer-flashcards'
+							) }
+						</p>
+					) : (
+						<>
+							<dl className="counts">
+								<div>
+									<dt>
+										{ __(
+											'Due',
+											'pressprimer-flashcards'
+										) }
+									</dt>
+									<dd>{ counts.due }</dd>
+								</div>
+								<div>
+									<dt>
+										{ __(
+											'New',
+											'pressprimer-flashcards'
+										) }
+									</dt>
+									<dd>{ counts.fresh }</dd>
+								</div>
+								<div>
+									<dt>
+										{ __(
+											'Day streak',
+											'pressprimer-flashcards'
+										) }
+									</dt>
+									<dd>{ deck.streak }</dd>
+								</div>
+							</dl>
+							{ counts.due + counts.fresh === 0 && (
+								<p>
+									{ __(
+										'You are caught up.',
+										'pressprimer-flashcards'
+									) }{ ' ' }
+									{ nextReviewLabel( today, counts.nextDue ) }
+								</p>
+							) }
+							<div className="actions">
+								{ counts.due + counts.fresh > 0 && (
+									<button
+										className="primary"
+										onClick={ startReview }
+									>
+										{ __(
+											'Start review',
+											'pressprimer-flashcards'
+										) }
+									</button>
+								) }
+								<button
+									className="quiet"
+									onClick={ startBrowse }
+								>
+									{ __(
+										'Browse cards',
+										'pressprimer-flashcards'
+									) }
+								</button>
+							</div>
+						</>
+					) }
+				</div>
+			) }
+
+			{ ( reviewing || screen === 'browse' ) && card && (
+				<div className="study">
+					<div className="bar">
+						<button
+							className="quiet"
+							onClick={ () => setScreen( 'start' ) }
+						>
+							{ __( 'End', 'pressprimer-flashcards' ) }
+						</button>
+						<div className="track" aria-hidden="true">
+							<i style={ { '--share': share } } />
+						</div>
+						<span className="place">{ place }</span>
+					</div>
+
+					<div
+						className="stage"
+						data-more={ Math.min(
+							2,
+							reviewing
+								? queue.length - 1
+								: cards.length - index - 1
+						) }
+					>
+						<Card
+							key={ turn }
+							card={ card }
+							flipped={ flipped }
+							position={ place }
+							leaving={ leaving }
+							takeFocus
+							onFlip={ flip }
+							onSwipe={
+								reviewing
+									? flipped &&
+									  ( ( side ) =>
+											rateCard(
+												side === 'left' ? AGAIN : GOOD
+											) )
+									: ( side ) =>
+											browse( side === 'left' ? 1 : -1 )
+							}
+							swipeHints={
+								reviewing
+									? [ ratings[ 0 ][ 2 ], ratings[ 2 ][ 2 ] ]
+									: null
+							}
+						/>
+					</div>
+
+					{ reviewing && ! flipped && (
+						<div className="controls">
+							<button className="primary wide" onClick={ flip }>
+								{ __(
+									'Show answer',
+									'pressprimer-flashcards'
+								) }
+							</button>
+						</div>
+					) }
+					{ reviewing && flipped && (
+						<div
+							className="controls ratings"
+							role="group"
+							aria-label={ __(
+								'How well did you know it?',
+								'pressprimer-flashcards'
+							) }
+						>
+							{ ratings.map( ( [ rating, name, label ] ) => (
+								<button
+									key={ name }
+									className={ `rating ${ name }` }
+									aria-keyshortcuts={ String( rating ) }
+									onClick={ () => rateCard( rating ) }
+								>
+									<strong>{ label }</strong>
+									<span>
+										{ waitLabel(
+											rate(
+												progress[ card.id ] ||
+													initialState(),
+												rating
+											).interval_days
+										) }
+									</span>
+								</button>
+							) ) }
+						</div>
+					) }
+					{ screen === 'browse' && (
+						<div className="controls pager">
+							<button
+								className="quiet"
+								disabled={ index === 0 }
+								onClick={ () => browse( -1 ) }
+							>
+								{ __( 'Previous', 'pressprimer-flashcards' ) }
+							</button>
+							<button className="primary" onClick={ flip }>
+								{ __( 'Flip', 'pressprimer-flashcards' ) }
+							</button>
+							<button
+								className="quiet"
+								disabled={ index === cards.length - 1 }
+								onClick={ () => browse( 1 ) }
+							>
+								{ __( 'Next', 'pressprimer-flashcards' ) }
+							</button>
+						</div>
+					) }
+				</div>
+			) }
+
+			{ screen === 'finish' && (
+				<Finish
+					reviewed={ planned }
+					streak={
+						deck.logged_in
+							? Math.max( deck.streak, 1 )
+							: streakLength(
+									readStore( config.siteId ).days,
+									today
+							  )
+					}
+					counts={ counts }
+					today={ today }
+					onMore={
+						counts.due + counts.fresh > 0 ? startReview : undefined
+					}
+					onExit={ () => {
+						load();
+						setScreen( 'start' );
+					} }
+				/>
+			) }
+		</Frame>
+	);
+}

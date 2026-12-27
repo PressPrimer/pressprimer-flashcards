@@ -139,6 +139,28 @@ $check( 'streak stops at the gap', 3, $summary['streak'] );
 $check( 'streak survives until a day is missed', 3, PressPrimer_Flashcards_Progress::get_streak( $learner, PressPrimer_Flashcards_Scheduler::add_days( $today, 1 ) ) );
 $check( 'streak ends after a missed day', 0, PressPrimer_Flashcards_Progress::get_streak( $learner, PressPrimer_Flashcards_Scheduler::add_days( $today, 2 ) ) );
 
+// Moving guest progress into an account.
+$import = [
+	[ 'card_id' => $ids[2], 'ease' => 99, 'interval_days' => 9999, 'repetitions' => 3, 'lapses' => 0, 'due_on' => '2999-01-01', 'reviewed_at' => '2026-01-01T00:00:00Z' ],
+	[ 'card_id' => $ids[1], 'ease' => 2.5, 'interval_days' => 9, 'repetitions' => 3, 'lapses' => 0, 'due_on' => $today, 'reviewed_at' => '2020-01-01T00:00:00Z' ],
+	[ 'card_id' => 999999, 'reviewed_at' => '2026-01-01T00:00:00Z' ],
+	'nonsense',
+];
+$check( 'guest cannot import', 401, $call( 'POST', "/study/decks/{$id}/progress", [ 'cards' => $import ] )[0] );
+$saved = array_column( $call( 'POST', "/study/decks/{$id}/progress", [ 'cards' => $import, 'timezone' => $zone ], $learner )[1]['progress'], null, 'card_id' );
+$check( 'only cards in the deck', 3, count( $saved ) );
+$check( 'imported numbers kept in range', [ 3.5, 365, PressPrimer_Flashcards_Scheduler::add_days( $today, 365 ) ], [ $saved[ $ids[2] ]['ease'], $saved[ $ids[2] ]['interval_days'], $saved[ $ids[2] ]['due_on'] ] );
+$check( 'later review wins', 0, $saved[ $ids[1] ]['interval_days'] );
+$wpdb->delete( PressPrimer_Flashcards_Schema::table( 'progress' ), [ 'user_id' => $learner, 'card_id' => $ids[2] ] );
+
+// Placement.
+$check( 'learner cannot list decks for the block', 403, $call( 'GET', '/deck-options', [], $learner )[0] );
+$check( 'block options', [ [ 'id' => $id, 'title' => 'Capitals' ] ], $call( 'GET', '/deck-options', [], $admin )[1] );
+wp_set_current_user( 0 );
+$check( 'shortcode', true, false !== strpos( do_shortcode( "[pressprimer_flashcards_deck id='{$id}' theme='bold']" ), "data-deck=\"{$id}\" data-theme=\"bold\"" ) );
+$check( 'missing deck shows guests nothing', '', do_shortcode( '[pressprimer_flashcards_deck id="999999"]' ) );
+$check( 'block matches shortcode', true, false !== strpos( do_blocks( "<!-- wp:pressprimer-flashcards/deck {\"deckId\":{$id},\"theme\":\"bold\"} /-->" ), do_shortcode( "[pressprimer_flashcards_deck id='{$id}' theme='bold']" ) ) );
+
 // Privacy.
 $email  = get_userdata( $learner )->user_email;
 $export = PressPrimer_Flashcards_Privacy::export( $email );

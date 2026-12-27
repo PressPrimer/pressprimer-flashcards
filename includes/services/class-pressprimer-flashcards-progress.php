@@ -68,26 +68,9 @@ class PressPrimer_Flashcards_Progress {
 		$state  = PressPrimer_Flashcards_Scheduler::rate( $current ? $current : PressPrimer_Flashcards_Scheduler::initial_state(), $rating );
 		$due_on = PressPrimer_Flashcards_Scheduler::add_days( $today, $state['interval_days'] );
 
-		$saved = $wpdb->query(
-			$wpdb->prepare(
-				'INSERT INTO %i ( user_id, deck_id, card_id, ease, interval_days, repetitions, lapses, due_on, reviewed_at )
-				VALUES ( %d, %d, %d, %f, %d, %d, %d, %s, %s )
-				ON DUPLICATE KEY UPDATE ease = VALUES( ease ), interval_days = VALUES( interval_days ), repetitions = VALUES( repetitions ),
-				lapses = VALUES( lapses ), due_on = VALUES( due_on ), reviewed_at = VALUES( reviewed_at )',
-				PressPrimer_Flashcards_Schema::table( 'progress' ),
-				$user_id,
-				$card['deck_id'],
-				$card['id'],
-				$state['ease'],
-				$state['interval_days'],
-				$state['repetitions'],
-				$state['lapses'],
-				$due_on,
-				current_time( 'mysql', true )
-			)
-		);
+		$saved = self::save( $user_id, $card['deck_id'], $card['id'], $state, $due_on, current_time( 'mysql', true ) );
 
-		if ( false === $saved ) {
+		if ( ! $saved ) {
 			return new WP_Error( 'pressprimer_flashcards_not_saved', __( 'Your answer could not be saved.', 'pressprimer-flashcards' ), [ 'status' => 500 ] );
 		}
 
@@ -102,6 +85,114 @@ class PressPrimer_Flashcards_Progress {
 		);
 
 		return self::get_for_card( $user_id, $card['id'] );
+	}
+
+	/**
+	 * Add progress saved in a browser to a learner's account
+	 *
+	 * The browser is not trusted: cards from other decks are ignored and
+	 * every number is kept within what the scheduler could have produced.
+	 * Where the account already has a card, the later review wins.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int     $user_id Learner.
+	 * @param int     $deck_id Deck id.
+	 * @param array[] $items   Progress entries from the browser.
+	 * @param string  $today   Learner's date as Y-m-d.
+	 */
+	public static function import( $user_id, $deck_id, array $items, $today ) {
+		global $wpdb;
+
+		$card_ids = array_column( PressPrimer_Flashcards_Card::get_by_deck( $deck_id ), 'id' );
+		$reviewed = array_column(
+			(array) $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT card_id, reviewed_at FROM %i WHERE user_id = %d AND deck_id = %d',
+					PressPrimer_Flashcards_Schema::table( 'progress' ),
+					$user_id,
+					$deck_id
+				),
+				ARRAY_A
+			),
+			'reviewed_at',
+			'card_id'
+		);
+
+		foreach ( array_slice( $items, 0, count( $card_ids ) ) as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+
+			$card_id = absint( $item['card_id'] ?? 0 );
+			$time    = is_string( $item['reviewed_at'] ?? null ) ? strtotime( $item['reviewed_at'] ) : false;
+
+			if ( ! $time || ! in_array( $card_id, $card_ids, true ) ) {
+				continue;
+			}
+
+			$reviewed_at = gmdate( 'Y-m-d H:i:s', min( $time, time() ) );
+
+			if ( isset( $reviewed[ $card_id ] ) && $reviewed[ $card_id ] >= $reviewed_at ) {
+				continue;
+			}
+
+			$interval = min( PressPrimer_Flashcards_Scheduler::MAX_INTERVAL, absint( $item['interval_days'] ?? 0 ) );
+			$latest   = PressPrimer_Flashcards_Scheduler::add_days( $today, $interval );
+			$due_on   = is_string( $item['due_on'] ?? null ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $item['due_on'] ) && strtotime( $item['due_on'] )
+				? gmdate( 'Y-m-d', strtotime( $item['due_on'] . ' UTC' ) )
+				: $today;
+
+			self::save(
+				$user_id,
+				$deck_id,
+				$card_id,
+				[
+					'ease'          => min( PressPrimer_Flashcards_Scheduler::MAX_EASE, max( PressPrimer_Flashcards_Scheduler::MIN_EASE, (float) ( $item['ease'] ?? 0 ) ) ),
+					'interval_days' => $interval,
+					'repetitions'   => min( 1000, absint( $item['repetitions'] ?? 0 ) ),
+					'lapses'        => min( 1000, absint( $item['lapses'] ?? 0 ) ),
+				],
+				min( $due_on, $latest ),
+				$reviewed_at
+			);
+		}
+	}
+
+	/**
+	 * Write a card's progress
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int    $user_id     Learner.
+	 * @param int    $deck_id     Deck id.
+	 * @param int    $card_id     Card id.
+	 * @param array  $state       Scheduler state.
+	 * @param string $due_on      Date as Y-m-d.
+	 * @param string $reviewed_at UTC datetime.
+	 * @return bool Whether it was saved.
+	 */
+	private static function save( $user_id, $deck_id, $card_id, array $state, $due_on, $reviewed_at ) {
+		global $wpdb;
+
+		return false !== $wpdb->query(
+			$wpdb->prepare(
+				'INSERT INTO %i ( user_id, deck_id, card_id, ease, interval_days, repetitions, lapses, due_on, reviewed_at )
+				VALUES ( %d, %d, %d, %f, %d, %d, %d, %s, %s )
+				ON DUPLICATE KEY UPDATE ease = VALUES( ease ), interval_days = VALUES( interval_days ), repetitions = VALUES( repetitions ),
+				lapses = VALUES( lapses ), due_on = VALUES( due_on ), reviewed_at = VALUES( reviewed_at )',
+				PressPrimer_Flashcards_Schema::table( 'progress' ),
+				$user_id,
+				$deck_id,
+				$card_id,
+				$state['ease'],
+				$state['interval_days'],
+				$state['repetitions'],
+				$state['lapses'],
+				$due_on,
+				$reviewed_at
+			)
+		);
 	}
 
 	/**

@@ -1,0 +1,30 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "pressprimer-flashcards/my-decks",
+	"version": "1.0.0",
+	"title": "My Flashcard Decks",
+	"category": "widgets",
+	"icon": "portfolio",
+	"description": "Show each learner the decks they are studying and what is due.",
+	"keywords": [
+		"flashcards",
+		"study",
+		"cards"
+	],
+	"supports": {
+		"html": false,
+		"align": [
+			"wide",
+			"full"
+		]
+	},
+	"attributes": {
+		"theme": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"textdomain": "pressprimer-flashcards",
+	"editorScript": "file:../../build/blocks/my-decks/index.js"
+}

@@ -1,0 +1,912 @@
+/*
+ * Loaded inside the player's shadow root only. Site styles can't get in and
+ * these can't get out, so class names are short. Layout uses logical
+ * properties and works right to left without changes.
+ *
+ * A theme is a set of custom properties plus, where it needs them, a few
+ * rules for its card. Theme ids match PressPrimer_Flashcards_Frontend.
+ */
+:host {
+	display: block;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+.app {
+	--accent: #4f46e5;
+	--on-accent: #fff;
+	--page: transparent;
+	--text: #1c2230;
+	--muted: #5b6475;
+	--line: #dfe3ea;
+	--card: #fff;
+	--card-text: var(--text);
+	--card-back: var(--card);
+	--card-border: 1px solid var(--line);
+	--card-radius: 18px;
+	--card-shadow: 0 1px 2px rgba(20, 28, 48, 0.06), 0 14px 34px -14px rgba(20, 28, 48, 0.28);
+	--card-font: inherit;
+	--card-weight: 600;
+	--stack: #f1f3f7;
+	--button: #fff;
+	--radius: 12px;
+	--again: #c2293a;
+	--hard: #a35a00;
+	--good: #11734b;
+	--easy: #1f5fbf;
+	--space: 0;
+
+	container-type: inline-size;
+	color: var(--text);
+	font-family: inherit;
+	font-size: 16px;
+	font-weight: 400;
+	font-style: normal;
+	line-height: 1.5;
+	letter-spacing: normal;
+	text-align: start;
+	text-transform: none;
+	text-shadow: none;
+	font-variant-numeric: lining-nums;
+}
+
+.surface {
+	position: relative;
+	max-inline-size: 720px;
+	margin-inline: auto;
+	padding: var(--space);
+	background: var(--page);
+	border-radius: 24px;
+}
+
+h2 {
+	margin: 0;
+	color: inherit;
+	font: inherit;
+	font-size: clamp(22px, 5cqi, 30px);
+	font-weight: 700;
+	line-height: 1.2;
+	text-wrap: balance;
+}
+
+p {
+	margin: 0;
+}
+
+/* Buttons */
+
+button {
+	appearance: none;
+	min-block-size: 44px;
+	margin: 0;
+	padding: 10px 18px;
+	border: 1px solid transparent;
+	border-radius: var(--radius);
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: 600;
+	line-height: 1.3;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition: background-color 0.15s, border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+
+button:active {
+	transform: translateY(1px);
+}
+
+button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+button:focus-visible,
+.side:focus-visible,
+h2:focus-visible {
+	outline: 3px solid var(--focus, var(--accent));
+	outline-offset: 3px;
+}
+
+h2:focus:not(:focus-visible),
+.side:focus:not(:focus-visible) {
+	outline: none;
+}
+
+.primary {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.primary:hover {
+	box-shadow: inset 0 0 0 100px rgba(127, 127, 127, 0.18);
+}
+
+.quiet {
+	border-color: var(--line);
+	background: var(--button);
+}
+
+.quiet:hover:not(:disabled) {
+	border-color: currentcolor;
+}
+
+.wide {
+	inline-size: 100%;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.actions button {
+	flex: 0 1 auto;
+	padding-inline: 24px;
+}
+
+/* Start, finish and messages */
+
+.start,
+.finish,
+.message,
+.my-decks {
+	display: grid;
+	gap: 22px;
+	padding: clamp(22px, 5cqi, 40px);
+	border: var(--card-border);
+	border-radius: var(--card-radius);
+	background: var(--panel, var(--card));
+	color: var(--panel-text, var(--card-text));
+	box-shadow: var(--card-shadow);
+}
+
+.message {
+	justify-items: center;
+	align-content: center;
+	min-block-size: 260px;
+	text-align: center;
+}
+
+.back {
+	justify-self: start;
+}
+
+.start-main {
+	display: flex;
+	gap: 20px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.description {
+	margin-block-start: 8px;
+	max-inline-size: 52ch;
+	color: var(--muted);
+	white-space: pre-line;
+}
+
+.counts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 36px;
+	margin: 0;
+}
+
+.counts div {
+	display: flex;
+	flex-direction: column-reverse;
+}
+
+.counts dt {
+	color: var(--muted);
+	font-size: 14px;
+}
+
+.counts dd {
+	margin: 0;
+	font-size: 28px;
+	font-weight: 700;
+	font-variant-numeric: lining-nums tabular-nums;
+	line-height: 1.15;
+}
+
+.notice {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 16px;
+	align-items: center;
+	justify-content: space-between;
+	margin-block-end: 14px;
+	padding: 12px 16px;
+	border: 1px solid var(--line);
+	border-inline-start: 4px solid var(--accent);
+	border-radius: var(--radius);
+	background: var(--button);
+	color: var(--text);
+}
+
+.notice span {
+	display: flex;
+	gap: 8px;
+}
+
+.start .notice {
+	margin: 0;
+}
+
+.finish {
+	position: relative;
+	justify-items: center;
+	padding-block: 48px;
+	overflow: hidden;
+	text-align: center;
+}
+
+.finish .ring {
+	inline-size: 116px;
+	font-size: 24px;
+}
+
+.finish .actions {
+	justify-content: center;
+}
+
+.streak {
+	padding: 6px 14px;
+	border-radius: 99px;
+	background: var(--accent);
+	color: var(--on-accent);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+/* Ring */
+
+.ring {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 76px;
+	aspect-ratio: 1;
+	font-size: 16px;
+	font-weight: 700;
+	font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ring svg {
+	position: absolute;
+	inset: 0;
+	transform: rotate(-90deg);
+}
+
+.ring circle {
+	fill: none;
+	stroke-width: 9;
+}
+
+.ring-track {
+	stroke: var(--line);
+}
+
+.ring-value,
+.ring-started {
+	stroke: var(--accent);
+	stroke-linecap: round;
+}
+
+.ring-started {
+	opacity: 0.35;
+}
+
+.ring-box {
+	display: grid;
+	flex: none;
+	gap: 6px;
+	justify-items: center;
+	color: var(--muted);
+	font-size: 14px;
+}
+
+.ring-box .ring {
+	color: var(--panel-text, var(--card-text));
+}
+
+/* Study screen */
+
+.study {
+	display: grid;
+	gap: 16px;
+}
+
+.bar {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+}
+
+.track {
+	flex: 1;
+	block-size: 8px;
+	overflow: hidden;
+	border-radius: 99px;
+	background: var(--line);
+}
+
+.track i {
+	display: block;
+	block-size: 100%;
+	inline-size: calc(var(--share) * 100%);
+	border-radius: inherit;
+	background: var(--accent);
+	transition: inline-size 0.35s ease-out;
+}
+
+.place {
+	color: var(--muted);
+	font-size: 14px;
+	font-variant-numeric: lining-nums tabular-nums;
+	white-space: nowrap;
+}
+
+.stage {
+	position: relative;
+	margin-block-end: 18px;
+	perspective: 1600px;
+}
+
+/* The cards still to come, showing under the current one. */
+.stage::before,
+.stage::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: var(--card-border);
+	border-radius: var(--card-radius);
+	background: var(--stack);
+	opacity: 0;
+	transition: opacity 0.2s;
+}
+
+.stage::before {
+	transform: translateY(18px) scale(0.93);
+}
+
+.stage::after {
+	transform: translateY(9px) scale(0.965);
+}
+
+.stage[data-more="1"]::after,
+.stage[data-more="2"]::after,
+.stage[data-more="2"]::before {
+	opacity: 1;
+}
+
+.card {
+	position: relative;
+	z-index: 1;
+	block-size: clamp(300px, 62cqi, 420px);
+	transform: translateX(var(--drag)) rotate(var(--turn));
+	transition: transform 0.24s ease-out, opacity 0.24s ease-out;
+	cursor: pointer;
+	touch-action: pan-y;
+	animation: arrive 0.26s ease-out;
+}
+
+.card[data-dragging] {
+	transition: none;
+}
+
+.card[data-leaving="left"] {
+	transform: translateX(-70%) rotate(-9deg);
+	opacity: 0;
+}
+
+.card[data-leaving="right"] {
+	transform: translateX(70%) rotate(9deg);
+	opacity: 0;
+}
+
+.flipper {
+	position: absolute;
+	inset: 0;
+	transform-style: preserve-3d;
+	transition: transform 0.5s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+.flipper[data-flipped] {
+	transform: rotateY(180deg);
+}
+
+.side {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border: var(--card-border);
+	border-radius: var(--card-radius);
+	background: var(--card);
+	color: var(--card-text);
+	box-shadow: var(--card-shadow);
+	backface-visibility: hidden;
+}
+
+.back.side {
+	background: var(--card-back);
+	transform: rotateY(180deg);
+}
+
+.side-label {
+	padding: 16px 22px 0;
+	color: var(--card-muted, var(--muted));
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.scroll {
+	display: flex;
+	flex: 1;
+	min-block-size: 0;
+	overflow: auto;
+	padding: 12px clamp(20px, 6cqi, 48px) 40px;
+}
+
+.content {
+	inline-size: 100%;
+	margin: auto;
+	font-family: var(--card-font);
+	font-weight: var(--card-weight);
+	line-height: 1.3;
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+[data-size="short"] .content {
+	font-size: clamp(28px, 7cqi, 46px);
+	line-height: 1.15;
+	text-wrap: balance;
+}
+
+[data-size="medium"] .content {
+	font-size: clamp(20px, 4cqi, 27px);
+	text-wrap: pretty;
+}
+
+[data-size="long"] .content {
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1.5;
+	text-align: start;
+}
+
+.content > * {
+	margin: 0 0 0.6em;
+}
+
+.content > :last-child {
+	margin-block-end: 0;
+}
+
+.content img {
+	display: block;
+	max-inline-size: 100%;
+	max-block-size: 230px;
+	inline-size: auto;
+	block-size: auto;
+	margin: 0 auto 0.5em;
+	border-radius: 8px;
+	object-fit: contain;
+}
+
+.content a {
+	color: inherit;
+	text-underline-offset: 0.15em;
+}
+
+.content code,
+.content pre {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 0.9em;
+}
+
+.content pre {
+	overflow: auto;
+	text-align: start;
+}
+
+.swipe-hint {
+	position: absolute;
+	inset-block-start: 18px;
+	z-index: 2;
+	padding: 6px 14px;
+	border-radius: 99px;
+	background: var(--good);
+	color: #fff;
+	font-weight: 700;
+	opacity: 0.55;
+}
+
+.swipe-hint[data-ready] {
+	opacity: 1;
+}
+
+.swipe-hint[data-side="right"] {
+	left: 18px;
+}
+
+.swipe-hint[data-side="left"] {
+	right: 18px;
+	background: var(--again);
+}
+
+/* Controls keep one height, so nothing moves when the answer shows. */
+.controls {
+	display: grid;
+	align-items: stretch;
+	min-block-size: 64px;
+}
+
+.pager {
+	grid-template-columns: 1fr 1.4fr 1fr;
+	gap: 10px;
+}
+
+.ratings {
+	grid-template-columns: repeat(4, 1fr);
+	gap: 10px;
+}
+
+.rating {
+	display: grid;
+	gap: 1px;
+	align-content: center;
+	padding: 8px 4px;
+	border-color: var(--line);
+	border-block-end: 4px solid var(--tone);
+	background: var(--button);
+	color: var(--tone);
+}
+
+.rating:hover {
+	border-color: var(--tone);
+}
+
+.rating span {
+	color: var(--muted);
+	font-size: 13px;
+	font-weight: 400;
+}
+
+.again { --tone: var(--again); }
+.hard { --tone: var(--hard); }
+.good { --tone: var(--good); }
+.easy { --tone: var(--easy); }
+
+@container (max-width: 380px) {
+	.ratings,
+	.pager {
+		gap: 6px;
+	}
+
+	.start-main {
+		align-items: start;
+	}
+
+	.start .actions button {
+		flex: 1 1 100%;
+	}
+}
+
+/* My decks */
+
+.my-decks-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.my-decks ul {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.deck-row {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	inline-size: 100%;
+	padding: 12px 16px;
+	border-color: var(--line);
+	background: var(--button);
+	color: var(--text);
+	text-align: start;
+}
+
+.deck-row:hover {
+	border-color: var(--accent);
+}
+
+.deck-row .ring {
+	inline-size: 52px;
+	font-size: 12px;
+}
+
+.deck-name {
+	display: grid;
+	flex: 1;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.deck-name span {
+	color: var(--muted);
+	font-size: 14px;
+	font-weight: 400;
+}
+
+.due {
+	color: var(--muted);
+	font-size: 14px;
+	white-space: nowrap;
+}
+
+.due[data-due] {
+	padding: 4px 12px;
+	border-radius: 99px;
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+/* Celebration */
+
+.confetti {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.confetti i {
+	position: absolute;
+	inset-block-start: -16px;
+	inset-inline-start: var(--x);
+	inline-size: 8px;
+	block-size: 14px;
+	border-radius: 2px;
+	background: var(--accent);
+	opacity: 0;
+	animation: fall 1.7s var(--delay) cubic-bezier(0.25, 0.5, 0.6, 1);
+}
+
+.confetti [data-hue="1"] { background: #f5b301; }
+.confetti [data-hue="2"] { background: #17a673; }
+.confetti [data-hue="3"] { background: #ef5a6f; }
+
+@keyframes fall {
+	0% { opacity: 1; }
+	75% { opacity: 1; }
+	100% {
+		opacity: 0;
+		transform: translate(var(--drift), 400px) rotate(var(--spin));
+	}
+}
+
+@keyframes arrive {
+	from {
+		opacity: 0;
+		transform: translateY(9px) scale(0.965);
+	}
+}
+
+@keyframes fill {
+	from { stroke-dashoffset: var(--ring-empty); }
+}
+
+.finish .ring-value,
+.finish .ring-started {
+	animation: fill 0.9s 0.15s ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}
+
+@media (forced-colors: active) {
+	.side,
+	.primary,
+	.track {
+		border: 1px solid;
+	}
+
+	.track i,
+	.ring-value {
+		forced-color-adjust: none;
+	}
+}
+
+/* Theme: Index card. Ruled paper with a red top line. */
+
+[data-theme="index"] {
+	--accent: #1f4e8c;
+	--text: #22262e;
+	--muted: #4f545e;
+	--line: #cfd6de;
+	--card: linear-gradient(#0000 57px, #d9737a 57px 59px, #0000 59px), repeating-linear-gradient(#0000 0 31px, #c4d9ec 31px 32px) 0 59px no-repeat, #fffefa;
+	--panel: #fffefa;
+	--stack: #f3f1e8;
+	--card-border: 1px solid #d6d3c6;
+	--card-radius: 5px;
+	--card-shadow: 0 1px 1px rgba(40, 36, 20, 0.12), 0 10px 22px -12px rgba(40, 36, 20, 0.35);
+	--card-font: "American Typewriter", "Courier Prime", Rockwell, "Roboto Slab", ui-serif, serif;
+	--card-weight: 500;
+	--radius: 6px;
+}
+
+/* Text scrolls below the red line, never over it. */
+[data-theme="index"] .side-label {
+	flex: none;
+	block-size: 59px;
+}
+
+[data-theme="index"] [data-size="long"] .content {
+	line-height: 32px;
+}
+
+/* Theme: Midnight. Dark, for any page. */
+
+[data-theme="midnight"] {
+	--accent: #9db4ff;
+	--on-accent: #0b1020;
+	--page: #0d1222;
+	--space: clamp(14px, 4cqi, 28px);
+	--text: #eef1fb;
+	--muted: #a4aec9;
+	--line: #2f3856;
+	--card: linear-gradient(160deg, #232c4b, #171e36);
+	--card-back: linear-gradient(160deg, #1b2c4d, #14203a);
+	--stack: #141a30;
+	--button: #1a213b;
+	--card-shadow: 0 20px 44px -20px #000, inset 0 1px 0 rgba(255, 255, 255, 0.08);
+	--again: #ff97a1;
+	--hard: #ffc266;
+	--good: #74dfab;
+	--easy: #93c2ff;
+	--focus: #fff;
+}
+
+[data-theme="midnight"] .swipe-hint,
+[data-theme="chalk"] .swipe-hint {
+	color: #10141f;
+}
+
+/* Theme: Chalkboard. Slate in a wooden frame. */
+
+[data-theme="chalk"] {
+	--accent: #f7d774;
+	--on-accent: #23301f;
+	--page: #2a3f37;
+	--space: clamp(14px, 4cqi, 28px);
+	--text: #f4f3ea;
+	--muted: #c0cec4;
+	--line: #55705f;
+	--card: radial-gradient(120% 90% at 25% 15%, #3c5a4d, #2d463c);
+	--stack: #7c5a3a;
+	--button: #334c41;
+	--card-border: 9px solid #9a7149;
+	--card-radius: 10px;
+	--card-shadow: 0 16px 30px -16px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+	--card-font: "Chalkboard SE", "Comic Neue", "Segoe Print", "Bradley Hand", ui-rounded, sans-serif;
+	--card-weight: 400;
+	--radius: 8px;
+	--again: #ffaba3;
+	--hard: #ffcf7d;
+	--good: #a6e6b0;
+	--easy: #a9d6ff;
+	--focus: #fff;
+}
+
+/* Theme: Bloom. Soft color, very round. */
+
+[data-theme="bloom"] {
+	--accent: #a8327e;
+	--text: #3a2140;
+	--muted: #674d6c;
+	--line: #ecd6e8;
+	--card: radial-gradient(90% 80% at 0% 0%, #ffd9e6, #0000 70%), radial-gradient(90% 90% at 100% 100%, #d5dcff, #0000 70%), #fff4ec;
+	--card-back: radial-gradient(90% 80% at 100% 0%, #cdeee6, #0000 70%), radial-gradient(90% 90% at 0% 100%, #ffe3c4, #0000 70%), #fdf5ff;
+	--stack: #f7e3ef;
+	--card-border: 0 solid transparent;
+	--card-radius: 34px;
+	--card-shadow: 0 22px 44px -22px rgba(140, 50, 120, 0.45);
+	--card-font: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Nunito, inherit;
+	--card-weight: 700;
+	--radius: 99px;
+}
+
+[data-theme="bloom"] .rating {
+	border-block-end-width: 1px;
+	border-radius: 22px;
+}
+
+[data-theme="bloom"] .deck-row {
+	border-radius: 26px;
+}
+
+/* Theme: Bold. Flat accent, heavy outlines. */
+
+[data-theme="bold"] {
+	--accent: #ffd43b;
+	--on-accent: #000;
+	--text: #000;
+	--muted: #3d3d3d;
+	--line: #000;
+	--card: #fff;
+	--card-back: var(--accent);
+	--stack: #fff;
+	--card-border: 3px solid #000;
+	--card-radius: 0;
+	--card-shadow: 8px 8px 0 #000;
+	--card-weight: 800;
+	--radius: 0;
+	--focus: #000;
+}
+
+[data-theme="bold"] .stage::before,
+[data-theme="bold"] .stage::after {
+	display: none;
+}
+
+[data-theme="bold"] .back.side {
+	--card-text: var(--on-accent);
+	--card-muted: var(--on-accent);
+}
+
+[data-theme="bold"] button {
+	border: 3px solid #000;
+}
+
+[data-theme="bold"] .rating {
+	border-block-end: 8px solid var(--tone);
+}
+
+[data-theme="bold"] .track {
+	block-size: 14px;
+	border: 3px solid #000;
+	background: #fff;
+}
+
+[data-theme="bold"] .track,
+[data-theme="bold"] .track i,
+[data-theme="bold"] .streak,
+[data-theme="bold"] .due {
+	border-radius: 0;
+}
+
+[data-theme="bold"] .ring-track {
+	stroke: #ddd;
+}
+
+[data-theme="bold"] .ring-value,
+[data-theme="bold"] .ring-started {
+	stroke: #000;
+}

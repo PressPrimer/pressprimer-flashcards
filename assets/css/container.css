@@ -1,0 +1,4 @@
+/* Holds space for the player while it loads, so the page doesn't jump. */
+.pressprimer-flashcards-player {
+	min-height: 320px;
+}

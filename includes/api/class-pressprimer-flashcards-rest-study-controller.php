@@ -58,6 +58,17 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 
 		register_rest_route(
 			$namespace,
+			'/study/decks/(?P<id>\d+)/progress',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'import_progress' ],
+				'permission_callback' => 'is_user_logged_in',
+				'args'                => [ 'timezone' => $timezone ],
+			]
+		);
+
+		register_rest_route(
+			$namespace,
 			'/study/cards/(?P<id>\d+)/rating',
 			[
 				'methods'             => 'POST',
@@ -103,6 +114,7 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 		}
 
 		$user_id = get_current_user_id();
+		$today   = PressPrimer_Flashcards_Progress::today( $request['timezone'] );
 		$cards   = [];
 
 		foreach ( PressPrimer_Flashcards_Card::get_by_deck( $deck['id'] ) as $card ) {
@@ -123,9 +135,35 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 				'accent'      => $deck['accent'],
 				'cards'       => $cards,
 				'progress'    => $user_id ? PressPrimer_Flashcards_Progress::get_for_deck( $user_id, $deck['id'] ) : [],
-				'today'       => PressPrimer_Flashcards_Progress::today( $request['timezone'] ),
+				'logged_in'   => $user_id > 0,
+				'streak'      => $user_id ? PressPrimer_Flashcards_Progress::get_streak( $user_id, $today ) : 0,
+				'today'       => $today,
 			]
 		);
+	}
+
+	/**
+	 * Add progress made before logging in to the learner's account
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request with a `cards` list.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function import_progress( $request ) {
+		$deck = PressPrimer_Flashcards_Deck::get( absint( $request['id'] ) );
+
+		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) ) {
+			return $this->not_found();
+		}
+
+		$user_id = get_current_user_id();
+		$today   = PressPrimer_Flashcards_Progress::today( $request['timezone'] );
+
+		// Each field is checked by the progress service.
+		PressPrimer_Flashcards_Progress::import( $user_id, $deck['id'], is_array( $request['cards'] ) ? $request['cards'] : [], $today );
+
+		return rest_ensure_response( [ 'progress' => PressPrimer_Flashcards_Progress::get_for_deck( $user_id, $deck['id'] ) ] );
 	}
 
 	/**
