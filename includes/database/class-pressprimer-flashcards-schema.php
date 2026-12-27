@@ -1,0 +1,124 @@
+<?php
+/**
+ * Database schema
+ *
+ * @package PressPrimer_Flashcards
+ * @subpackage Database
+ * @since 1.0.0
+ */
+
+// Prevent direct access
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Schema class
+ *
+ * Every DATETIME column is UTC and written from code. The two DATE columns
+ * (due_on, studied_on) are calendar dates in the learner's own timezone.
+ *
+ * @since 1.0.0
+ */
+class PressPrimer_Flashcards_Schema {
+
+	/**
+	 * Table names without the WordPress prefix
+	 *
+	 * Keep in sync with uninstall.php.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return string[]
+	 */
+	public static function get_table_names() {
+		return [
+			'pressprimer_flashcards_decks',
+			'pressprimer_flashcards_cards',
+			'pressprimer_flashcards_progress',
+			'pressprimer_flashcards_study_days',
+		];
+	}
+
+	/**
+	 * Full name of one of the plugin's tables
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $name Short name: decks, cards, progress or study_days.
+	 * @return string
+	 */
+	public static function table( $name ) {
+		global $wpdb;
+
+		return $wpdb->prefix . 'pressprimer_flashcards_' . $name;
+	}
+
+	/**
+	 * CREATE TABLE statements for dbDelta
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return string
+	 */
+	public static function get_schema() {
+		global $wpdb;
+
+		$collate  = $wpdb->get_charset_collate();
+		$decks    = self::table( 'decks' );
+		$cards    = self::table( 'cards' );
+		$progress = self::table( 'progress' );
+		$days     = self::table( 'study_days' );
+
+		return "CREATE TABLE {$decks} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			title varchar(200) NOT NULL,
+			description text NOT NULL,
+			status varchar(20) NOT NULL DEFAULT 'draft',
+			theme varchar(32) NOT NULL DEFAULT '',
+			accent varchar(7) NOT NULL DEFAULT '',
+			author_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			card_count int(10) unsigned NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY author_id (author_id),
+			KEY status (status)
+		) {$collate};
+		CREATE TABLE {$cards} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			deck_id bigint(20) unsigned NOT NULL,
+			position int(10) unsigned NOT NULL DEFAULT 0,
+			front longtext NOT NULL,
+			back longtext NOT NULL,
+			tags text NOT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY deck_position (deck_id,position)
+		) {$collate};
+		CREATE TABLE {$progress} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			user_id bigint(20) unsigned NOT NULL,
+			deck_id bigint(20) unsigned NOT NULL,
+			card_id bigint(20) unsigned NOT NULL,
+			ease decimal(4,2) NOT NULL,
+			interval_days smallint(5) unsigned NOT NULL DEFAULT 0,
+			repetitions smallint(5) unsigned NOT NULL DEFAULT 0,
+			lapses smallint(5) unsigned NOT NULL DEFAULT 0,
+			due_on date NOT NULL,
+			reviewed_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY user_card (user_id,card_id),
+			KEY user_deck (user_id,deck_id),
+			KEY card_id (card_id),
+			KEY deck_id (deck_id)
+		) {$collate};
+		CREATE TABLE {$days} (
+			user_id bigint(20) unsigned NOT NULL,
+			studied_on date NOT NULL,
+			cards_reviewed int(10) unsigned NOT NULL DEFAULT 0,
+			PRIMARY KEY  (user_id,studied_on)
+		) {$collate};";
+	}
+}

@@ -26,6 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Plugin constants
 define( 'PRESSPRIMER_FLASHCARDS_VERSION', '1.0.0' );
+define( 'PRESSPRIMER_FLASHCARDS_DB_VERSION', '1.0.0' );
 define( 'PRESSPRIMER_FLASHCARDS_PLUGIN_FILE', __FILE__ );
 define( 'PRESSPRIMER_FLASHCARDS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRESSPRIMER_FLASHCARDS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

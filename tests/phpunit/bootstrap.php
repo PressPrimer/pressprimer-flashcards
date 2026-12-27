@@ -15,6 +15,7 @@ define( 'ABSPATH', '/tmp/wordpress/' );
 define( 'PRESSPRIMER_FLASHCARDS_PLUGIN_DIR', dirname( __DIR__, 2 ) . '/' );
 define( 'PRESSPRIMER_FLASHCARDS_PLUGIN_BASENAME', 'pressprimer-flashcards/pressprimer-flashcards.php' );
 define( 'PRESSPRIMER_FLASHCARDS_VERSION', '1.0.0-test' );
+define( 'DAY_IN_SECONDS', 86400 );
 
 require_once PRESSPRIMER_FLASHCARDS_PLUGIN_DIR . 'vendor/autoload.php';
 require_once PRESSPRIMER_FLASHCARDS_PLUGIN_DIR . 'includes/class-pressprimer-flashcards-autoloader.php';

@@ -1,0 +1,167 @@
+<?php
+/**
+ * Data layer and REST tests against a real WordPress and database.
+ *
+ * Writes and deletes data, so run it on a throwaway site only:
+ *
+ *     PRESSPRIMER_FLASHCARDS_THROWAWAY_SITE=1 wp eval-file tests/integration/run.php
+ *
+ * @package PressPrimer_Flashcards
+ * @subpackage Tests
+ * @since 1.0.0
+ */
+
+if ( '1' !== getenv( 'PRESSPRIMER_FLASHCARDS_THROWAWAY_SITE' ) ) {
+	exit( "Refusing to run: this deletes data. Set PRESSPRIMER_FLASHCARDS_THROWAWAY_SITE=1 on a throwaway site.\n" );
+}
+
+$failures = 0;
+$checks   = 0;
+$check    = static function ( $label, $expected, $actual ) use ( &$failures, &$checks ) {
+	++$checks;
+	if ( $expected !== $actual ) {
+		++$failures;
+		echo "FAIL {$label}\n  expected " . wp_json_encode( $expected ) . "\n  actual   " . wp_json_encode( $actual ) . "\n";
+	}
+};
+$call     = static function ( $method, $path, $params = [], $user = 0 ) {
+	wp_set_current_user( $user );
+	$request = new WP_REST_Request( $method, '/pressprimer-flashcards/v1' . $path );
+	foreach ( $params as $key => $value ) {
+		$request->set_param( $key, $value );
+	}
+	$response = rest_do_request( $request );
+
+	return [ $response->get_status(), json_decode( wp_json_encode( $response->get_data() ), true ) ];
+};
+$user     = static function ( $role ) {
+	return wp_insert_user(
+		[
+			'user_login' => uniqid( $role ),
+			'user_pass'  => wp_generate_password( 32 ),
+			'user_email' => uniqid( $role ) . '@example.com',
+			'role'       => $role,
+		]
+	);
+};
+
+global $wpdb;
+$wpdb->suppress_errors( false );
+
+// Roles: an LMS teacher role that appears after activation is picked up once.
+add_role( 'group_leader', 'Group Leader', [ 'read' => true ] );
+PressPrimer_Flashcards_Capabilities::setup();
+$check( 'teacher role granted', true, get_role( 'group_leader' )->has_cap( 'pressprimer_flashcards_manage_own' ) );
+get_role( 'group_leader' )->remove_cap( 'pressprimer_flashcards_manage_own' );
+PressPrimer_Flashcards_Capabilities::setup();
+$check( 'removed capability stays removed', false, get_role( 'group_leader' )->has_cap( 'pressprimer_flashcards_manage_own' ) );
+get_role( 'group_leader' )->add_cap( 'pressprimer_flashcards_manage_own' );
+
+$admin   = $user( 'administrator' );
+$teacher = $user( 'group_leader' );
+$other   = $user( 'group_leader' );
+$learner = $user( 'subscriber' );
+
+// Authoring permissions.
+$check( 'guest cannot list decks', 401, $call( 'GET', '/decks' )[0] );
+$check( 'learner cannot create', 403, $call( 'POST', '/decks', [ 'title' => 'X' ], $learner )[0] );
+$check( 'title required', 400, $call( 'POST', '/decks', [ 'title' => ' ' ], $teacher )[0] );
+list( $status, $deck ) = $call( 'POST', '/decks', [ 'title' => 'Capitals', 'accent' => '#AA0000', 'status' => 'nonsense' ], $teacher );
+$id = $deck['id'];
+$check( 'created', [ 201, 'draft', $teacher ], [ $status, $deck['status'], $deck['author_id'] ] );
+$check( 'other teacher gets 404', 404, $call( 'GET', "/decks/{$id}", [], $other )[0] );
+$check( 'other teacher cannot delete', 404, $call( 'DELETE', "/decks/{$id}", [], $other )[0] );
+$check( 'admin can read', 200, $call( 'GET', "/decks/{$id}", [], $admin )[0] );
+$check( 'other teacher lists nothing', 0, $call( 'GET', '/decks', [], $other )[1]['total'] );
+$check( 'search finds it', 1, $call( 'GET', '/decks', [ 'search' => 'capit' ], $teacher )[1]['total'] );
+$check( 'percent is literal in search', 0, $call( 'GET', '/decks', [ 'search' => '%' ], $teacher )[1]['total'] );
+
+// Cards.
+$check( 'empty side refused', 400, $call( 'POST', "/decks/{$id}/cards", [ 'cards' => [ [ 'front' => 'A', 'back' => '<p></p>' ] ] ], $teacher )[0] );
+$cards = $call(
+	'POST',
+	"/decks/{$id}/cards",
+	[
+		'cards' => [
+			[ 'front' => '<b>France</b><script>x</script>', 'back' => 'Paris', 'tags' => [ 'europe', 'europe', 'a,b' ] ],
+			[ 'front' => 'Japan', 'back' => 'Tokyo' ],
+			[ 'front' => 'Peru', 'back' => 'Lima' ],
+		],
+	],
+	$teacher
+)[1];
+$ids   = array_column( $cards, 'id' );
+$check( 'script tag stripped', false, strpos( $cards[0]['front'], '<script' ) );
+$check( 'bold kept', 0, strpos( $cards[0]['front'], '<b>France</b>' ) );
+$check( 'tags cleaned', [ 'europe', 'a b' ], $cards[0]['tags'] );
+$check( 'card count', 3, PressPrimer_Flashcards_Deck::get( $id )['card_count'] );
+$check( 'other teacher cannot edit a card', 404, $call( 'PUT', "/cards/{$ids[0]}", [ 'back' => 'Rome' ], $other )[0] );
+$edited = $call( 'PUT', "/cards/{$ids[0]}", [ 'back' => 'Lyon' ], $teacher )[1];
+$check( 'partial card update', [ $cards[0]['front'], 'Lyon' ], [ $edited['front'], $edited['back'] ] );
+$call( 'PUT', "/decks/{$id}/order", [ 'ids' => [ $ids[2], 999999 ] ], $teacher );
+$check( 'reorder', [ $ids[2], $ids[0], $ids[1] ], array_column( PressPrimer_Flashcards_Card::get_by_deck( $id ), 'id' ) );
+
+// Study access.
+$check( 'draft hidden from guests', 404, $call( 'GET', "/study/decks/{$id}" )[0] );
+$check( 'draft cannot be rated', 404, $call( 'POST', "/study/cards/{$ids[0]}/rating", [ 'rating' => 3 ], $learner )[0] );
+$call( 'PUT', "/decks/{$id}", [ 'status' => 'private' ], $teacher );
+$check( 'private hidden from learners', 404, $call( 'GET', "/study/decks/{$id}", [], $learner )[0] );
+$check( 'private open to its author', 200, $call( 'GET', "/study/decks/{$id}", [], $teacher )[0] );
+$call( 'PUT', "/decks/{$id}", [ 'status' => 'published' ], $teacher );
+list( $status, $study ) = $call( 'GET', "/study/decks/{$id}" );
+$check( 'guest can study', [ 200, 3, [] ], [ $status, count( $study['cards'] ), $study['progress'] ] );
+$check( 'author not exposed', false, isset( $study['author_id'] ) );
+
+// Rating.
+$zone  = 'Pacific/Kiritimati';
+$today = PressPrimer_Flashcards_Progress::today( $zone );
+$check( 'learner timezone used', wp_date( 'Y-m-d', null, new DateTimeZone( $zone ) ), $today );
+$check( 'bad timezone falls back', wp_date( 'Y-m-d' ), PressPrimer_Flashcards_Progress::today( 'Mars/Base' ) );
+$rate = static function ( $card, $rating ) use ( $call, $learner, $zone ) {
+	return $call( 'POST', "/study/cards/{$card}/rating", [ 'rating' => $rating, 'timezone' => $zone ], $learner );
+};
+$check( 'guest cannot save', 401, $call( 'POST', "/study/cards/{$ids[0]}/rating", [ 'rating' => 3 ] )[0] );
+$check( 'rating out of range', 400, $rate( $ids[0], 5 )[0] );
+$check( 'again is due today', $today, $rate( $ids[0], 1 )[1]['due_on'] );
+$check( 'then good is two days', PressPrimer_Flashcards_Scheduler::add_days( $today, 2 ), $rate( $ids[0], 3 )[1]['due_on'] );
+$check( 'a repeat before it is due changes nothing', 1, $rate( $ids[0], 4 )[1]['repetitions'] );
+$check( 'one row per card', '1', $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE user_id = %d', PressPrimer_Flashcards_Schema::table( 'progress' ), $learner ) ) );
+$rate( $ids[1], 1 );
+
+// Summary: one mastered card, one due, and a streak across yesterday.
+$wpdb->update( PressPrimer_Flashcards_Schema::table( 'progress' ), [ 'interval_days' => 21 ], [ 'user_id' => $learner, 'card_id' => $ids[0] ] );
+foreach ( [ -1, -2, -4 ] as $offset ) {
+	$wpdb->insert( PressPrimer_Flashcards_Schema::table( 'study_days' ), [ 'user_id' => $learner, 'studied_on' => PressPrimer_Flashcards_Scheduler::add_days( $today, $offset ), 'cards_reviewed' => 1 ] );
+}
+$summary = $call( 'GET', '/study/summary', [ 'timezone' => $zone ], $learner )[1];
+$check( 'summary', [ 'seen' => 2, 'due' => 1, 'mastered' => 1, 'id' => $id, 'title' => 'Capitals', 'cards' => 3 ], $summary['decks'][0] );
+$check( 'streak stops at the gap', 3, $summary['streak'] );
+$check( 'streak survives until a day is missed', 3, PressPrimer_Flashcards_Progress::get_streak( $learner, PressPrimer_Flashcards_Scheduler::add_days( $today, 1 ) ) );
+$check( 'streak ends after a missed day', 0, PressPrimer_Flashcards_Progress::get_streak( $learner, PressPrimer_Flashcards_Scheduler::add_days( $today, 2 ) ) );
+
+// Privacy.
+$email  = get_userdata( $learner )->user_email;
+$export = PressPrimer_Flashcards_Privacy::export( $email );
+$check( 'export', [ 6, true ], [ count( $export['data'] ), $export['done'] ] );
+$check( 'erase', true, PressPrimer_Flashcards_Privacy::erase( $email )['items_removed'] );
+$check( 'nothing left', [], PressPrimer_Flashcards_Progress::get_for_deck( $learner, $id ) );
+$rate( $ids[0], 3 );
+require_once ABSPATH . 'wp-admin/includes/user.php';
+wp_delete_user( $learner );
+$check( 'deleting a user deletes progress', [], PressPrimer_Flashcards_Progress::get_for_deck( $learner, $id ) );
+
+// Deleting.
+$call( 'DELETE', "/cards/{$ids[1]}", [], $teacher );
+$check( 'card deleted', 2, PressPrimer_Flashcards_Deck::get( $id )['card_count'] );
+$check( 'deck deleted', 200, $call( 'DELETE', "/decks/{$id}", [], $teacher )[0] );
+$check( 'its cards are gone', [], PressPrimer_Flashcards_Card::get_by_deck( $id ) );
+
+// A dropped table comes back once the daily check runs.
+$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', PressPrimer_Flashcards_Schema::table( 'cards' ) ) );
+delete_transient( PressPrimer_Flashcards_Migrator::HEAD_VERIFIED_TRANSIENT );
+PressPrimer_Flashcards_Migrator::maybe_migrate();
+$check( 'dropped table healed', PressPrimer_Flashcards_Schema::table( 'cards' ), $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', PressPrimer_Flashcards_Schema::table( 'cards' ) ) ) );
+$check( 'no database errors', '', $wpdb->last_error );
+
+echo PHP_VERSION . ": {$checks} checks, {$failures} failed\n";
+exit( $failures ? 1 : 0 );

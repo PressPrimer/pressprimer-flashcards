@@ -19,6 +19,8 @@ npm install        # @wordpress/scripts and admin app dependencies
 | `vendor/bin/phpcs` | WordPress Coding Standards (`phpcs.xml.dist`) |
 | `npm run build` | Compile `src/` into `build/` |
 | `npm run lint:js` | JavaScript lint |
+| `npm run test:js` | JavaScript unit tests |
+| `tests/integration/run.php` | Data and REST tests, for throwaway sites only (see the file) |
 | `npm run pot` | Regenerate the translation template |
 | `npm run plugin-zip` | Production ZIP in `dist/` (needs a local `composer.phar`) |
 

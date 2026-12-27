@@ -171,3 +171,6 @@ jobs:
 
       - name: Lint JavaScript
         run: npm run lint:js --if-present
+
+      - name: Run JavaScript tests
+        run: npm run test:js

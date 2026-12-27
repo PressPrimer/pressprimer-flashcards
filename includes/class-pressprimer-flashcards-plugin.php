@@ -57,6 +57,15 @@ class PressPrimer_Flashcards_Plugin {
 	 * @since 1.0.0
 	 */
 	public function init() {
+		// Also run on load: updates and manual installs skip the activation hook.
+		PressPrimer_Flashcards_Migrator::maybe_migrate();
+		PressPrimer_Flashcards_Capabilities::setup();
+
+		( new PressPrimer_Flashcards_REST_Decks_Controller() )->init();
+		( new PressPrimer_Flashcards_REST_Study_Controller() )->init();
+		PressPrimer_Flashcards_REST_Cache_Guard::init();
+		PressPrimer_Flashcards_Privacy::init();
+
 		/**
 		 * Fires when the plugin is fully loaded.
 		 *

@@ -14,8 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Activator class
  *
- * Supports single site and multisite network activation. Database tables
- * and capabilities are set up in activate_single_site() once they exist.
+ * Supports single site and multisite network activation.
  *
  * @since 1.0.0
  */
@@ -69,6 +68,9 @@ class PressPrimer_Flashcards_Activator {
 		// boolean: update_option( $option, false ) on a missing option
 		// returns early without storing anything.
 		update_option( 'pressprimer_flashcards_remove_data_on_uninstall', 0 );
+
+		PressPrimer_Flashcards_Migrator::maybe_migrate();
+		PressPrimer_Flashcards_Capabilities::setup();
 
 		update_option( 'pressprimer_flashcards_version', PRESSPRIMER_FLASHCARDS_VERSION );
 	}

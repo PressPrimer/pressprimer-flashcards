@@ -1,0 +1,200 @@
+<?php
+/**
+ * Study REST controller
+ *
+ * @package PressPrimer_Flashcards
+ * @subpackage API
+ * @since 1.0.0
+ */
+
+// Prevent direct access
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Study controller class
+ *
+ * Reading a deck is public because guests can study. Everything that
+ * reads or writes saved progress needs a logged-in learner.
+ *
+ * @since 1.0.0
+ */
+class PressPrimer_Flashcards_REST_Study_Controller {
+
+	/**
+	 * Initialize the controller
+	 *
+	 * @since 1.0.0
+	 */
+	public function init() {
+		add_action( 'rest_api_init', [ $this, 'register_routes' ] );
+	}
+
+	/**
+	 * Register routes
+	 *
+	 * @since 1.0.0
+	 */
+	public function register_routes() {
+		$namespace = PressPrimer_Flashcards_REST_Decks_Controller::NAMESPACE_V1;
+		$timezone  = [
+			'type'              => 'string',
+			'default'           => '',
+			'sanitize_callback' => 'sanitize_text_field',
+		];
+
+		register_rest_route(
+			$namespace,
+			'/study/decks/(?P<id>\d+)',
+			[
+				'methods'             => 'GET',
+				'callback'            => [ $this, 'get_deck' ],
+				// Public: get_deck() only returns decks the visitor can study.
+				'permission_callback' => '__return_true',
+				'args'                => [ 'timezone' => $timezone ],
+			]
+		);
+
+		register_rest_route(
+			$namespace,
+			'/study/cards/(?P<id>\d+)/rating',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'rate_card' ],
+				'permission_callback' => 'is_user_logged_in',
+				'args'                => [
+					'timezone' => $timezone,
+					'rating'   => [
+						'type'     => 'integer',
+						'required' => true,
+						'minimum'  => 1,
+						'maximum'  => 4,
+					],
+				],
+			]
+		);
+
+		register_rest_route(
+			$namespace,
+			'/study/summary',
+			[
+				'methods'             => 'GET',
+				'callback'            => [ $this, 'get_summary' ],
+				'permission_callback' => 'is_user_logged_in',
+				'args'                => [ 'timezone' => $timezone ],
+			]
+		);
+	}
+
+	/**
+	 * Get a deck to study, with the learner's saved progress
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_deck( $request ) {
+		$deck = PressPrimer_Flashcards_Deck::get( absint( $request['id'] ) );
+
+		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) ) {
+			return $this->not_found();
+		}
+
+		$user_id = get_current_user_id();
+		$cards   = [];
+
+		foreach ( PressPrimer_Flashcards_Card::get_by_deck( $deck['id'] ) as $card ) {
+			$cards[] = [
+				'id'    => $card['id'],
+				'front' => $card['front'],
+				'back'  => $card['back'],
+				'tags'  => $card['tags'],
+			];
+		}
+
+		return rest_ensure_response(
+			[
+				'id'          => $deck['id'],
+				'title'       => $deck['title'],
+				'description' => $deck['description'],
+				'theme'       => $deck['theme'],
+				'accent'      => $deck['accent'],
+				'cards'       => $cards,
+				'progress'    => $user_id ? PressPrimer_Flashcards_Progress::get_for_deck( $user_id, $deck['id'] ) : [],
+				'today'       => PressPrimer_Flashcards_Progress::today( $request['timezone'] ),
+			]
+		);
+	}
+
+	/**
+	 * Rate a card
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function rate_card( $request ) {
+		$card = PressPrimer_Flashcards_Card::get( absint( $request['id'] ) );
+		$deck = $card ? PressPrimer_Flashcards_Deck::get( $card['deck_id'] ) : null;
+
+		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) ) {
+			return $this->not_found();
+		}
+
+		return rest_ensure_response(
+			PressPrimer_Flashcards_Progress::rate(
+				get_current_user_id(),
+				$card,
+				(int) $request['rating'],
+				PressPrimer_Flashcards_Progress::today( $request['timezone'] )
+			)
+		);
+	}
+
+	/**
+	 * Get the learner's streak and the decks they have started
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function get_summary( $request ) {
+		$user_id = get_current_user_id();
+		$today   = PressPrimer_Flashcards_Progress::today( $request['timezone'] );
+		$decks   = [];
+
+		foreach ( PressPrimer_Flashcards_Progress::get_deck_counts( $user_id, $today ) as $deck_id => $counts ) {
+			$deck = PressPrimer_Flashcards_Deck::get( $deck_id );
+
+			if ( $deck && PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) ) {
+				$decks[] = $counts + [
+					'id'    => $deck['id'],
+					'title' => $deck['title'],
+					'cards' => $deck['card_count'],
+				];
+			}
+		}
+
+		return rest_ensure_response(
+			[
+				'streak' => PressPrimer_Flashcards_Progress::get_streak( $user_id, $today ),
+				'decks'  => $decks,
+			]
+		);
+	}
+
+	/**
+	 * The error for a missing deck and for one the visitor can't study
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return WP_Error
+	 */
+	private function not_found() {
+		return new WP_Error( 'pressprimer_flashcards_not_found', __( 'Deck not found.', 'pressprimer-flashcards' ), [ 'status' => 404 ] );
+	}
+}

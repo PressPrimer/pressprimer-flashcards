@@ -61,6 +61,8 @@ function pressprimer_flashcards_maybe_remove_site_data() {
 		return false;
 	}
 
+	pressprimer_flashcards_drop_tables();
+	pressprimer_flashcards_remove_capabilities();
 	pressprimer_flashcards_delete_by_prefix( 'postmeta', 'meta_key', 'pressprimer_flashcards_' );
 	pressprimer_flashcards_delete_by_prefix( 'options', 'option_name', '_transient_pressprimer_flashcards_' );
 	pressprimer_flashcards_delete_by_prefix( 'options', 'option_name', '_transient_timeout_pressprimer_flashcards_' );
@@ -69,6 +71,36 @@ function pressprimer_flashcards_maybe_remove_site_data() {
 	pressprimer_flashcards_delete_by_prefix( 'options', 'option_name', 'pressprimer_flashcards_' );
 
 	return true;
+}
+
+/**
+ * Drop the current site's plugin tables
+ *
+ * Keep in sync with PressPrimer_Flashcards_Schema::get_table_names().
+ *
+ * @since 1.0.0
+ */
+function pressprimer_flashcards_drop_tables() {
+	global $wpdb;
+
+	foreach ( array( 'decks', 'cards', 'progress', 'study_days' ) as $table ) {
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'pressprimer_flashcards_' . $table ) );
+	}
+}
+
+/**
+ * Remove the plugin's capabilities from every role
+ *
+ * @since 1.0.0
+ */
+function pressprimer_flashcards_remove_capabilities() {
+	foreach ( wp_roles()->role_objects as $role ) {
+		foreach ( array_keys( $role->capabilities ) as $capability ) {
+			if ( 0 === strpos( $capability, 'pressprimer_flashcards_' ) ) {
+				$role->remove_cap( $capability );
+			}
+		}
+	}
 }
 
 /**
