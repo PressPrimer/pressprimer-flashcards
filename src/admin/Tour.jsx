@@ -20,23 +20,23 @@ const STEPS = [
  */
 const spots = () => ( {
 	create: {
-		target: '#pressprimer-flashcards-new',
+		target: '#pressprimer-flashcards-basics',
 		title: __( 'Name your deck', 'pressprimer-flashcards' ),
 		text: __(
-			'Type what the deck is about, then click Create Deck. The tour continues by itself.',
+			'Type a title, such as the subject or chapter. You can add a description too.',
 			'pressprimer-flashcards'
 		),
 		placement: 'bottom',
-		ready: () => false,
+		ready: ( deck ) => deck.title !== '',
 	},
 	cards: {
-		target: '.pressprimer-flashcards-rows',
+		target: '#pressprimer-flashcards-cardlist',
 		title: __( 'Add a few cards', 'pressprimer-flashcards' ),
 		text: __(
-			'Type a question on the front and press Enter. Type the answer on the back and press Enter again for the next card. Everything saves by itself. Add at least one card to continue.',
+			'Type a question on the front and press Enter. Type the answer on the back and press Enter again for the next card. Add at least one card to continue.',
 			'pressprimer-flashcards'
 		),
-		placement: 'rightTop',
+		placement: 'top',
 		ready: ( deck ) => deck.cards > 0,
 	},
 	theme: {
@@ -53,11 +53,12 @@ const spots = () => ( {
 		target: '#pressprimer-flashcards-details',
 		title: __( 'Publish it', 'pressprimer-flashcards' ),
 		text: __(
-			'Change the status to Published so that learners can study the deck.',
+			'Change the status to Published so that learners can study the deck, then click Save Deck.',
 			'pressprimer-flashcards'
 		),
 		placement: 'left',
-		ready: ( deck ) => deck.status === 'published',
+		ready: ( deck ) =>
+			deck.id > 0 && deck.saved && deck.status === 'published',
 	},
 } );
 
@@ -68,7 +69,7 @@ const spots = () => ( {
  * @param {Object}   props
  * @param {string}   props.step   Current step.
  * @param {Function} props.onStep Change the step on screen.
- * @param {Object}   props.deck   The open deck as saved: id, title, cards, status.
+ * @param {Object}   props.deck   The open deck: id, title, cards, status, saved.
  */
 export default function Tour( { step, onStep, deck } ) {
 	const [ page, setPage ] = useState( null );
@@ -87,12 +88,6 @@ export default function Tour( { step, onStep, deck } ) {
 		},
 		[ onStep ]
 	);
-
-	useEffect( () => {
-		if ( step === 'create' && deck ) {
-			go( 'cards' );
-		}
-	}, [ step, deck, go ] );
 
 	// The screens draw themselves after loading, so look for the target
 	// whenever the deck or step changes.
@@ -173,7 +168,7 @@ export default function Tour( { step, onStep, deck } ) {
 		);
 	}
 
-	if ( step === 'page' && deck ) {
+	if ( step === 'page' && deck?.id ) {
 		const addPage = async () => {
 			setWorking( true );
 
@@ -317,6 +312,8 @@ export default function Tour( { step, onStep, deck } ) {
 					description: spot.text,
 					target: () => target,
 					placement: spot.placement,
+					// The button to click is outside the lit part.
+					mask: step !== 'publish',
 				},
 			] }
 			actionsRender={ () => (
@@ -324,7 +321,7 @@ export default function Tour( { step, onStep, deck } ) {
 					<small className="pressprimer-flashcards-muted">
 						{ place( step ) }
 					</small>
-					{ index > 2 && (
+					{ index > 1 && (
 						<Button
 							size="small"
 							onClick={ () => go( STEPS[ index - 1 ] ) }
@@ -332,16 +329,14 @@ export default function Tour( { step, onStep, deck } ) {
 							{ __( 'Back', 'pressprimer-flashcards' ) }
 						</Button>
 					) }
-					{ step !== 'create' && (
-						<Button
-							size="small"
-							type="primary"
-							disabled={ ! deck || ! spot.ready( deck ) }
-							onClick={ () => go( STEPS[ index + 1 ] ) }
-						>
-							{ __( 'Next', 'pressprimer-flashcards' ) }
-						</Button>
-					) }
+					<Button
+						size="small"
+						type="primary"
+						disabled={ ! deck || ! spot.ready( deck ) }
+						onClick={ () => go( STEPS[ index + 1 ] ) }
+					>
+						{ __( 'Next', 'pressprimer-flashcards' ) }
+					</Button>
 				</>
 			) }
 		/>

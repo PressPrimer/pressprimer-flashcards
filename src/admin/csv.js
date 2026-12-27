@@ -6,7 +6,9 @@ import { fromImport, toExport } from './text';
 const HEADERS = {
 	front: [ 'front', 'question', 'term', 'word', 'prompt' ],
 	back: [ 'back', 'answer', 'definition', 'meaning', 'translation' ],
-	tags: [ 'tags', 'tag', 'category' ],
+	explanation: [ 'explanation', 'extra', 'notes', 'feedback' ],
+	categories: [ 'categories', 'category' ],
+	tags: [ 'tags', 'tag' ],
 };
 
 /**
@@ -92,7 +94,9 @@ export function rowsToCards( rows ) {
 		names.findIndex( ( name ) => HEADERS[ key ].includes( name ) );
 	const hasHeader = find( 'front' ) >= 0 && find( 'back' ) >= 0;
 	const columns = hasHeader
-		? { front: find( 'front' ), back: find( 'back' ), tags: find( 'tags' ) }
+		? Object.fromEntries(
+				Object.keys( HEADERS ).map( ( key ) => [ key, find( key ) ] )
+		  )
 		: { front: 0, back: 1, tags: 2 };
 	const read = ( row, key ) =>
 		( row[ columns[ key ] ] || '' ).replace( /^\s*'(?=[=+\-@\t])/, '' );
@@ -101,6 +105,8 @@ export function rowsToCards( rows ) {
 		rows.slice( hasHeader ? 1 : 0 ).map( ( row ) => ( {
 			front: fromImport( read( row, 'front' ) ),
 			back: fromImport( read( row, 'back' ) ),
+			explanation: fromImport( read( row, 'explanation' ) ),
+			categories: parseTags( read( row, 'categories' ) ),
 			tags: parseTags( read( row, 'tags' ) ),
 		} ) )
 	);
@@ -136,6 +142,8 @@ export function linesToCards( text, separator = '' ) {
 					back: fromImport(
 						at < 0 ? '' : line.slice( at + used.length )
 					),
+					explanation: '',
+					categories: [],
 					tags: [],
 				};
 			} )
@@ -162,9 +170,11 @@ export const parseTags = ( text ) => [
  * A deck as CSV that this plugin and spreadsheets can open.
  *
  * @param {Object[]} cards Cards.
+ * @param {Object[]} terms Categories, for their names.
  * @return {string} CSV text.
  */
-export function cardsToCsv( cards ) {
+export function cardsToCsv( cards, terms = [] ) {
+	const paths = new Map( terms.map( ( { id, path } ) => [ id, path ] ) );
 	const cell = ( value ) => {
 		// A spreadsheet would run a value starting with these as a formula.
 		const safe = /^[=+\-@\t]/.test( value ) ? `'${ value }` : value;
@@ -173,9 +183,17 @@ export function cardsToCsv( cards ) {
 	};
 
 	return [
-		'front,back,tags',
-		...cards.map( ( { front, back, tags } ) =>
-			[ toExport( front ), toExport( back ), tags.join( ', ' ) ]
+		'front,back,explanation,categories,tags',
+		...cards.map( ( card ) =>
+			[
+				toExport( card.front ),
+				toExport( card.back ),
+				toExport( card.explanation || '' ),
+				( card.categories || [] )
+					.map( ( term ) => paths.get( term ) || term )
+					.join( ', ' ),
+				card.tags.join( ', ' ),
+			]
 				.map( cell )
 				.join( ',' )
 		),
@@ -204,7 +222,7 @@ export function decodeFile( buffer ) {
 	}
 }
 
-export function downloadCsv( deck ) {
+export function downloadCsv( deck, terms ) {
 	const link = document.createElement( 'a' );
 	const name =
 		deck.title
@@ -214,7 +232,7 @@ export function downloadCsv( deck ) {
 
 	// The mark at the start tells Excel the file is UTF-8.
 	link.href = URL.createObjectURL(
-		new window.Blob( [ '\ufeff' + cardsToCsv( deck.cards ) ], {
+		new window.Blob( [ '\ufeff' + cardsToCsv( deck.cards, terms ) ], {
 			type: 'text/csv;charset=utf-8',
 		} )
 	);

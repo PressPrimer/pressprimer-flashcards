@@ -17,3 +17,15 @@ export const shortcode = ( id ) => `[pressprimer_flashcards_deck id="${ id }"]`;
 
 export const deckUrl = ( id ) =>
 	`${ boot.urls.decks }&action=edit&deck=${ Number( id ) }`;
+
+export const cardUrl = ( id ) =>
+	`${ boot.urls.cards }&action=edit&card=${ Number( id ) }`;
+
+/**
+ * Categories in tree order, and tags.
+ *
+ * @return {Promise<Object>} { categories, tags }
+ */
+export const getTerms = () => api( '/terms' );
+
+export const NO_TERMS = { categories: [], tags: [] };

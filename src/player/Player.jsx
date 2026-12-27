@@ -12,7 +12,7 @@ import {
 	streakLength,
 	waitLabel,
 } from './dates';
-import { forgetDeck, readStore, saveCard } from './guest-store';
+import { cardProgress, forgetDeck, readStore, saveCard } from './guest-store';
 import { prefersReducedMotion } from './motion';
 import { advanceQueue, buildQueue, deckCounts } from './session';
 import {
@@ -20,11 +20,14 @@ import {
 	HARD,
 	GOOD,
 	EASY,
+	MASTERED_DAYS,
 	initialState,
 	rate,
 } from '../shared/scheduler';
+import { hasMath, loadMath } from '../shared/math';
 
 const EXIT_TIME = 240;
+const FEEDBACK_TIME = 2600;
 
 const isPhone = () =>
 	window.matchMedia(
@@ -33,6 +36,36 @@ const isPhone = () =>
 
 const byCard = ( list ) =>
 	Object.fromEntries( list.map( ( item ) => [ item.card_id, item ] ) );
+
+/**
+ * What a learner hears about the card they just rated.
+ *
+ * @param {number}  days   Days until its next review.
+ * @param {boolean} before Whether it was mastered before.
+ * @return {string} Message.
+ */
+function feedbackFor( days, before ) {
+	if ( days === 0 ) {
+		return __(
+			'No problem. You’ll see this card again soon.',
+			'pressprimer-flashcards'
+		);
+	}
+
+	if ( days >= MASTERED_DAYS && ! before ) {
+		return sprintf(
+			/* translators: %s: a length of time, such as 1 month */
+			__( 'Mastered! Back in %s.', 'pressprimer-flashcards' ),
+			waitLabel( days )
+		);
+	}
+
+	return sprintf(
+		/* translators: %s: a length of time, such as 3 days */
+		__( 'Got it. Back in %s.', 'pressprimer-flashcards' ),
+		waitLabel( days )
+	);
+}
 
 /**
  * Study one deck: start screen, spaced review, browse mode, finish screen.
@@ -56,7 +89,9 @@ export default function Player( { deckId, theme, onBack } ) {
 	const [ leaving, setLeaving ] = useState( '' );
 	const [ unsaved, setUnsaved ] = useState( [] );
 	const [ offer, setOffer ] = useState( null );
+	const [ feedback, setFeedback ] = useState( '' );
 	const leavingTimer = useRef();
+	const feedbackTimer = useRef();
 
 	const load = useCallback( async () => {
 		setFailed( false );
@@ -68,12 +103,25 @@ export default function Player( { deckId, theme, onBack } ) {
 			const local = readStore( config.siteId );
 			const saved = local.decks[ deckId ]?.cards || {};
 
+			if (
+				data.cards.some( ( { front, back, explanation } ) =>
+					hasMath( front + back + explanation )
+				)
+			) {
+				// Ready before the first card shows.
+				loadMath().catch( () => {} );
+			}
+
 			if ( ! data.logged_in ) {
 				data.today = localToday();
 				data.streak = streakLength( local.days, data.today );
 			}
 
-			setProgress( data.logged_in ? byCard( data.progress ) : saved );
+			setProgress(
+				data.logged_in
+					? byCard( data.progress )
+					: cardProgress( local, data.cards )
+			);
 			setOffer(
 				data.logged_in && Object.keys( saved ).length
 					? Object.values( saved )
@@ -90,7 +138,10 @@ export default function Player( { deckId, theme, onBack } ) {
 	useEffect( () => {
 		load();
 
-		return () => clearTimeout( leavingTimer.current );
+		return () => {
+			clearTimeout( leavingTimer.current );
+			clearTimeout( feedbackTimer.current );
+		};
 	}, [ load ] );
 
 	if ( failed ) {
@@ -171,6 +222,7 @@ export default function Player( { deckId, theme, onBack } ) {
 	};
 
 	const startBrowse = () => {
+		setFeedback( '' );
 		setIndex( 0 );
 		setFlipped( false );
 		setTurn( ( value ) => value + 1 );
@@ -197,10 +249,13 @@ export default function Player( { deckId, theme, onBack } ) {
 
 	const save = async ( cardId, rating ) => {
 		try {
-			await request( `/study/cards/${ cardId }/rating`, {
-				method: 'POST',
-				body: { rating, timezone: timezone() },
-			} );
+			await request(
+				`/study/decks/${ deckId }/cards/${ cardId }/rating`,
+				{
+					method: 'POST',
+					body: { rating, timezone: timezone() },
+				}
+			);
 		} catch ( error ) {
 			setUnsaved( ( list ) => [ ...list, [ cardId, rating ] ] );
 		}
@@ -222,7 +277,8 @@ export default function Player( { deckId, theme, onBack } ) {
 			return;
 		}
 
-		const state = rate( progress[ card.id ] || initialState(), rating );
+		const before = progress[ card.id ] || initialState();
+		const state = rate( before, rating );
 		const saved = {
 			...state,
 			card_id: card.id,
@@ -239,6 +295,20 @@ export default function Player( { deckId, theme, onBack } ) {
 		}
 
 		const next = advanceQueue( queue, rating === AGAIN );
+
+		clearTimeout( feedbackTimer.current );
+		setFeedback(
+			next.length
+				? feedbackFor(
+						state.interval_days,
+						before.interval_days >= MASTERED_DAYS
+				  )
+				: ''
+		);
+		feedbackTimer.current = setTimeout(
+			() => setFeedback( '' ),
+			FEEDBACK_TIME
+		);
 
 		leave( rating === AGAIN ? 'left' : 'right', () => {
 			setQueue( next );
@@ -561,6 +631,13 @@ export default function Player( { deckId, theme, onBack } ) {
 									: null
 							}
 						/>
+						<p
+							className="feedback"
+							role="status"
+							data-show={ feedback !== '' || undefined }
+						>
+							{ feedback }
+						</p>
 					</div>
 
 					{ reviewing && ! flipped && (

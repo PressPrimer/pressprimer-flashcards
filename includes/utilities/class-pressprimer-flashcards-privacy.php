@@ -113,12 +113,10 @@ class PressPrimer_Flashcards_Privacy {
 
 		$cards = (array) $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT p.id, p.due_on, p.reviewed_at, c.front, d.title FROM %i p
-				LEFT JOIN %i c ON c.id = p.card_id LEFT JOIN %i d ON d.id = p.deck_id
+				'SELECT p.id, p.due_on, p.reviewed_at, c.front FROM %i p LEFT JOIN %i c ON c.id = p.card_id
 				WHERE p.user_id = %d ORDER BY p.id ASC LIMIT %d OFFSET %d',
 				PressPrimer_Flashcards_Schema::table( 'progress' ),
 				PressPrimer_Flashcards_Schema::table( 'cards' ),
-				PressPrimer_Flashcards_Schema::table( 'decks' ),
 				$user->ID,
 				self::BATCH_SIZE,
 				$offset
@@ -131,7 +129,6 @@ class PressPrimer_Flashcards_Privacy {
 				__( 'Flashcard progress', 'pressprimer-flashcards' ),
 				'card-' . $card->id,
 				[
-					__( 'Deck', 'pressprimer-flashcards' ) => (string) $card->title,
 					__( 'Card', 'pressprimer-flashcards' ) => wp_strip_all_tags( (string) $card->front ),
 					__( 'Last reviewed (UTC)', 'pressprimer-flashcards' ) => $card->reviewed_at,
 					__( 'Due again', 'pressprimer-flashcards' ) => $card->due_on,
@@ -181,7 +178,7 @@ class PressPrimer_Flashcards_Privacy {
 	/**
 	 * Erase a learner's progress
 	 *
-	 * Decks the person wrote are site content and stay.
+	 * Decks and cards the person wrote are site content and stay.
 	 *
 	 * @since 1.0.0
 	 *

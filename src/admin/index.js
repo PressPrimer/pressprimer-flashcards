@@ -1,46 +1,42 @@
 /**
- * Admin app: dashboard, deck list actions, deck editor, reports and settings.
+ * Admin app: dashboard, lists, editors, reports and settings.
  */
 import { createRoot, useState } from '@wordpress/element';
 import { isRTL } from '@wordpress/i18n';
 import { ConfigProvider, message } from 'antd';
+import CardEditor from './CardEditor';
 import Dashboard from './Dashboard';
 import DeckEditor from './DeckEditor';
-import DeckListActions from './DeckListActions';
-import NewDeck from './NewDeck';
+import ListActions from './ListActions';
 import Prompt from './Prompt';
 import Reports from './Reports';
 import Settings from './Settings';
 import Tour from './Tour';
-import { boot, deckUrl } from './api';
+import { boot } from './api';
 import './admin.css';
 
 message.config( { top: 50, duration: 5, maxCount: 3 } );
 
-const deckInUrl = () =>
-	Number( new URLSearchParams( window.location.search ).get( 'deck' ) ) || 0;
+const idInUrl = ( name ) =>
+	Number( new URLSearchParams( window.location.search ).get( name ) ) || 0;
 
 function App() {
-	const [ deckId, setDeckId ] = useState( deckInUrl );
 	const [ deck, setDeck ] = useState( null );
+	// Saving something new changes the address, which must not reload it.
+	const [ ids ] = useState( () => ( {
+		deck: idInUrl( 'deck' ),
+		card: idInUrl( 'card' ),
+	} ) );
 	const [ tourStep, setTourStep ] = useState( boot.tourStep );
 
 	const screens = {
 		dashboard: () => (
 			<Dashboard tourStep={ tourStep } onTour={ setTourStep } />
 		),
-		decks: () => <DeckListActions />,
-		editor: () =>
-			deckId ? (
-				<DeckEditor deckId={ deckId } onState={ setDeck } />
-			) : (
-				<NewDeck
-					onCreated={ ( id ) => {
-						window.history.replaceState( {}, '', deckUrl( id ) );
-						setDeckId( id );
-					} }
-				/>
-			),
+		decks: () => <ListActions kind="decks" />,
+		cards: () => <ListActions kind="cards" />,
+		card: () => <CardEditor id={ ids.card } />,
+		editor: () => <DeckEditor deckId={ ids.deck } onState={ setDeck } />,
 		reports: () => <Reports />,
 		settings: () => <Settings />,
 	};

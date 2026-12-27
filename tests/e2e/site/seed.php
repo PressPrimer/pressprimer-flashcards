@@ -99,6 +99,25 @@ foreach ( array_merge( [ '' ], array_keys( PressPrimer_Flashcards_Frontend::get_
 		]
 	);
 }
+$decks['math'] = $make(
+	'Circles',
+	[
+		[
+			'front'       => 'Area of a circle with radius \\( r \\)?',
+			'back'        => '\\[ A = \\pi r^2 \\]',
+			'explanation' => 'Double the radius and the area is \\( 2^2 = 4 \\) times as large.',
+		],
+		$card( 'Distance around a circle', 'Circumference' ),
+	]
+);
+$pages['math'] = wp_insert_post(
+	[
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_title'   => 'Circles',
+		'post_content' => "[pressprimer_flashcards_deck id=\"{$decks['math']}\"]",
+	]
+);
 $pages['my'] = wp_insert_post(
 	[
 		'post_type'    => 'page',
@@ -156,7 +175,6 @@ foreach ( $results as list( $name, $position, $interval, $lapses ) ) {
 		PressPrimer_Flashcards_Schema::table( 'progress' ),
 		[
 			'user_id'       => $users[ $name ],
-			'deck_id'       => $reported,
 			'card_id'       => PressPrimer_Flashcards_Card::get_by_deck( $reported )[ $position ]['id'],
 			'ease'          => 2.5,
 			'interval_days' => $interval,

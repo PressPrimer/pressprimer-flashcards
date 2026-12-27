@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Alert, Button, Input, Spin, Table, Tag } from 'antd';
+import { Alert, Button, Input, Segmented, Spin, Table, Tag } from 'antd';
 import Activity from './Activity';
-import { api, deckUrl } from './api';
+import { api, cardUrl, deckUrl } from './api';
 import PageHeader from './PageHeader';
 import { Mastery, MasteryNote, Totals, number } from './results';
 import { statuses } from './statuses';
@@ -10,20 +10,18 @@ import { statuses } from './statuses';
 const PER_PAGE = 20;
 
 /**
- * The cards learners forget most in one deck.
+ * The cards learners forget most in one deck, category or tag.
  *
  * @param {Object} props
- * @param {number} props.deckId Deck id.
+ * @param {string} props.path Where to get them.
  */
-function HardCards( { deckId } ) {
+function HardCards( { path } ) {
 	const [ cards, setCards ] = useState( null );
 	const [ failed, setFailed ] = useState( '' );
 
 	useEffect( () => {
-		api( `/reports/decks/${ deckId }/cards` ).then( setCards, ( error ) =>
-			setFailed( error.message )
-		);
-	}, [ deckId ] );
+		api( path ).then( setCards, ( error ) => setFailed( error.message ) );
+	}, [ path ] );
 
 	if ( failed ) {
 		return <Alert type="error" showIcon message={ failed } />;
@@ -37,7 +35,7 @@ function HardCards( { deckId } ) {
 		return (
 			<p className="pressprimer-flashcards-muted">
 				{ __(
-					'No learner has forgotten a card in this deck yet.',
+					'No learner has forgotten one of these cards yet.',
 					'pressprimer-flashcards'
 				) }
 			</p>
@@ -53,7 +51,10 @@ function HardCards( { deckId } ) {
 			columns={ [
 				{
 					title: __( 'Hardest Cards', 'pressprimer-flashcards' ),
-					dataIndex: 'front',
+					key: 'front',
+					render: ( card ) => (
+						<a href={ cardUrl( card.id ) }>{ card.front }</a>
+					),
 				},
 				{
 					title: __( 'Times Forgotten', 'pressprimer-flashcards' ),
@@ -75,10 +76,97 @@ function HardCards( { deckId } ) {
 	);
 }
 
+const deckColumn = ( deck ) => (
+	<>
+		<a href={ deckUrl( deck.id ) }>{ deck.title }</a>{ ' ' }
+		{ deck.status !== 'published' && (
+			<Tag>
+				{
+					statuses().find( ( { value } ) => value === deck.status )
+						?.label
+				}
+			</Tag>
+		) }
+	</>
+);
+
+const groups = () => ( {
+	decks: {
+		label: __( 'Decks', 'pressprimer-flashcards' ),
+		search: __( 'Search decks', 'pressprimer-flashcards' ),
+		empty: __( 'No decks found.', 'pressprimer-flashcards' ),
+		path: '/reports/decks',
+		column: [
+			'title',
+			__( 'Deck', 'pressprimer-flashcards' ),
+			{ render: deckColumn },
+		],
+	},
+	category: {
+		label: __( 'Categories', 'pressprimer-flashcards' ),
+		search: __( 'Search categories', 'pressprimer-flashcards' ),
+		empty: __( 'No categories found.', 'pressprimer-flashcards' ),
+		path: '/reports/terms',
+		column: [
+			'name',
+			__( 'Category', 'pressprimer-flashcards' ),
+			{ render: ( term ) => term.name },
+		],
+	},
+	tag: {
+		label: __( 'Tags', 'pressprimer-flashcards' ),
+		search: __( 'Search tags', 'pressprimer-flashcards' ),
+		empty: __( 'No tags found.', 'pressprimer-flashcards' ),
+		path: '/reports/terms',
+		column: [
+			'name',
+			__( 'Tag', 'pressprimer-flashcards' ),
+			{ render: ( term ) => term.name },
+		],
+	},
+} );
+
 /**
- * Results for every deck, added up across learners.
+ * Results by deck, category or tag, added up across learners.
  */
 export default function Reports() {
+	const [ group, setGroup ] = useState( 'decks' );
+	const [ totals, setTotals ] = useState( null );
+
+	return (
+		<>
+			<PageHeader
+				title={ __( 'Reports', 'pressprimer-flashcards' ) }
+				text={ __(
+					'See how much learners study, how well they remember each subject, and which cards need work.',
+					'pressprimer-flashcards'
+				) }
+				image="reports-mascot.png"
+			/>
+			<div className="pressprimer-flashcards-reports-totals">
+				<Totals totals={ totals } />
+			</div>
+			<Activity />
+			<Results
+				key={ group }
+				group={ group }
+				onGroup={ setGroup }
+				onTotals={ setTotals }
+			/>
+		</>
+	);
+}
+
+/**
+ * Sortable results for one kind of group.
+ *
+ * @param {Object}   props
+ * @param {string}   props.group    decks, category or tag.
+ * @param {Function} props.onGroup  Show another kind.
+ * @param {Function} props.onTotals Called with the site totals.
+ */
+function Results( { group, onGroup, onTotals } ) {
+	const { search, empty, path, column: first } = groups()[ group ];
 	const [ typed, setTyped ] = useState( '' );
 	const [ query, setQuery ] = useState( {
 		search: '',
@@ -97,18 +185,27 @@ export default function Reports() {
 		const isLatest = () => request === latest.current;
 
 		setLoading( true );
-		api( `/reports/decks?${ new URLSearchParams( query ) }` )
+		api(
+			`${ path }?${ new URLSearchParams( {
+				...query,
+				...( group !== 'decks' && { taxonomy: group } ),
+			} ) }`
+		)
 			.then(
 				( result ) => {
 					if ( isLatest() ) {
 						setData( result );
 						setFailed( '' );
+
+						if ( result.totals ) {
+							onTotals( result.totals );
+						}
 					}
 				},
 				( error ) => isLatest() && setFailed( error.message )
 			)
 			.then( () => isLatest() && setLoading( false ) );
-	}, [ query ] );
+	}, [ query, group, path, onTotals ] );
 
 	useEffect( () => {
 		const timer = setTimeout(
@@ -135,163 +232,118 @@ export default function Reports() {
 	const count = { align: 'end' };
 
 	return (
-		<>
-			<PageHeader
-				title={ __( 'Reports', 'pressprimer-flashcards' ) }
-				text={ __(
-					'See how much learners study, how well they remember each deck, and which cards need work.',
-					'pressprimer-flashcards'
-				) }
-				image="reports-mascot.png"
-			/>
-			<div className="pressprimer-flashcards-reports-totals">
-				<Totals totals={ data?.totals } />
-			</div>
-			<Activity />
-			<div className="pressprimer-flashcards-panel">
-				<div className="pressprimer-flashcards-panel-head">
-					<h3>{ __( 'Deck Results', 'pressprimer-flashcards' ) }</h3>
-					<Input.Search
-						allowClear
-						value={ typed }
-						onChange={ ( event ) => setTyped( event.target.value ) }
-						placeholder={ __(
-							'Search decks',
-							'pressprimer-flashcards'
-						) }
+		<div className="pressprimer-flashcards-panel">
+			<div className="pressprimer-flashcards-panel-head">
+				<div className="pressprimer-flashcards-inline">
+					<h3>{ __( 'Results by', 'pressprimer-flashcards' ) }</h3>
+					<Segmented
+						value={ group }
 						aria-label={ __(
-							'Search decks',
+							'Results by',
 							'pressprimer-flashcards'
 						) }
+						options={ Object.entries( groups() ).map(
+							( [ value, { label } ] ) => ( { value, label } )
+						) }
+						onChange={ onGroup }
 					/>
 				</div>
-				<MasteryNote />
-				{ failed ? (
-					<Alert
-						type="error"
-						showIcon
-						message={ failed }
-						action={
-							<Button
-								size="small"
-								onClick={ () => setQuery( { ...query } ) }
-							>
-								{ __( 'Try again', 'pressprimer-flashcards' ) }
-							</Button>
-						}
-					/>
-				) : (
-					<Table
-						rowKey="id"
-						loading={ loading }
-						dataSource={ data?.items || [] }
-						scroll={ { x: 'max-content' } }
-						locale={ {
-							emptyText: loading
-								? ' '
-								: __(
-										'No decks found.',
-										'pressprimer-flashcards'
-								  ),
-						} }
-						expandable={ {
-							rowExpandable: ( deck ) => deck.learners > 0,
-							expandedRowRender: ( deck ) => (
-								<HardCards deckId={ deck.id } />
-							),
-						} }
-						onChange={ ( pages, filters, sort, { action } ) => {
-							if ( action === 'sort' ) {
-								setQuery( {
-									...query,
-									page: 1,
-									orderby: sort.columnKey,
-									order:
-										sort.order === 'ascend'
-											? 'asc'
-											: 'desc',
-								} );
-							} else {
-								setQuery( { ...query, page: pages.current } );
-							}
-						} }
-						pagination={ {
-							current: query.page,
-							pageSize: PER_PAGE,
-							total: data?.total || 0,
-							hideOnSinglePage: true,
-							showSizeChanger: false,
-						} }
-						columns={ [
-							column(
-								'title',
-								__( 'Deck', 'pressprimer-flashcards' ),
-								{
-									render: ( deck ) => (
-										<>
-											<a href={ deckUrl( deck.id ) }>
-												{ deck.title }
-											</a>{ ' ' }
-											{ deck.status !== 'published' && (
-												<Tag>
-													{
-														statuses().find(
-															( { value } ) =>
-																value ===
-																deck.status
-														)?.label
-													}
-												</Tag>
-											) }
-										</>
-									),
-								}
-							),
-							column(
-								'cards',
-								__( 'Cards', 'pressprimer-flashcards' ),
-								{
-									...count,
-									render: ( deck ) => number( deck.cards ),
-								}
-							),
-							column(
-								'learners',
-								__( 'Learners', 'pressprimer-flashcards' ),
-								{
-									...count,
-									render: ( deck ) => number( deck.learners ),
-								}
-							),
-							column(
-								'mastery',
-								__(
-									'Average Mastery',
-									'pressprimer-flashcards'
-								),
-								{
-									width: 200,
-									render: ( deck ) => (
-										<Mastery deck={ deck } />
-									),
-								}
-							),
-							column(
-								'forgotten',
-								__(
-									'Times Forgotten',
-									'pressprimer-flashcards'
-								),
-								{
-									...count,
-									render: ( deck ) =>
-										number( deck.forgotten ),
-								}
-							),
-						] }
-					/>
-				) }
+				<Input.Search
+					allowClear
+					value={ typed }
+					onChange={ ( event ) => setTyped( event.target.value ) }
+					placeholder={ search }
+					aria-label={ search }
+				/>
 			</div>
-		</>
+			<MasteryNote />
+			{ failed ? (
+				<Alert
+					type="error"
+					showIcon
+					message={ failed }
+					action={
+						<Button
+							size="small"
+							onClick={ () => setQuery( { ...query } ) }
+						>
+							{ __( 'Try again', 'pressprimer-flashcards' ) }
+						</Button>
+					}
+				/>
+			) : (
+				<Table
+					rowKey="id"
+					loading={ loading }
+					dataSource={ data?.items || [] }
+					scroll={ { x: 'max-content' } }
+					locale={ {
+						emptyText: loading ? ' ' : empty,
+					} }
+					expandable={ {
+						rowExpandable: ( item ) => item.learners > 0,
+						expandedRowRender: ( item ) => (
+							<HardCards
+								path={ `${ path }/${ item.id }/cards` }
+							/>
+						),
+					} }
+					onChange={ ( pages, filters, sort, { action } ) => {
+						if ( action === 'sort' ) {
+							setQuery( {
+								...query,
+								page: 1,
+								orderby: sort.columnKey,
+								order: sort.order === 'ascend' ? 'asc' : 'desc',
+							} );
+						} else {
+							setQuery( { ...query, page: pages.current } );
+						}
+					} }
+					pagination={ {
+						current: query.page,
+						pageSize: PER_PAGE,
+						total: data?.total || 0,
+						hideOnSinglePage: true,
+						showSizeChanger: false,
+					} }
+					columns={ [
+						column( ...first ),
+						column(
+							'cards',
+							__( 'Cards', 'pressprimer-flashcards' ),
+							{
+								...count,
+								render: ( deck ) => number( deck.cards ),
+							}
+						),
+						column(
+							'learners',
+							__( 'Learners', 'pressprimer-flashcards' ),
+							{
+								...count,
+								render: ( deck ) => number( deck.learners ),
+							}
+						),
+						column(
+							'mastery',
+							__( 'Average Mastery', 'pressprimer-flashcards' ),
+							{
+								width: 200,
+								render: ( deck ) => <Mastery deck={ deck } />,
+							}
+						),
+						column(
+							'forgotten',
+							__( 'Times Forgotten', 'pressprimer-flashcards' ),
+							{
+								...count,
+								render: ( deck ) => number( deck.forgotten ),
+							}
+						),
+					] }
+				/>
+			) }
+		</div>
 	);
 }

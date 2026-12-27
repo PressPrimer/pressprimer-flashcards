@@ -1,7 +1,16 @@
 import { useEffect, useState } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
-import { Alert, Button, InputNumber, Switch, message } from 'antd';
+import { __, sprintf } from '@wordpress/i18n';
 import {
+	Alert,
+	Button,
+	ColorPicker,
+	InputNumber,
+	Select,
+	Switch,
+	message,
+} from 'antd';
+import {
+	BgColorsOutlined,
 	InfoCircleOutlined,
 	SaveOutlined,
 	SettingOutlined,
@@ -12,6 +21,8 @@ import CardPreview from './CardPreview';
 import PageHeader from './PageHeader';
 import StatusTab from './StatusTab';
 import ThemePicker from './ThemePicker';
+
+const NORMAL_SIZE = 16;
 
 /**
  * Settings screen, laid out like the other PressPrimer plugins.
@@ -58,11 +69,17 @@ export default function Settings() {
 		setSaving( false );
 	};
 
+	const fonts = Object.entries( JSON.parse( boot.fonts ) );
 	const tabs = [
 		[
 			'general',
 			__( 'General', 'pressprimer-flashcards' ),
 			<SettingOutlined key="i" aria-hidden="true" />,
+		],
+		[
+			'appearance',
+			__( 'Appearance', 'pressprimer-flashcards' ),
+			<BgColorsOutlined key="i" aria-hidden="true" />,
 		],
 		[
 			'status',
@@ -130,35 +147,180 @@ export default function Settings() {
 									'pressprimer-flashcards'
 								) }
 							</p>
+						</>
+					) }
+					{ tab === 'appearance' && (
+						<>
 							<h3>
 								{ __(
-									'Default Theme',
+									'Card Design',
 									'pressprimer-flashcards'
 								) }
 							</h3>
 							<p>
 								{ __(
-									'Used by decks that don’t choose their own theme, and by the My Decks block.',
+									'Used by every deck and the My Decks block. A deck can still choose its own theme and accent color.',
 									'pressprimer-flashcards'
 								) }
 							</p>
 							<div className="pressprimer-flashcards-default-theme">
-								<ThemePicker
-									value={ settings.default_theme }
-									onChange={ ( theme ) =>
-										change( { default_theme: theme } )
-									}
-								/>
+								<div>
+									<ThemePicker
+										value={ settings.default_theme }
+										onChange={ ( theme ) =>
+											change( { default_theme: theme } )
+										}
+									/>
+									<span className="pressprimer-flashcards-label">
+										{ __(
+											'Accent color',
+											'pressprimer-flashcards'
+										) }
+									</span>
+									<div className="pressprimer-flashcards-inline">
+										<ColorPicker
+											disabledAlpha
+											value={ settings.accent || null }
+											onChangeComplete={ ( color ) =>
+												change( {
+													accent: color
+														.toHexString()
+														.slice( 0, 7 ),
+												} )
+											}
+										/>
+										{ settings.accent ? (
+											<Button
+												type="link"
+												onClick={ () =>
+													change( { accent: '' } )
+												}
+											>
+												{ __(
+													'Reset to Default',
+													'pressprimer-flashcards'
+												) }
+											</Button>
+										) : (
+											<span className="pressprimer-flashcards-muted">
+												{ __(
+													'From the theme',
+													'pressprimer-flashcards'
+												) }
+											</span>
+										) }
+									</div>
+									<label htmlFor="pressprimer-flashcards-font">
+										{ __(
+											'Font',
+											'pressprimer-flashcards'
+										) }
+									</label>
+									<Select
+										id="pressprimer-flashcards-font"
+										value={ settings.font }
+										options={ [
+											{
+												value: '',
+												label: __(
+													'From the theme',
+													'pressprimer-flashcards'
+												),
+											},
+											...fonts.map(
+												( [
+													value,
+													{ label, family },
+												] ) => ( {
+													value,
+													label: (
+														<span
+															style={ {
+																fontFamily:
+																	family,
+															} }
+														>
+															{ label }
+														</span>
+													),
+												} )
+											),
+										] }
+										onChange={ ( font ) =>
+											change( { font } )
+										}
+									/>
+									<label htmlFor="pressprimer-flashcards-font-size">
+										{ __(
+											'Text size',
+											'pressprimer-flashcards'
+										) }
+									</label>
+									<Select
+										id="pressprimer-flashcards-font-size"
+										value={
+											settings.font_size || NORMAL_SIZE
+										}
+										options={ [
+											14, 15, 16, 17, 18, 20,
+										].map( ( size ) => ( {
+											value: size,
+											label:
+												size === NORMAL_SIZE
+													? sprintf(
+															/* translators: %d: number of pixels */
+															__(
+																'%d px (default)',
+																'pressprimer-flashcards'
+															),
+															size
+													  )
+													: sprintf(
+															/* translators: %d: number of pixels */
+															__(
+																'%d px',
+																'pressprimer-flashcards'
+															),
+															size
+													  ),
+										} ) ) }
+										onChange={ ( size ) =>
+											change( {
+												font_size:
+													size === NORMAL_SIZE
+														? 0
+														: size,
+											} )
+										}
+									/>
+									<p>
+										{ __(
+											'Short questions are always shown larger. Everything grows or shrinks together.',
+											'pressprimer-flashcards'
+										) }
+									</p>
+								</div>
 								<CardPreview
 									theme={ settings.default_theme }
+									look={ {
+										accent: settings.accent,
+										font: JSON.parse( boot.fonts )[
+											settings.font
+										]?.family,
+										size: settings.font_size,
+									} }
 									card={ {
 										key: 'sample',
 										front: __(
-											'Question',
+											'What does a cell use to make energy?',
 											'pressprimer-flashcards'
 										),
 										back: __(
-											'Answer',
+											'Mitochondria',
+											'pressprimer-flashcards'
+										),
+										explanation: __(
+											'They turn sugar and oxygen into energy the cell can use.',
 											'pressprimer-flashcards'
 										),
 									} }

@@ -9,7 +9,7 @@ import {
 	SettingOutlined,
 	UnorderedListOutlined,
 } from '@ant-design/icons';
-import { api, boot, deckUrl } from './api';
+import { api, boot, cardUrl, deckUrl } from './api';
 import Activity from './Activity';
 import EmailAsk from './EmailAsk';
 import { Mastery, Totals, number } from './results';
@@ -189,19 +189,19 @@ export default function Dashboard( { tourStep, onTour } ) {
 							<ol className="pressprimer-flashcards-hard">
 								{ data.cards.map( ( card ) => (
 									<li key={ card.id }>
-										<a href={ deckUrl( card.deck_id ) }>
+										<a href={ cardUrl( card.id ) }>
 											{ card.front }
 										</a>
 										<span>
 											{ sprintf(
-												/* translators: 1: deck title, 2: number of times */
+												/* translators: 1: deck titles, 2: number of times */
 												_n(
 													'%1$s, forgotten %2$s time',
 													'%1$s, forgotten %2$s times',
 													card.forgotten,
 													'pressprimer-flashcards'
 												),
-												card.deck,
+												card.decks.join( ', ' ),
 												number( card.forgotten )
 											) }
 										</span>

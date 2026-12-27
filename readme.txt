@@ -38,6 +38,10 @@ The form can appear at the end of the setup tour, on the Dashboard, and once mor
 
 Both fonts are included in the plugin and load from your own site.
 
+* KaTeX 0.18.1, by Khan Academy and other contributors, MIT License (https://katex.org)
+
+KaTeX draws math on cards. It is the unchanged official release, in `assets/vendor/katex`, and loads from your own site, only when a card has math. Its source is at https://github.com/KaTeX/KaTeX
+
 == Changelog ==
 
 = 1.0.0 =

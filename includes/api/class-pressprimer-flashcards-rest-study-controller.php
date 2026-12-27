@@ -69,7 +69,7 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 
 		register_rest_route(
 			$namespace,
-			'/study/cards/(?P<id>\d+)/rating',
+			'/study/decks/(?P<deck>\d+)/cards/(?P<id>\d+)/rating',
 			[
 				'methods'             => 'POST',
 				'callback'            => [ $this, 'rate_card' ],
@@ -117,12 +117,12 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 		$today   = PressPrimer_Flashcards_Progress::today( $request['timezone'] );
 		$cards   = [];
 
-		foreach ( PressPrimer_Flashcards_Card::get_by_deck( $deck['id'] ) as $card ) {
+		foreach ( PressPrimer_Flashcards_Card::get_by_deck( $deck['id'], false ) as $card ) {
 			$cards[] = [
-				'id'    => $card['id'],
-				'front' => $card['front'],
-				'back'  => $card['back'],
-				'tags'  => $card['tags'],
+				'id'          => $card['id'],
+				'front'       => $card['front'],
+				'back'        => $card['back'],
+				'explanation' => $card['explanation'],
 			];
 		}
 
@@ -158,10 +158,9 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 		}
 
 		$user_id = get_current_user_id();
-		$today   = PressPrimer_Flashcards_Progress::today( $request['timezone'] );
 
 		// Each field is checked by the progress service.
-		PressPrimer_Flashcards_Progress::import( $user_id, $deck['id'], is_array( $request['cards'] ) ? $request['cards'] : [], $today );
+		PressPrimer_Flashcards_Progress::import( $user_id, $deck['id'], is_array( $request['cards'] ) ? $request['cards'] : [], $request['timezone'] );
 
 		return rest_ensure_response( [ 'progress' => PressPrimer_Flashcards_Progress::get_for_deck( $user_id, $deck['id'] ) ] );
 	}
@@ -175,17 +174,18 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function rate_card( $request ) {
-		$card = PressPrimer_Flashcards_Card::get( absint( $request['id'] ) );
-		$deck = $card ? PressPrimer_Flashcards_Deck::get( $card['deck_id'] ) : null;
+		$card_id = absint( $request['id'] );
+		$deck    = PressPrimer_Flashcards_Deck::get( absint( $request['deck'] ) );
 
-		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) ) {
+		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) || ! in_array( $card_id, PressPrimer_Flashcards_Card::get_ids( $deck['id'] ), true ) ) {
 			return $this->not_found();
 		}
 
 		return rest_ensure_response(
 			PressPrimer_Flashcards_Progress::rate(
 				get_current_user_id(),
-				$card,
+				$deck['id'],
+				$card_id,
 				(int) $request['rating'],
 				PressPrimer_Flashcards_Progress::today( $request['timezone'] )
 			)

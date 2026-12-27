@@ -138,13 +138,63 @@ class PressPrimer_Flashcards_Capabilities {
 	 * @return bool
 	 */
 	public static function can_edit_deck( array $deck ) {
+		return self::can_edit_from( $deck['author_id'] );
+	}
+
+	/**
+	 * Whether the current user can edit a card, or use it in another deck
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array $card Card from PressPrimer_Flashcards_Card.
+	 * @return bool
+	 */
+	public static function can_edit_card( array $card ) {
+		return self::can_edit_from( $card['author_id'] );
+	}
+
+	/**
+	 * Whether the current user can change or delete a category or tag
+	 *
+	 * Everyone who writes cards uses the same ones, so only their creator and
+	 * people who manage everything can change them.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array $term Term from PressPrimer_Flashcards_Term.
+	 * @return bool
+	 */
+	public static function can_edit_term( array $term ) {
+		return self::can_edit_from( $term['created_by'] );
+	}
+
+	/**
+	 * Whether the current user can edit what a person made
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $author_id Who made it.
+	 * @return bool
+	 */
+	private static function can_edit_from( $author_id ) {
 		if ( current_user_can( self::MANAGE_ALL ) ) {
 			return true;
 		}
 
 		return current_user_can( self::MANAGE_OWN )
 			&& get_current_user_id() > 0
-			&& get_current_user_id() === $deck['author_id'];
+			&& get_current_user_id() === $author_id;
+	}
+
+	/**
+	 * Whose decks and cards the current user may manage
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return int Author id; 0 for everyone's.
+	 */
+	public static function get_author_scope() {
+		return current_user_can( self::MANAGE_ALL ) ? 0 : get_current_user_id();
 	}
 
 	/**

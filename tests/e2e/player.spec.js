@@ -249,6 +249,49 @@ test( 'a guest studies a deck @browsers', async ( { as }, info ) => {
 	await button( page, 'All my decks' ).waitFor();
 } );
 
+test( 'math, the explanation and a word after each card @browsers', async ( {
+	as,
+} ) => {
+	const page = await as( '', { viewport: { width: 900, height: 900 } } );
+	const status = page.locator( '.feedback' );
+
+	await page.goto( studyPage( 'math' ) );
+	await button( page, 'Start review' ).click();
+	await page.locator( '.front .katex' ).waitFor();
+	// The other side is turned away, and screen readers skip it.
+	await expect( page.locator( '.back.side' ) ).toHaveAttribute( 'inert', '' );
+	await button( page, 'Show answer' ).click();
+	await page.locator( '.back .content .katex-display' ).waitFor();
+	await expect( page.locator( '.back .explanation' ) ).toContainText(
+		'Double the radius'
+	);
+	await expect( page.locator( '.back .explanation .katex' ) ).toHaveCount(
+		1
+	);
+	// The fonts for math load from this site.
+	await expect
+		.poll( () =>
+			page.evaluate( () =>
+				[ ...document.fonts ].some(
+					( { family, status: state } ) =>
+						/KaTeX/.test( family ) && state === 'loaded'
+				)
+			)
+		)
+		.toBe( true );
+	await shot( page, 'player-math' );
+
+	await page.getByRole( 'button', { name: /^Again/ } ).click();
+	await expect( status ).toHaveText(
+		'No problem. You’ll see this card again soon.'
+	);
+	await shot( page, 'player-feedback' );
+	await button( page, 'Show answer' ).click();
+	await page.getByRole( 'button', { name: /^Good/ } ).click();
+	await expect( status ).toHaveText( /^Got it\. Back in \d+ days?\.$/ );
+	await expect( status ).toHaveText( '', { timeout: 6000 } );
+} );
+
 test( 'a failed save can be repeated', async ( { as } ) => {
 	const page = await as( 'studier', { quiet: true } );
 	const good = page.getByRole( 'button', { name: /^Good/ } );

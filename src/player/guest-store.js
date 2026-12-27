@@ -32,6 +32,34 @@ function writeStore( siteId, store ) {
 }
 
 /**
+ * A guest's progress on some cards, whichever deck they studied them in.
+ *
+ * @param {Object}   store Store from readStore().
+ * @param {Object[]} cards Cards.
+ * @return {Object} Card id => latest progress.
+ */
+export function cardProgress( store, cards ) {
+	const wanted = new Set( cards.map( ( { id } ) => id ) );
+	const latest = {};
+
+	Object.values( store.decks ).forEach( ( deck ) =>
+		Object.values( deck.cards || {} ).forEach( ( item ) => {
+			const known = latest[ item.card_id ];
+
+			if (
+				wanted.has( item.card_id ) &&
+				( ! known ||
+					String( item.reviewed_at ) > String( known.reviewed_at ) )
+			) {
+				latest[ item.card_id ] = item;
+			}
+		} )
+	);
+
+	return latest;
+}
+
+/**
  * Save one rated card.
  *
  * @param {number} siteId   Site id, so sites on one domain stay apart.

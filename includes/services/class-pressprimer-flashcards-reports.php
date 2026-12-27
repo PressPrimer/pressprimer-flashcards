@@ -15,9 +15,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Reports class
  *
- * Study activity by day, and learning results per deck and card, added up
- * across learners. Guests are left out: their progress stays in their
- * browser.
+ * Study activity by day, and learning results per deck, category, tag and
+ * card, added up across learners. Guests are left out: their progress stays
+ * in their browser. A card in several decks has one schedule per learner; a
+ * deck only counts learners who have studied that deck.
  *
  * @since 1.0.0
  */
@@ -32,6 +33,14 @@ class PressPrimer_Flashcards_Reports {
 	const SORTS = [ 'title', 'cards', 'learners', 'mastery', 'forgotten' ];
 
 	/**
+	 * Columns the category and tag reports can be sorted by
+	 *
+	 * @since 1.0.0
+	 * @var string[]
+	 */
+	const TERM_SORTS = [ 'name', 'cards', 'learners', 'mastery', 'forgotten' ];
+
+	/**
 	 * Site totals
 	 *
 	 * @since 1.0.0
@@ -42,47 +51,65 @@ class PressPrimer_Flashcards_Reports {
 	public static function get_totals( $author_id = 0 ) {
 		global $wpdb;
 
-		$decks = $wpdb->get_row(
+		$decks = $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COALESCE( SUM( status = 'published' ), 0 ) AS decks, COALESCE( SUM( card_count ), 0 ) AS cards
-				FROM %i WHERE ( 0 = %d OR author_id = %d )",
-				PressPrimer_Flashcards_Schema::table( 'decks' ),
-				$author_id,
-				$author_id
-			),
-			ARRAY_A
-		);
-
-		$learners = $wpdb->get_var(
-			$wpdb->prepare(
-				'SELECT COUNT( DISTINCT p.user_id ) FROM %i p INNER JOIN %i d ON d.id = p.deck_id
-				WHERE ( 0 = %d OR d.author_id = %d )',
-				PressPrimer_Flashcards_Schema::table( 'progress' ),
+				"SELECT COUNT(*) FROM %i WHERE status = 'published' AND ( 0 = %d OR author_id = %d )",
 				PressPrimer_Flashcards_Schema::table( 'decks' ),
 				$author_id,
 				$author_id
 			)
 		);
 
-		$mastery = $wpdb->get_row(
+		$cards = $wpdb->get_var(
 			$wpdb->prepare(
-				'SELECT SUM( r.mastered ) AS mastered, SUM( r.learners * d.card_count ) AS possible FROM (
-					SELECT deck_id, COUNT( DISTINCT user_id ) AS learners, SUM( interval_days >= %d ) AS mastered FROM %i GROUP BY deck_id
-				) r INNER JOIN %i d ON d.id = r.deck_id WHERE ( 0 = %d OR d.author_id = %d )',
-				PressPrimer_Flashcards_Scheduler::MASTERED_DAYS,
-				PressPrimer_Flashcards_Schema::table( 'progress' ),
+				'SELECT COUNT(*) FROM %i WHERE ( 0 = %d OR author_id = %d )',
+				PressPrimer_Flashcards_Schema::table( 'cards' ),
+				$author_id,
+				$author_id
+			)
+		);
+
+		$learners = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT( DISTINCT s.user_id ) FROM %i s INNER JOIN %i d ON d.id = s.deck_id
+				WHERE ( 0 = %d OR d.author_id = %d )',
+				PressPrimer_Flashcards_Schema::table( 'study_days' ),
 				PressPrimer_Flashcards_Schema::table( 'decks' ),
 				$author_id,
 				$author_id
-			),
-			ARRAY_A
+			)
+		);
+
+		$mastered = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM ( SELECT DISTINCT deck_id, user_id FROM %i ) s INNER JOIN %i d ON d.id = s.deck_id
+				INNER JOIN %i dc ON dc.deck_id = s.deck_id INNER JOIN %i p ON p.user_id = s.user_id AND p.card_id = dc.card_id
+				WHERE p.interval_days >= %d AND ( 0 = %d OR d.author_id = %d )',
+				PressPrimer_Flashcards_Schema::table( 'study_days' ),
+				PressPrimer_Flashcards_Schema::table( 'decks' ),
+				PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
+				PressPrimer_Flashcards_Schema::table( 'progress' ),
+				PressPrimer_Flashcards_Scheduler::MASTERED_DAYS,
+				$author_id,
+				$author_id
+			)
+		);
+		$possible = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT SUM( d.card_count ) FROM ( SELECT DISTINCT deck_id, user_id FROM %i ) s INNER JOIN %i d ON d.id = s.deck_id
+				WHERE ( 0 = %d OR d.author_id = %d )',
+				PressPrimer_Flashcards_Schema::table( 'study_days' ),
+				PressPrimer_Flashcards_Schema::table( 'decks' ),
+				$author_id,
+				$author_id
+			)
 		);
 
 		return [
-			'decks'    => (int) $decks['decks'],
-			'cards'    => (int) $decks['cards'],
+			'decks'    => (int) $decks,
+			'cards'    => (int) $cards,
 			'learners' => (int) $learners,
-			'mastery'  => self::percent( $mastery['mastered'], $mastery['possible'] ),
+			'mastery'  => self::percent( $mastered, $possible ),
 		];
 	}
 
@@ -165,18 +192,23 @@ class PressPrimer_Flashcards_Reports {
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $order is one of two fixed words.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT d.id, d.title, d.status, d.card_count AS cards, COALESCE( r.learners, 0 ) AS learners,
-					COALESCE( r.mastered / NULLIF( r.learners * d.card_count, 0 ), 0 ) AS mastery,
-					COALESCE( r.started, 0 ) AS started, COALESCE( r.forgotten, 0 ) AS forgotten
+				"SELECT d.id, d.title, d.status, d.card_count AS cards, COALESCE( l.learners, 0 ) AS learners,
+					COALESCE( r.mastered / NULLIF( l.learners * d.card_count, 0 ), 0 ) AS mastery, COALESCE( r.forgotten, 0 ) AS forgotten
 				FROM %i d LEFT JOIN (
-					SELECT deck_id, COUNT( DISTINCT user_id ) AS learners, COUNT(*) AS started,
-						SUM( interval_days >= %d ) AS mastered, SUM( lapses ) AS forgotten
-					FROM %i GROUP BY deck_id
+					SELECT deck_id, COUNT( DISTINCT user_id ) AS learners FROM %i GROUP BY deck_id
+				) l ON l.deck_id = d.id LEFT JOIN (
+					SELECT s.deck_id, SUM( p.interval_days >= %d ) AS mastered, SUM( p.lapses ) AS forgotten
+					FROM ( SELECT DISTINCT deck_id, user_id FROM %i ) s
+					INNER JOIN %i dc ON dc.deck_id = s.deck_id INNER JOIN %i p ON p.user_id = s.user_id AND p.card_id = dc.card_id
+					GROUP BY s.deck_id
 				) r ON r.deck_id = d.id
 				WHERE ( 0 = %d OR d.author_id = %d ) AND ( '' = %s OR d.title LIKE %s )
 				ORDER BY %i {$order}, d.id DESC LIMIT %d OFFSET %d",
 				$decks,
+				PressPrimer_Flashcards_Schema::table( 'study_days' ),
 				PressPrimer_Flashcards_Scheduler::MASTERED_DAYS,
+				PressPrimer_Flashcards_Schema::table( 'study_days' ),
+				PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
 				PressPrimer_Flashcards_Schema::table( 'progress' ),
 				$author,
 				$author,
@@ -221,6 +253,93 @@ class PressPrimer_Flashcards_Reports {
 	}
 
 	/**
+	 * Results for each category or tag that has cards
+	 *
+	 * A card counts in the category it is in, not in the ones above. Mastery
+	 * is the share of started cards that are mastered, because no learner is
+	 * expected to study a whole category.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array $args {
+	 *     Optional.
+	 *
+	 *     @type string $taxonomy  category (default) or tag.
+	 *     @type int    $author_id Only this author's cards. Default 0 (any).
+	 *     @type string $search    Text in the name. Default ''.
+	 *     @type string $orderby   One of TERM_SORTS. Default learners.
+	 *     @type string $order     asc or desc. Default desc.
+	 *     @type int    $page      Page number. Default 1.
+	 *     @type int    $per_page  Terms per page, 1 to 100. Default 20.
+	 * }
+	 * @return array { items: array[], total: int }
+	 */
+	public static function get_terms( array $args = [] ) {
+		global $wpdb;
+
+		$taxonomy = 'tag' === ( $args['taxonomy'] ?? '' ) ? 'tag' : 'category';
+		$author   = absint( $args['author_id'] ?? 0 );
+		$search   = trim( (string) ( $args['search'] ?? '' ) );
+		$like     = '%' . $wpdb->esc_like( $search ) . '%';
+		$orderby  = in_array( $args['orderby'] ?? '', self::TERM_SORTS, true ) ? $args['orderby'] : 'learners';
+		$order    = 'asc' === ( $args['order'] ?? '' ) ? 'ASC' : 'DESC';
+		$per_page = min( 100, max( 1, absint( $args['per_page'] ?? 20 ) ) );
+		$page     = max( 1, absint( $args['page'] ?? 1 ) );
+		$tables   = [
+			PressPrimer_Flashcards_Schema::table( 'terms' ),
+			PressPrimer_Flashcards_Schema::table( 'card_terms' ),
+			PressPrimer_Flashcards_Schema::table( 'cards' ),
+		];
+		$filters  = [ $taxonomy, $author, $author, $search, $like ];
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $order is one of two fixed words; the values are in one list.
+		$rows  = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT t.id, t.name, COUNT( DISTINCT c.id ) AS cards, COUNT( DISTINCT p.user_id ) AS learners,
+					COALESCE( SUM( p.interval_days >= %d ) / NULLIF( COUNT( p.id ), 0 ), 0 ) AS mastery, COALESCE( SUM( p.lapses ), 0 ) AS forgotten
+				FROM %i t INNER JOIN %i ct ON ct.term_id = t.id INNER JOIN %i c ON c.id = ct.card_id LEFT JOIN %i p ON p.card_id = c.id
+				WHERE t.taxonomy = %s AND ( 0 = %d OR c.author_id = %d ) AND ( '' = %s OR t.name LIKE %s )
+				GROUP BY t.id, t.name ORDER BY %i {$order}, t.id DESC LIMIT %d OFFSET %d",
+				array_merge(
+					[ PressPrimer_Flashcards_Scheduler::MASTERED_DAYS ],
+					$tables,
+					[ PressPrimer_Flashcards_Schema::table( 'progress' ) ],
+					$filters,
+					[ $orderby, $per_page, ( $page - 1 ) * $per_page ]
+				)
+			),
+			ARRAY_A
+		);
+		$total = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT( DISTINCT t.id ) FROM %i t INNER JOIN %i ct ON ct.term_id = t.id INNER JOIN %i c ON c.id = ct.card_id
+				WHERE t.taxonomy = %s AND ( 0 = %d OR c.author_id = %d ) AND ( '' = %s OR t.name LIKE %s )",
+				array_merge( $tables, $filters )
+			)
+		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+
+		return [
+			'items' => array_map(
+				static function ( $row ) {
+					$term = PressPrimer_Flashcards_Term::get( (int) $row['id'] );
+
+					return [
+						'id'        => (int) $row['id'],
+						'name'      => $term ? $term['path'] : $row['name'],
+						'cards'     => (int) $row['cards'],
+						'learners'  => (int) $row['learners'],
+						'mastery'   => self::percent( $row['mastery'], 1 ),
+						'forgotten' => (int) $row['forgotten'],
+					];
+				},
+				(array) $rows
+			),
+			'total' => (int) $total,
+		];
+	}
+
+	/**
 	 * The cards learners forget most
 	 *
 	 * @since 1.0.0
@@ -228,8 +347,9 @@ class PressPrimer_Flashcards_Reports {
 	 * @param array $args {
 	 *     Optional.
 	 *
-	 *     @type int $deck_id   Only this deck. Default 0 (any).
-	 *     @type int $author_id Only this author's decks. Default 0 (any).
+	 *     @type int $deck_id   Only cards in this deck, and learners who studied it. Default 0 (any).
+	 *     @type int $term_id   Only cards with this category or tag. Default 0 (any).
+	 *     @type int $author_id Only this author's cards. Default 0 (any).
 	 *     @type int $limit     Most cards to return. Default 10.
 	 * }
 	 * @return array[]
@@ -238,37 +358,54 @@ class PressPrimer_Flashcards_Reports {
 		global $wpdb;
 
 		$deck_id   = absint( $args['deck_id'] ?? 0 );
+		$term_id   = absint( $args['term_id'] ?? 0 );
 		$author_id = absint( $args['author_id'] ?? 0 );
 
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT c.id, c.front, d.id AS deck_id, d.title AS deck, COUNT(*) AS learners,
-					SUM( p.lapses ) AS forgotten, SUM( p.interval_days >= %d ) AS mastered
-				FROM %i p INNER JOIN %i c ON c.id = p.card_id INNER JOIN %i d ON d.id = p.deck_id
-				WHERE p.lapses > 0 AND ( 0 = %d OR p.deck_id = %d ) AND ( 0 = %d OR d.author_id = %d )
-				GROUP BY c.id, c.front, d.id, d.title ORDER BY forgotten DESC, c.id ASC LIMIT %d',
-				PressPrimer_Flashcards_Scheduler::MASTERED_DAYS,
+				'SELECT c.id, c.front, r.learners, r.forgotten FROM (
+					SELECT p.card_id, COUNT(*) AS learners, SUM( p.lapses ) AS forgotten FROM %i p INNER JOIN %i a ON a.id = p.card_id
+					WHERE p.lapses > 0 AND ( 0 = %d OR a.author_id = %d )
+						AND ( 0 = %d OR ( EXISTS ( SELECT 1 FROM %i dc WHERE dc.deck_id = %d AND dc.card_id = p.card_id )
+							AND EXISTS ( SELECT 1 FROM %i s WHERE s.deck_id = %d AND s.user_id = p.user_id ) ) )
+						AND ( 0 = %d OR EXISTS ( SELECT 1 FROM %i ct WHERE ct.term_id = %d AND ct.card_id = p.card_id ) )
+					GROUP BY p.card_id ORDER BY forgotten DESC, p.card_id ASC LIMIT %d
+				) r INNER JOIN %i c ON c.id = r.card_id ORDER BY r.forgotten DESC, c.id ASC',
 				PressPrimer_Flashcards_Schema::table( 'progress' ),
 				PressPrimer_Flashcards_Schema::table( 'cards' ),
-				PressPrimer_Flashcards_Schema::table( 'decks' ),
-				$deck_id,
-				$deck_id,
 				$author_id,
 				$author_id,
-				max( 1, absint( $args['limit'] ?? 10 ) )
+				$deck_id,
+				PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
+				$deck_id,
+				PressPrimer_Flashcards_Schema::table( 'study_days' ),
+				$deck_id,
+				$term_id,
+				PressPrimer_Flashcards_Schema::table( 'card_terms' ),
+				$term_id,
+				max( 1, absint( $args['limit'] ?? 10 ) ),
+				PressPrimer_Flashcards_Schema::table( 'cards' )
 			),
 			ARRAY_A
 		);
 
+		$decks = PressPrimer_Flashcards_Card::get_decks( array_map( 'intval', array_column( (array) $rows, 'id' ) ) );
+
 		return array_map(
-			static function ( $row ) {
-				$text = trim( html_entity_decode( wp_strip_all_tags( str_replace( [ '<br', '</p>', '</li>' ], [ ' <br', ' </p>', ' </li>' ], $row['front'] ) ), ENT_QUOTES, 'UTF-8' ) );
+			static function ( $row ) use ( $decks, $author_id ) {
+				$titles = [];
+
+				foreach ( $decks[ (int) $row['id'] ] as $deck ) {
+					// An author learns nothing about other people's decks.
+					if ( ! $author_id || $author_id === $deck['author_id'] ) {
+						$titles[] = $deck['title'];
+					}
+				}
 
 				return [
 					'id'        => (int) $row['id'],
-					'front'     => '' === $text ? __( '(image)', 'pressprimer-flashcards' ) : wp_html_excerpt( $text, 140, '…' ),
-					'deck_id'   => (int) $row['deck_id'],
-					'deck'      => $row['deck'],
+					'front'     => PressPrimer_Flashcards_Card::excerpt( $row['front'] ),
+					'decks'     => $titles,
 					'learners'  => (int) $row['learners'],
 					'forgotten' => (int) $row['forgotten'],
 				];

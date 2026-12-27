@@ -93,7 +93,7 @@ $cards = $call(
 $ids   = array_column( $cards, 'id' );
 $check( 'script tag stripped', false, strpos( $cards[0]['front'], '<script' ) );
 $check( 'bold kept', 0, strpos( $cards[0]['front'], '<b>France</b>' ) );
-$check( 'tags cleaned', [ 'europe', 'a b' ], $cards[0]['tags'] );
+$check( 'tags cleaned', [ 'a b', 'europe' ], $cards[0]['tags'] );
 $check( 'card count', 3, PressPrimer_Flashcards_Deck::get( $id )['card_count'] );
 $check( 'other teacher cannot edit a card', 404, $call( 'PUT', "/cards/{$ids[0]}", [ 'back' => 'Rome' ], $other )[0] );
 $edited = $call( 'PUT', "/cards/{$ids[0]}", [ 'back' => 'Lyon' ], $teacher )[1];
@@ -103,7 +103,7 @@ $check( 'reorder', [ $ids[2], $ids[0], $ids[1] ], array_column( PressPrimer_Flas
 
 // Study access.
 $check( 'draft hidden from guests', 404, $call( 'GET', "/study/decks/{$id}" )[0] );
-$check( 'draft cannot be rated', 404, $call( 'POST', "/study/cards/{$ids[0]}/rating", [ 'rating' => 3 ], $learner )[0] );
+$check( 'draft cannot be rated', 404, $call( 'POST', "/study/decks/{$id}/cards/{$ids[0]}/rating", [ 'rating' => 3 ], $learner )[0] );
 $call( 'PUT', "/decks/{$id}", [ 'status' => 'private' ], $teacher );
 $check( 'private hidden from learners', 404, $call( 'GET', "/study/decks/{$id}", [], $learner )[0] );
 $check( 'private open to its author', 200, $call( 'GET', "/study/decks/{$id}", [], $teacher )[0] );
@@ -117,10 +117,10 @@ $zone  = 'Pacific/Kiritimati';
 $today = PressPrimer_Flashcards_Progress::today( $zone );
 $check( 'learner timezone used', wp_date( 'Y-m-d', null, new DateTimeZone( $zone ) ), $today );
 $check( 'bad timezone falls back', wp_date( 'Y-m-d' ), PressPrimer_Flashcards_Progress::today( 'Mars/Base' ) );
-$rate = static function ( $card, $rating ) use ( $call, $learner, $zone ) {
-	return $call( 'POST', "/study/cards/{$card}/rating", [ 'rating' => $rating, 'timezone' => $zone ], $learner );
+$rate = static function ( $card, $rating ) use ( $call, $learner, $zone, $id ) {
+	return $call( 'POST', "/study/decks/{$id}/cards/{$card}/rating", [ 'rating' => $rating, 'timezone' => $zone ], $learner );
 };
-$check( 'guest cannot save', 401, $call( 'POST', "/study/cards/{$ids[0]}/rating", [ 'rating' => 3 ] )[0] );
+$check( 'guest cannot save', 401, $call( 'POST', "/study/decks/{$id}/cards/{$ids[0]}/rating", [ 'rating' => 3 ] )[0] );
 $check( 'rating out of range', 400, $rate( $ids[0], 5 )[0] );
 $check( 'again is due today', $today, $rate( $ids[0], 1 )[1]['due_on'] );
 $check( 'then good is two days', PressPrimer_Flashcards_Scheduler::add_days( $today, 2 ), $rate( $ids[0], 3 )[1]['due_on'] );
@@ -164,10 +164,14 @@ $check( 'block matches shortcode', true, false !== strpos( do_blocks( "<!-- wp:p
 // Settings.
 $check( 'teacher cannot read settings', 403, $call( 'GET', '/settings', [], $teacher )[0] );
 $check( 'teacher cannot save settings', 403, $call( 'POST', '/settings', [ 'new_cards_per_session' => 5 ], $teacher )[0] );
-$check( 'settings cleaned', [ 'default_theme' => 'clean', 'new_cards_per_session' => 200, 'remove_data_on_uninstall' => false ], $call( 'POST', '/settings', [ 'default_theme' => 'nope', 'new_cards_per_session' => 9999, 'remove_data_on_uninstall' => 'false', 'junk' => 1 ], $admin )[1] );
+$check( 'settings cleaned', [ 'default_theme' => 'clean', 'accent' => '', 'font' => '', 'font_size' => 0, 'new_cards_per_session' => 200, 'remove_data_on_uninstall' => false ], $call( 'POST', '/settings', [ 'default_theme' => 'nope', 'accent' => 'red;x', 'font' => 'Comic', 'font_size' => 99, 'new_cards_per_session' => 9999, 'remove_data_on_uninstall' => 'false', 'junk' => 1 ], $admin )[1] );
 $check( 'unknown setting not stored', false, get_option( 'pressprimer_flashcards_junk' ) );
 $call( 'POST', '/settings', [ 'default_theme' => 'riso' ], $admin );
 $check( 'default theme used when a deck has none', 'riso', $call( 'GET', "/study/decks/{$id}" )[1]['theme'] );
+$call( 'POST', '/settings', [ 'accent' => '#0a7d5a', 'font' => 'georgia', 'font_size' => 18 ], $admin );
+$look = PressPrimer_Flashcards_Frontend::get_script_config()['look'];
+$check( 'site-wide look reaches the player', [ '#0a7d5a', 0, 18 ], [ $look['accent'], strpos( $look['font'], 'Georgia' ), $look['size'] ] );
+$call( 'POST', '/settings', [ 'accent' => '', 'font' => '', 'font_size' => 0 ], $admin );
 $call( 'POST', '/settings', [ 'remove_data_on_uninstall' => true ], $admin );
 $check( 'uninstall option readable by uninstall.php', 1, (int) get_option( 'pressprimer_flashcards_remove_data_on_uninstall' ) );
 $call( 'POST', '/settings', [ 'remove_data_on_uninstall' => false ], $admin );
@@ -186,7 +190,8 @@ $pupil    = $user( 'subscriber' );
 $report   = $call( 'POST', '/decks', [ 'title' => 'Report deck', 'status' => 'published' ], $teacher )[1]['id'];
 $made     = $call( 'POST', "/decks/{$report}/cards", [ 'cards' => [ [ 'front' => 'One<br>more', 'back' => '1' ], [ 'front' => '<img src="https://example.com/a.png">', 'back' => '2' ], [ 'front' => 'Three', 'back' => '3' ] ] ], $teacher )[1];
 $study    = static function ( $who, $card, $interval, $lapses ) use ( $wpdb, $progress, $report, $made ) {
-	$wpdb->insert( $progress, [ 'user_id' => $who, 'deck_id' => $report, 'card_id' => $made[ $card ]['id'], 'ease' => 2.5, 'interval_days' => $interval, 'repetitions' => 1, 'lapses' => $lapses, 'due_on' => '2027-01-01', 'reviewed_at' => '2026-12-01 00:00:00' ] );
+	$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i ( user_id, studied_on, deck_id, cards_reviewed ) VALUES ( %d, %s, %d, 1 )', PressPrimer_Flashcards_Schema::table( 'study_days' ), $who, '2026-01-05', $report ) );
+	$wpdb->insert( $progress, [ 'user_id' => $who, 'card_id' => $made[ $card ]['id'], 'ease' => 2.5, 'interval_days' => $interval, 'repetitions' => 1, 'lapses' => $lapses, 'due_on' => '2027-01-01', 'reviewed_at' => '2026-12-01 00:00:00' ] );
 };
 $others = PressPrimer_Flashcards_Reports::get_totals( $teacher );
 $study( $pupil, 0, 21, 2 );
@@ -242,7 +247,110 @@ $check( 'activity outlives its deck', $everyone['cards'] + 16, PressPrimer_Flash
 $copy = PressPrimer_Flashcards_Deck::duplicate( PressPrimer_Flashcards_Deck::get( $report ), $stranger );
 $check( 'copy', [ 'Report deck (Copy)', 'draft', $stranger, 3 ], [ $copy['title'], $copy['status'], $copy['author_id'], $copy['card_count'] ] );
 $check( 'copy has the cards', array_column( PressPrimer_Flashcards_Card::get_by_deck( $report ), 'front' ), array_column( PressPrimer_Flashcards_Card::get_by_deck( $copy['id'] ), 'front' ) );
+$check( 'copy shares the cards', array_column( PressPrimer_Flashcards_Card::get_by_deck( $report ), 'id' ), array_column( PressPrimer_Flashcards_Card::get_by_deck( $copy['id'] ), 'id' ) );
+$check( 'cards by someone else are read-only', [ false, 404 ], [ $call( 'GET', "/decks/{$copy['id']}", [], $stranger )[1]['cards'][0]['editable'], $call( 'PUT', "/cards/{$made[0]['id']}", [ 'back' => 'Mine' ], $stranger )[0] ] );
+$check( 'nor can they be changed through the deck', 404, $call( 'POST', "/decks/{$copy['id']}/cards", [ 'cards' => [ [ 'id' => $made[0]['id'], 'back' => 'Mine' ] ] ], $stranger )[0] );
 $call( 'DELETE', "/decks/{$copy['id']}", [], $stranger );
+$check( 'deleting the copy keeps the cards', 3, PressPrimer_Flashcards_Deck::get( $report )['card_count'] );
+
+// Cards on their own, in several decks.
+$card = $call(
+	'POST',
+	'/cards',
+	[
+		'front'       => 'Solve \\( x^2 = 4 \\) <span style="color: red; position: fixed">now</span>',
+		'back'        => '\\( x = \\pm 2 \\)',
+		'explanation' => 'Both squares are <em>four</em>.<script>x</script>',
+		'categories'  => [ 'Math > Algebra', 'Exams' ],
+		'tags'        => [ 'roots' ],
+	],
+	$teacher
+)[1];
+$check( 'math and explanation are kept', [ true, 0 ], [ false !== strpos( $card['front'], '\\( x^2 = 4 \\)' ), strpos( $card['explanation'], 'Both squares are <em>four</em>.' ) ] );
+$check( 'only safe styles are kept', [ true, false ], [ false !== strpos( $card['front'], 'color: red' ), strpos( $card['front'], 'position' ) ] );
+$all   = $call( 'GET', '/terms', [], $teacher )[1];
+$paths = array_column( $all['categories'], 'path', 'id' );
+$check( 'a path makes both levels', [ 'Exams', 'Math', 'Math > Algebra' ], array_values( array_intersect( $paths, [ 'Exams', 'Math', 'Math > Algebra' ] ) ) );
+$check( 'the card has the lower one', [ 'Exams', 'Math > Algebra' ], array_values( array_intersect_key( $paths, array_flip( $card['categories'] ) ) ) );
+$find    = static function ( $path ) use ( $paths ) {
+	return array_search( $path, $paths, true );
+};
+$library = static function ( $filters, $who ) use ( $call ) {
+	return array_column( $call( 'GET', '/cards', $filters, $who )[1]['items'], 'id' );
+};
+$check( 'a category includes the ones under it', [ $card['id'] ], $library( [ 'category' => $find( 'Math' ) ], $teacher ) );
+$check( 'cards without a deck', true, in_array( $card['id'], $library( [ 'deck' => -1, 'per_page' => 100 ], $teacher ), true ) );
+$check( 'the library shows only your own cards', [], $library( [ 'search' => 'Solve' ], $stranger ) );
+$check( 'administrators see all cards', [ $card['id'] ], $library( [ 'search' => 'Solve' ], $admin ) );
+$check( 'learners have no library', [ 403, 403 ], [ $call( 'GET', '/cards', [], $pupil )[0], $call( 'GET', '/terms', [], $pupil )[0] ] );
+
+$second = $call( 'POST', '/decks', [ 'title' => 'Second deck', 'status' => 'published' ], $teacher )[1]['id'];
+$added  = $call( 'POST', "/decks/{$second}/cards", [ 'cards' => [ [ 'id' => $card['id'] ], [ 'front' => 'New', 'back' => 'Card' ], [ 'id' => $made[2]['id'], 'back' => 'Changed' ] ] ], $teacher )[1];
+$check( 'library cards join a deck in order', [ $card['id'], $made[2]['id'] ], [ $added[0]['id'], $added[2]['id'] ] );
+$check( 'the deck keeps that order', array_column( $added, 'id' ), array_column( PressPrimer_Flashcards_Card::get_by_deck( $second ), 'id' ) );
+$check( 'a change shows in every deck', 'Changed', PressPrimer_Flashcards_Card::get_by_deck( $report )[2]['back'] );
+$check( 'the editor knows the other decks', [ 2, [ 'Report deck', 'Second deck' ] ], [ $added[2]['decks'], array_column( $added[2]['in_decks'], 'title' ) ] );
+$check( 'one bad card stops the whole save', [ 400, 3 ], [ $call( 'POST', "/decks/{$second}/cards", [ 'cards' => [ [ 'front' => 'Fine', 'back' => 'Fine' ], [ 'front' => 'No back' ] ] ], $teacher )[0], PressPrimer_Flashcards_Deck::get( $second )['card_count'] ] );
+
+// A full batch, as from a large CSV file, and its order reversed.
+$start = microtime( true );
+$bulk  = $call( 'POST', '/decks', [ 'title' => 'Bulk' ], $teacher )[1]['id'];
+$many  = array_column( $call( 'POST', "/decks/{$bulk}/cards", [ 'cards' => array_map( static function ( $number ) { return [ 'front' => "Q{$number}", 'back' => 'A', 'tags' => [ 'bulk', 'more' ] ]; }, range( 1, 500 ) ) ], $teacher )[1], 'id' );
+$call( 'PUT', "/decks/{$bulk}/order", [ 'ids' => array_reverse( $many ) ], $teacher );
+$check( '500 cards at once', [ 500, array_reverse( $many ) ], [ count( $many ), array_column( PressPrimer_Flashcards_Card::get_by_deck( $bulk ), 'id' ) ] );
+printf( "500 cards saved and reordered in %.1f seconds\n", microtime( true ) - $start );
+$undone = PressPrimer_Flashcards_Schema::transaction(
+	static function () use ( $bulk, $many ) {
+		PressPrimer_Flashcards_Card::detach( $bulk, $many );
+		return new WP_Error( 'stop' );
+	}
+);
+$check( 'a failed save undoes everything', [ true, 500 ], [ is_wp_error( $undone ), PressPrimer_Flashcards_Deck::get( $bulk )['card_count'] ] );
+$call( 'DELETE', "/decks/{$bulk}", [], $teacher );
+
+// Progress belongs to the card, so it counts in every deck that has it.
+$check( 'cards not in the deck cannot be rated through it', 404, $call( 'POST', "/study/decks/{$second}/cards/{$made[0]['id']}/rating", [ 'rating' => 3 ], $pupil )[0] );
+$call( 'POST', "/study/decks/{$second}/cards/{$made[2]['id']}/rating", [ 'rating' => 3 ], $pupil );
+$seen = static function ( $deck_id ) use ( $call, $pupil ) {
+	return array_column( $call( 'GET', "/study/decks/{$deck_id}", [], $pupil )[1]['progress'], 'card_id' );
+};
+$check( 'progress is shared between decks', [ true, true ], [ in_array( $made[2]['id'], $seen( $second ), true ), in_array( $made[2]['id'], $seen( $report ), true ) ] );
+$check( 'learners get the explanation', true, false !== strpos( $call( 'GET', "/study/decks/{$second}", [], $pupil )[1]['cards'][0]['explanation'], 'Both squares' ) );
+$check( 'learners do not get categories and tags', [ 'back', 'explanation', 'front', 'id' ], ( static function ( $keys ) { sort( $keys ); return $keys; } )( array_keys( $call( 'GET', "/study/decks/{$second}", [], $pupil )[1]['cards'][0] ) ) );
+
+$call( 'DELETE', "/decks/{$second}/cards", [ 'ids' => [ $card['id'] ] ], $teacher );
+$check( 'taken out of the deck, still in the library', [ 2, 200 ], [ PressPrimer_Flashcards_Deck::get( $second )['card_count'], $call( 'GET', "/cards/{$card['id']}", [], $teacher )[0] ] );
+
+// Reports by category and tag.
+$call( 'POST', "/decks/{$report}/cards", [ 'cards' => [ [ 'id' => $made[0]['id'], 'categories' => [ 'Exams' ] ], [ 'id' => $made[1]['id'], 'categories' => [ 'Exams' ] ] ] ], $teacher );
+$row = $call( 'GET', '/reports/terms', [ 'taxonomy' => 'category', 'search' => 'Exams' ], $teacher )[1];
+$check( 'category report', [ 1, 'Exams', 3, 2, 67, 7 ], [ $row['total'], $row['items'][0]['name'], $row['items'][0]['cards'], $row['items'][0]['learners'], $row['items'][0]['mastery'], $row['items'][0]['forgotten'] ] );
+$check( 'hardest cards of a category', [ [ 4, 3 ], [ 'Report deck' ] ], ( static function ( $cards ) { return [ array_column( $cards, 'forgotten' ), $cards[0]['decks'] ]; } )( $call( 'GET', "/reports/terms/{$row['items'][0]['id']}/cards", [], $teacher )[1] ) );
+$check( 'tag report', 'roots', $call( 'GET', '/reports/terms', [ 'taxonomy' => 'tag', 'search' => 'roots' ], $teacher )[1]['items'][0]['name'] );
+$check( 'nobody else’s results', 0, array_sum( array_column( $call( 'GET', '/reports/terms', [ 'taxonomy' => 'category' ], $stranger )[1]['items'], 'learners' ) ) );
+$check( 'learners get no term reports', 403, $call( 'GET', '/reports/terms', [], $pupil )[0] );
+foreach ( PressPrimer_Flashcards_Reports::TERM_SORTS as $sort ) {
+	$check( "terms sorted by {$sort}", 200, $call( 'GET', '/reports/terms', [ 'taxonomy' => 'category', 'orderby' => $sort ], $admin )[0] );
+}
+
+// Changing categories.
+wp_set_current_user( $teacher );
+$math  = PressPrimer_Flashcards_Term::get( $find( 'Math' ) );
+$exams = PressPrimer_Flashcards_Term::get( $find( 'Exams' ) );
+$check( 'your own category can be edited', true, PressPrimer_Flashcards_Capabilities::can_edit_term( $math ) );
+wp_set_current_user( $stranger );
+$check( 'someone else’s cannot', false, PressPrimer_Flashcards_Capabilities::can_edit_term( $math ) );
+$check( 'a category needs a name', true, is_wp_error( PressPrimer_Flashcards_Term::save( [ 'taxonomy' => 'category', 'name' => ' , ' ] ) ) );
+$check( 'names are used once per level', true, is_wp_error( PressPrimer_Flashcards_Term::save( [ 'taxonomy' => 'category', 'name' => 'Exams' ] ) ) );
+$check( 'a category cannot go under itself', true, is_wp_error( PressPrimer_Flashcards_Term::save( [ 'id' => $math['id'], 'taxonomy' => 'category', 'name' => 'Math', 'parent_id' => $find( 'Math > Algebra' ) ] ) ) );
+PressPrimer_Flashcards_Term::delete( $math['id'] );
+$check( 'deleting one moves those under it up', 0, PressPrimer_Flashcards_Term::get( $find( 'Math > Algebra' ) )['parent_id'] );
+$check( 'cards keep their other categories', 2, count( PressPrimer_Flashcards_Card::get( $card['id'] )['categories'] ) );
+
+$call( 'DELETE', "/cards/{$made[2]['id']}", [], $teacher );
+$check( 'a deleted card leaves every deck', [ 2, 1 ], [ PressPrimer_Flashcards_Deck::get( $report )['card_count'], PressPrimer_Flashcards_Deck::get( $second )['card_count'] ] );
+$check( 'and its progress goes', '0', $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE card_id = %d', $progress, $made[2]['id'] ) ) );
+$call( 'DELETE', "/decks/{$second}", [], $teacher );
 $call( 'DELETE', "/decks/{$report}", [], $teacher );
 
 // Status.
@@ -341,7 +449,7 @@ $check( 'the built-in address', 0, strpos( $optin::DEFAULT_INTAKE_URL, 'https://
 // Privacy.
 $email  = get_userdata( $learner )->user_email;
 $export = PressPrimer_Flashcards_Privacy::export( $email );
-$check( 'export', [ 6, true ], [ count( $export['data'] ), $export['done'] ] );
+$check( 'export', [ 7, true ], [ count( $export['data'] ), $export['done'] ] );
 $check( 'erase', true, PressPrimer_Flashcards_Privacy::erase( $email )['items_removed'] );
 $check( 'nothing left', [], PressPrimer_Flashcards_Progress::get_for_deck( $learner, $id ) );
 $rate( $ids[0], 3 );
@@ -353,7 +461,7 @@ $check( 'deleting a user deletes progress', [], PressPrimer_Flashcards_Progress:
 $call( 'DELETE', "/cards/{$ids[1]}", [], $teacher );
 $check( 'card deleted', 2, PressPrimer_Flashcards_Deck::get( $id )['card_count'] );
 $check( 'deck deleted', 200, $call( 'DELETE', "/decks/{$id}", [], $teacher )[0] );
-$check( 'its cards are gone', [], PressPrimer_Flashcards_Card::get_by_deck( $id ) );
+$check( 'its cards are still in the library', [ 0, 200, 404 ], [ count( PressPrimer_Flashcards_Card::get_by_deck( $id ) ), $call( 'GET', "/cards/{$ids[0]}", [], $teacher )[0], $call( 'GET', "/cards/{$ids[1]}", [], $teacher )[0] ] );
 
 // The Status tab finds and creates a missing table.
 $wpdb->query( $wpdb->prepare( 'DROP TABLE %i', PressPrimer_Flashcards_Schema::table( 'study_days' ) ) );

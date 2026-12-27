@@ -12,6 +12,7 @@ const KEEP = [
 	'S',
 	'SUB',
 	'SUP',
+	'SPAN',
 	'CODE',
 	'PRE',
 	'BLOCKQUOTE',
@@ -33,6 +34,8 @@ const DROP = [
 	'LINK',
 ];
 const ATTRIBUTES = { A: [ 'href' ], IMG: [ 'src', 'alt', 'width', 'height' ] };
+// The same ones as PressPrimer_Flashcards_Card::sanitize().
+const STYLES = [ 'color', 'background-color', 'text-align', 'text-decoration' ];
 const LOOKS_LIKE_HTML =
 	/<\/?(p|br|strong|b|em|i|u|s|sub|sup|span|code|pre|blockquote|ul|ol|li|a|img)(\s[^>]*)?\/?>|&(lt|gt|amp|quot|nbsp|#\d+);/i;
 
@@ -45,7 +48,7 @@ const escape = ( text ) =>
 		.replace( /</g, '&lt;' )
 		.replace( />/g, '&gt;' );
 
-function cleanNode( node, doc ) {
+function cleanNode( node, doc, styles ) {
 	[ ...node.childNodes ].forEach( ( child ) => {
 		if ( child.nodeType === 3 ) {
 			return;
@@ -56,9 +59,21 @@ function cleanNode( node, doc ) {
 			return;
 		}
 
-		cleanNode( child, doc );
+		cleanNode( child, doc, styles );
 
-		if ( ! KEEP.includes( child.tagName ) ) {
+		const style = STYLES.filter(
+			( name ) => styles && child.style.getPropertyValue( name )
+		)
+			.map(
+				( name ) =>
+					`${ name }: ${ child.style.getPropertyValue( name ) }`
+			)
+			.join( '; ' );
+
+		if (
+			! KEEP.includes( child.tagName ) ||
+			( child.tagName === 'SPAN' && ! style )
+		) {
 			const block = /^(DIV|H[1-6]|SECTION|ARTICLE|TR)$/.test(
 				child.tagName
 			);
@@ -86,19 +101,24 @@ function cleanNode( node, doc ) {
 				child.removeAttribute( name );
 			}
 		} );
+
+		if ( style ) {
+			child.setAttribute( 'style', style );
+		}
 	} );
 }
 
 /**
  * Keep only the formatting a card supports. The server checks again.
  *
- * @param {string} html Anything typed or pasted.
+ * @param {string}  html   Anything typed or pasted.
+ * @param {boolean} styles Whether to keep colors and alignment.
  * @return {string} Clean HTML; an empty string when nothing is left.
  */
-export function cleanHtml( html ) {
+export function cleanHtml( html, styles = true ) {
 	const body = parse( html );
 
-	cleanNode( body, body.ownerDocument );
+	cleanNode( body, body.ownerDocument, styles );
 
 	// Browsers type a fixed space next to a tag, which would stop lines wrapping.
 	const cleaned = body.innerHTML

@@ -112,18 +112,27 @@ export const newDeck = async ( page, title, cards = 0, more = {} ) => {
 
 export const openDeck = async ( page, id ) => {
 	await page.goto( screen( 'decks', `&action=edit&deck=${ id }` ) );
-	await field( page, 'Deck title' ).waitFor();
+	await field( page, 'Title' ).waitFor();
 };
 
 /**
- * Leaves the field being typed in and waits until everything is saved.
+ * Saves the open deck. Setting the order is the last request.
  *
  * @param {Object} page Page.
  */
-export const saved = async ( page ) => {
-	await field( page, 'Deck title' ).focus();
-	await page.locator( '[role=status]', { hasText: /^Saved$/ } ).waitFor();
+export const save = async ( page ) => {
+	await Promise.all( [
+		page.waitForResponse( /[/F]order(&|\?|$)/ ),
+		button( page, 'Save Deck' ).first().click(),
+	] );
+	await expect( page.locator( '.ant-btn-loading' ) ).toHaveCount( 0 );
 };
+
+// A button in the text editor's own toolbar, on the field in use.
+export const tool = ( page, name ) =>
+	page
+		.locator( '.pressprimer-flashcards-tools .mce-panel:visible' )
+		.getByRole( 'button', { name } );
 
 export const focusedLabel = ( page ) =>
 	page.locator( ':focus' ).getAttribute( 'aria-label' );

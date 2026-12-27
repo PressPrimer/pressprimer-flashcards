@@ -36,12 +36,23 @@ $made   = get_option(
 		'pages' => [],
 		'days'  => [],
 	]
-);
+) + [
+	'cards'  => [],
+	'terms'  => [],
+	'extras' => [],
+];
 $days   = PressPrimer_Flashcards_Schema::table( 'study_days' );
 
 if ( 'remove' === ( $args[0] ?? '' ) ) {
 	foreach ( $made['decks'] as $id ) {
 		PressPrimer_Flashcards_Deck::delete( $id );
+	}
+	foreach ( PressPrimer_Flashcards_Card::get_many( $made['cards'] ) as $card ) {
+		PressPrimer_Flashcards_Card::delete( $card );
+	}
+	// Someone may have used a sample category for their own cards.
+	foreach ( array_diff( $made['terms'], array_keys( array_filter( PressPrimer_Flashcards_Term::get_card_counts( 0 ) ) ) ) as $id ) {
+		PressPrimer_Flashcards_Term::delete( $id );
 	}
 	foreach ( $made['pages'] as $id ) {
 		wp_delete_post( $id, true );
@@ -159,6 +170,41 @@ $decks = [
 		Which hook adds admin menu pages? | admin_menu | actions
 		What must a filter callback always do? | Return a value | filters
 		Which action enqueues scripts on the front end? | wp_enqueue_scripts | actions' ],
+	'formulas'  => [ 'Calculus Exam Review', 'Formulas to know by heart. Two cards are shared with Derivative Rules.', 'clean', 'published', $teacher, '
+		Definition of the derivative | \\[ f\'(x) = \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h} \\] | definitions
+		\\( \\displaystyle \\int x^n \\, dx \\) for \\( n \\ne -1 \\) | \\[ \\frac{x^{n+1}}{n+1} + C \\] | integrals
+		\\( \\displaystyle \\int \\frac{1}{x} \\, dx \\) | \\( \\ln \\lvert x \\rvert + C \\) | integrals
+		Fundamental theorem of calculus | \\[ \\int_a^b f(x) \\, dx = F(b) - F(a) \\] | definitions
+		\\( \\displaystyle \\lim_{x \\to 0} \\frac{\\sin x}{x} \\) | \\( 1 \\) | limits
+		Sum of a geometric series, \\( \\lvert r \\rvert \\lt 1 \\) | \\[ \\sum_{n=0}^{\\infty} a r^n = \\frac{a}{1 - r} \\] | series' ],
+];
+
+// The subject of each deck's cards.
+$subjects = [
+	'spanish'   => 'Languages > Spanish',
+	'planets'   => 'Science > Astronomy',
+	'calculus'  => 'Math > Calculus',
+	'formulas'  => 'Math > Calculus',
+	'flower'    => 'Science > Biology',
+	'type'      => 'Design',
+	'capitals'  => 'Geography',
+	'music'     => 'Music',
+	'chemistry' => 'Science > Chemistry',
+	'hooks'     => 'Programming',
+];
+
+// Shown under the answer.
+$explanations = [
+	'Which planet spins on its side?'                   => 'A collision early in its history may have knocked it over. Its poles get 42 years of sunlight, then 42 years of darkness.',
+	'Why is Venus hotter than Mercury?'                 => 'Its surface is about 465 °C, day and night. That is hot enough to melt lead.',
+	'Derivative of ln x'                                => 'This is why the integral of 1 / x is ln |x|. The power rule can’t give you that one.',
+	'Stamen'                                            => 'Memory tip: sta<strong>men</strong> has “men” in it.',
+	'Australia'                                         => 'Sydney and Melbourne both wanted to be the capital, so a new city was built between them.',
+	'Turkey'                                            => 'Istanbul is the largest city, but Ankara has been the capital since 1923.',
+	'el huevo'                                          => 'The h is always silent in Spanish: <em>WEH-boh</em>.',
+	'Kerning'                                           => 'Look at “AV”. Without kerning, there is a gap between the slanted sides.',
+	'Definition of the derivative'                      => 'It is the slope of the line through two points on the curve as they move together.',
+	'\\( \\displaystyle \\int \\frac{1}{x} \\, dx \\)' => 'The power rule would divide by zero here, because \\( n + 1 = 0 \\).',
 ];
 
 $allowed = [
@@ -175,6 +221,10 @@ $pick    = static function ( $max ) use ( &$random ) {
 };
 $today   = current_time( 'Y-m-d' );
 $studied = [];
+$known   = static function () {
+	return array_merge( array_column( PressPrimer_Flashcards_Term::get_all( 'category' ), 'id' ), array_column( PressPrimer_Flashcards_Term::get_all( 'tag' ), 'id' ) );
+};
+$before  = $known();
 
 foreach ( $decks as $key => list( $title, $description, $theme, $status, $author, $lines ) ) {
 	if ( isset( $made['decks'][ $key ] ) && PressPrimer_Flashcards_Deck::get( $made['decks'][ $key ] ) ) {
@@ -199,6 +249,13 @@ foreach ( $decks as $key => list( $title, $description, $theme, $status, $author
 	}
 
 	$made['decks'][ $key ] = $deck['id'];
+	$made['cards']         = array_merge( $made['cards'], array_column( $created, 'id' ) );
+
+	// The same card in two decks.
+	if ( 'formulas' === $key && ! empty( $made['decks']['calculus'] ) ) {
+		PressPrimer_Flashcards_Card::attach( $deck['id'], array_slice( PressPrimer_Flashcards_Card::get_ids( $made['decks']['calculus'] ), 6, 2 ) );
+	}
+
 	++$new;
 
 	if ( 'published' !== $status ) {
@@ -217,7 +274,7 @@ foreach ( $decks as $key => list( $title, $description, $theme, $status, $author
 
 		$skill = 55 + $pick( 40 );
 
-		foreach ( PressPrimer_Flashcards_Card::get_by_deck( $deck['id'] ) as $position => $card ) {
+		foreach ( $created as $position => $card ) {
 			if ( $pick( 10 ) > 7 ) {
 				continue;
 			}
@@ -249,7 +306,6 @@ foreach ( $decks as $key => list( $title, $description, $theme, $status, $author
 				PressPrimer_Flashcards_Schema::table( 'progress' ),
 				$state + [
 					'user_id'     => $user_id,
-					'deck_id'     => $deck['id'],
 					'card_id'     => $card['id'],
 					'due_on'      => $date,
 					'reviewed_at' => $last . ' 15:00:00',
@@ -260,6 +316,42 @@ foreach ( $decks as $key => list( $title, $description, $theme, $status, $author
 
 	update_option( $option, $made, false );
 }
+
+// Categories and explanations, also for decks from an earlier version.
+foreach ( $made['decks'] as $key => $deck_id ) {
+	if ( in_array( $key, $made['extras'], true ) || ! isset( $decks[ $key ] ) ) {
+		continue;
+	}
+
+	foreach ( PressPrimer_Flashcards_Card::get_by_deck( $deck_id ) as $card ) {
+		$fields = [];
+
+		if ( ! $card['categories'] ) {
+			$fields['categories'] = [ $subjects[ $key ] ];
+		}
+
+		foreach ( $explanations as $front => $explanation ) {
+			if ( '' === $card['explanation'] && $front === $card['front'] ) {
+				$fields['explanation'] = $explanation;
+			}
+		}
+
+		if ( $fields ) {
+			PressPrimer_Flashcards_Card::update( $card, $fields );
+		}
+
+		// Only the cards this script wrote are its own to remove later.
+		if ( false !== strpos( $decks[ $key ][5], $card['front'] . ' | ' ) ) {
+			$made['cards'][] = $card['id'];
+		}
+	}
+
+	$made['extras'][] = $key;
+}
+
+$made['cards'] = array_values( array_unique( $made['cards'] ) );
+$made['terms'] = array_values( array_unique( array_merge( $made['terms'], array_diff( $known(), $before ) ) ) );
+update_option( $option, $made, false );
 
 foreach ( $studied as $key => $count ) {
 	list( $user_id, $date, $deck_id ) = explode( '|', $key );

@@ -64,6 +64,9 @@ add_action(
 			foreach ( PressPrimer_Flashcards_Deck::query( [ 'author_id' => $user ] )['items'] as $deck ) {
 				PressPrimer_Flashcards_Deck::delete( $deck['id'] );
 			}
+			foreach ( PressPrimer_Flashcards_Card::query( [ 'author_id' => $user, 'per_page' => 100 ] )['items'] as $card ) {
+				PressPrimer_Flashcards_Card::delete( $card );
+			}
 		}
 	}
 );

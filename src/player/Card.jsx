@@ -1,5 +1,11 @@
-import { useEffect, useRef, useState } from '@wordpress/element';
+import {
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { renderMath } from '../shared/math';
 
 const SWIPE_DISTANCE = 90;
 
@@ -10,7 +16,13 @@ const SWIPE_DISTANCE = 90;
  * @return {string} short, medium or long.
  */
 function sizeOf( html ) {
-	const text = html.replace( /<[^>]*>/g, ' ' ).trim().length;
+	const text = html
+		.replace( /<[^>]*>/g, ' ' )
+		// Notation is much longer than the math it draws.
+		.replace( /\\\(.*?\\\)|\\\[.*?\\\]|\$\$.*?\$\$/gs, ( math ) =>
+			'x'.repeat( Math.ceil( math.length / 3 ) )
+		)
+		.trim().length;
 
 	if ( text > 160 || /<(ul|ol|pre|blockquote)/.test( html ) ) {
 		return 'long';
@@ -20,10 +32,31 @@ function sizeOf( html ) {
 }
 
 /**
+ * Formatted text with its math drawn.
+ *
+ * @param {Object} props
+ * @param {string} props.html      Sanitized with wp_kses() when the card was saved.
+ * @param {string} props.className Class name.
+ */
+function Html( { html, className } ) {
+	const element = useRef();
+
+	useLayoutEffect( () => renderMath( element.current ), [ html ] );
+
+	return (
+		<div
+			ref={ element }
+			className={ className }
+			dangerouslySetInnerHTML={ { __html: html } }
+		/>
+	);
+}
+
+/**
  * One card. Tap or click flips it; a horizontal drag calls onSwipe.
  *
  * @param {Object}   props
- * @param {Object}   props.card       Card with front and back.
+ * @param {Object}   props.card       Card with front, back and explanation.
  * @param {boolean}  props.flipped    Whether the back shows.
  * @param {string}   props.position   "Card 3 of 12", for screen readers.
  * @param {string}   props.leaving    left or right while the card exits.
@@ -98,7 +131,7 @@ export default function Card( {
 		setDrag( 0 );
 	};
 
-	const side = ( name, html, index, label ) => {
+	const side = ( name, html, index, label, extra ) => {
 		const visible = flipped === ( index === 1 );
 
 		return (
@@ -116,11 +149,18 @@ export default function Card( {
 					{ label }
 				</span>
 				<div className="scroll">
-					<div
-						className="content"
-						// Sanitized with wp_kses() when the card was saved.
-						dangerouslySetInnerHTML={ { __html: html } }
-					/>
+					<Html className="content" html={ html } />
+					{ extra && (
+						<div className="explanation">
+							<strong>
+								{ __(
+									'Explanation',
+									'pressprimer-flashcards'
+								) }
+							</strong>
+							<Html html={ extra } />
+						</div>
+					) }
 				</div>
 			</div>
 		);
@@ -152,7 +192,8 @@ export default function Card( {
 					'back',
 					card.back,
 					1,
-					__( 'Answer', 'pressprimer-flashcards' )
+					__( 'Answer', 'pressprimer-flashcards' ),
+					card.explanation
 				) }
 			</div>
 			{ drag !== 0 && swipeHints && (

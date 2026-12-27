@@ -15,11 +15,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Card class
  *
- * Reads and writes the cards of a deck. Cards are returned as typed arrays.
+ * Cards stand on their own: one card can be in several decks, and changing
+ * it changes it everywhere. Cards are returned as typed arrays. Access checks
+ * belong to the caller (PressPrimer_Flashcards_Capabilities).
  *
  * @since 1.0.0
  */
 class PressPrimer_Flashcards_Card {
+
+	/**
+	 * Fields with formatted text
+	 *
+	 * @since 1.0.0
+	 * @var string[]
+	 */
+	const TEXTS = [ 'front', 'back', 'explanation' ];
 
 	/**
 	 * Get a card
@@ -30,14 +40,49 @@ class PressPrimer_Flashcards_Card {
 	 * @return array|null
 	 */
 	public static function get( $id ) {
+		return self::get_many( [ $id ] )[0] ?? null;
+	}
+
+	/**
+	 * Get several cards
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int[] $ids Card ids.
+	 * @return array[] Cards that exist, in the order of the ids.
+	 */
+	public static function get_many( array $ids ) {
 		global $wpdb;
 
-		$row = $wpdb->get_row(
-			$wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', PressPrimer_Flashcards_Schema::table( 'cards' ), $id ),
-			ARRAY_A
-		);
+		$ids   = array_values( array_unique( array_filter( array_map( 'absint', $ids ) ) ) );
+		$found = [];
 
-		return $row ? self::hydrate( $row ) : null;
+		foreach ( array_chunk( $ids, 1000 ) as $chunk ) {
+			// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- One %d for each id.
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i WHERE id IN ( ' . implode( ', ', array_fill( 0, count( $chunk ), '%d' ) ) . ' )',
+					array_merge( [ PressPrimer_Flashcards_Schema::table( 'cards' ) ], $chunk )
+				),
+				ARRAY_A
+			);
+			// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+
+			$found += array_column( (array) $rows, null, 'id' );
+		}
+
+		return self::hydrate(
+			array_values(
+				array_filter(
+					array_map(
+						static function ( $id ) use ( $found ) {
+							return $found[ $id ] ?? null;
+						},
+						$ids
+					)
+				)
+			)
+		);
 	}
 
 	/**
@@ -45,116 +90,318 @@ class PressPrimer_Flashcards_Card {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param int $deck_id Deck id.
+	 * @param int  $deck_id    Deck id.
+	 * @param bool $with_terms Whether to look up categories and tags.
 	 * @return array[]
 	 */
-	public static function get_by_deck( $deck_id ) {
+	public static function get_by_deck( $deck_id, $with_terms = true ) {
 		global $wpdb;
 
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT * FROM %i WHERE deck_id = %d ORDER BY position ASC, id ASC',
+				'SELECT c.* FROM %i dc INNER JOIN %i c ON c.id = dc.card_id WHERE dc.deck_id = %d ORDER BY dc.position ASC, c.id ASC',
+				PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
 				PressPrimer_Flashcards_Schema::table( 'cards' ),
 				$deck_id
 			),
 			ARRAY_A
 		);
 
-		return array_map( [ __CLASS__, 'hydrate' ], (array) $rows );
+		return self::hydrate( (array) $rows, $with_terms );
 	}
 
 	/**
-	 * Add cards to the end of a deck
+	 * Ids of a deck's cards in order
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $deck_id Deck id.
+	 * @return int[]
+	 */
+	public static function get_ids( $deck_id ) {
+		global $wpdb;
+
+		return array_map(
+			'intval',
+			(array) $wpdb->get_col(
+				$wpdb->prepare( 'SELECT card_id FROM %i WHERE deck_id = %d ORDER BY position ASC, card_id ASC', PressPrimer_Flashcards_Schema::table( 'deck_cards' ), $deck_id )
+			)
+		);
+	}
+
+	/**
+	 * Find cards in the library, most recently changed first
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array $args {
+	 *     Optional filters.
+	 *
+	 *     @type int    $author_id Only this author's cards. Default 0 (any).
+	 *     @type string $search    Text on the card. Default ''.
+	 *     @type int    $category  Only this category and those below it. Default 0 (any).
+	 *     @type int    $tag       Only this tag. Default 0 (any).
+	 *     @type int    $deck_id   Only this deck; -1 for cards in no deck. Default 0 (any).
+	 *     @type string $orderby   front, decks or updated_at (default).
+	 *     @type string $order     asc or desc. Default desc.
+	 *     @type int    $page      Page number. Default 1.
+	 *     @type int    $per_page  Cards per page, 1 to 100. Default 20.
+	 * }
+	 * @return array { items: array[], total: int }
+	 */
+	public static function query( array $args = [] ) {
+		global $wpdb;
+
+		$cards      = PressPrimer_Flashcards_Schema::table( 'cards' );
+		$deck_cards = PressPrimer_Flashcards_Schema::table( 'deck_cards' );
+		$card_terms = PressPrimer_Flashcards_Schema::table( 'card_terms' );
+		$author     = absint( $args['author_id'] ?? 0 );
+		$deck_id    = (int) ( $args['deck_id'] ?? 0 );
+		// Cards are stored as HTML, where a less-than sign is written out.
+		$search   = trim( esc_html( (string) ( $args['search'] ?? '' ) ) );
+		$per_page = min( 100, max( 1, absint( $args['per_page'] ?? 20 ) ) );
+		$page     = max( 1, absint( $args['page'] ?? 1 ) );
+		$order    = 'asc' === ( $args['order'] ?? '' ) ? 'ASC' : 'DESC';
+		$orderby  = in_array( $args['orderby'] ?? '', [ 'front', 'decks' ], true ) ? $args['orderby'] : 'updated_at';
+		$where    = [ '1 = 1' ];
+		$values   = [];
+
+		if ( $author ) {
+			$where[]  = 'c.author_id = %d';
+			$values[] = $author;
+		}
+
+		if ( '' !== $search ) {
+			$like    = '%' . $wpdb->esc_like( $search ) . '%';
+			$where[] = '( c.front LIKE %s OR c.back LIKE %s OR c.explanation LIKE %s )';
+			array_push( $values, $like, $like, $like );
+		}
+
+		if ( $deck_id > 0 ) {
+			$where[] = 'EXISTS ( SELECT 1 FROM %i dc WHERE dc.card_id = c.id AND dc.deck_id = %d )';
+			array_push( $values, $deck_cards, $deck_id );
+		} elseif ( $deck_id < 0 ) {
+			$where[]  = 'NOT EXISTS ( SELECT 1 FROM %i dc WHERE dc.card_id = c.id )';
+			$values[] = $deck_cards;
+		}
+
+		foreach ( [ 'category', 'tag' ] as $taxonomy ) {
+			$term_id = absint( $args[ $taxonomy ] ?? 0 );
+
+			if ( $term_id ) {
+				// A deleted term matches nothing.
+				$branch  = PressPrimer_Flashcards_Term::get_branch( $term_id );
+				$branch  = $branch ? $branch : [ 0 ];
+				$where[] = 'EXISTS ( SELECT 1 FROM %i ct WHERE ct.card_id = c.id AND ct.term_id IN ( ' . implode( ', ', array_fill( 0, count( $branch ), '%d' ) ) . ' ) )';
+				$values  = array_merge( $values, [ $card_terms ], $branch );
+			}
+		}
+
+		$where = implode( ' AND ', $where );
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- $where holds only placeholders, and $order is one of two fixed words.
+		$rows  = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT c.*, ( SELECT COUNT(*) FROM %i n WHERE n.card_id = c.id ) AS decks FROM %i c
+				WHERE {$where} ORDER BY %i {$order}, c.id DESC LIMIT %d OFFSET %d",
+				array_merge( [ $deck_cards, $cards ], $values, [ $orderby, $per_page, ( $page - 1 ) * $per_page ] )
+			),
+			ARRAY_A
+		);
+		$total = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i c WHERE {$where}", array_merge( [ $cards ], $values ) ) );
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
+
+		return [
+			'items' => self::hydrate( (array) $rows ),
+			'total' => (int) $total,
+		];
+	}
+
+	/**
+	 * The decks each card is in
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int[] $card_ids Card ids.
+	 * @return array<int,array[]> Card id => decks as { id, title }.
+	 */
+	public static function get_decks( array $card_ids ) {
+		global $wpdb;
+
+		$found = array_fill_keys( $card_ids, [] );
+
+		foreach ( array_chunk( $card_ids, 1000 ) as $chunk ) {
+			// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- One %d for each id.
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT dc.card_id, d.id, d.title, d.author_id FROM %i dc INNER JOIN %i d ON d.id = dc.deck_id
+					WHERE dc.card_id IN ( ' . implode( ', ', array_fill( 0, count( $chunk ), '%d' ) ) . ' ) ORDER BY d.title ASC, d.id ASC',
+					array_merge( [ PressPrimer_Flashcards_Schema::table( 'deck_cards' ), PressPrimer_Flashcards_Schema::table( 'decks' ) ], $chunk )
+				),
+				ARRAY_A
+			);
+			// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+
+			foreach ( (array) $rows as $row ) {
+				$found[ (int) $row['card_id'] ][] = [
+					'id'        => (int) $row['id'],
+					'title'     => $row['title'],
+					'author_id' => (int) $row['author_id'],
+				];
+			}
+		}
+
+		return $found;
+	}
+
+	/**
+	 * Create a card
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array $data      Fields: front, back, explanation, categories, tags.
+	 * @param int   $author_id Author's user id.
+	 * @return array|WP_Error The new card.
+	 */
+	public static function create( array $data, $author_id ) {
+		$error = self::check( $data );
+		$id    = $error ? $error : self::insert( $data, $author_id );
+
+		return is_wp_error( $id ) ? $id : self::get( $id );
+	}
+
+	/**
+	 * Create cards at the end of a deck; they belong to the deck's author
 	 *
 	 * Nothing is saved unless every card is valid.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @param int     $deck_id Deck id.
-	 * @param array[] $cards   Card fields: front, back, tags.
+	 * @param array[] $cards   Card fields: front, back, explanation, categories, tags.
+	 * @param bool    $attach  Whether to add them to the deck's end now. A caller
+	 *                         that mixes in other cards does it itself.
 	 * @return array[]|WP_Error The new cards.
 	 */
-	public static function create_many( $deck_id, array $cards ) {
-		global $wpdb;
-
-		$table = PressPrimer_Flashcards_Schema::table( 'cards' );
-		$clean = [];
+	public static function create_many( $deck_id, array $cards, $attach = true ) {
+		$deck = PressPrimer_Flashcards_Deck::get( $deck_id );
+		$ids  = [];
 
 		foreach ( $cards as $card ) {
-			$fields = self::sanitize( (array) $card );
-			$error  = self::validate(
-				$fields + [
-					'front' => '',
-					'back'  => '',
-				]
-			);
+			$error = self::check( (array) $card );
 
 			if ( $error ) {
 				return $error;
 			}
-
-			$clean[] = $fields + [ 'tags' => '' ];
 		}
 
-		$position = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(position) FROM %i WHERE deck_id = %d', $table, $deck_id ) );
-		$now      = current_time( 'mysql', true );
-		$created  = [];
+		foreach ( $cards as $card ) {
+			$id = self::insert( (array) $card, $deck['author_id'] );
 
-		foreach ( $clean as $fields ) {
-			$fields['deck_id']    = absint( $deck_id );
-			$fields['position']   = ++$position;
-			$fields['created_at'] = $now;
-			$fields['updated_at'] = $now;
+			if ( is_wp_error( $id ) ) {
+				self::attach( $deck_id, $ids );
 
-			if ( ! $wpdb->insert( $table, $fields ) ) {
-				PressPrimer_Flashcards_Deck::refresh_card_count( $deck_id );
-
-				return self::not_saved();
+				return $id;
 			}
 
-			$fields['id'] = $wpdb->insert_id;
-			$created[]    = self::hydrate( $fields );
+			$ids[] = $id;
 		}
 
-		PressPrimer_Flashcards_Deck::refresh_card_count( $deck_id );
+		if ( $attach ) {
+			self::attach( $deck_id, $ids );
+		}
 
-		return $created;
+		return self::get_many( $ids );
 	}
 
 	/**
-	 * Update a card
+	 * Write a new card
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array $data      Checked fields.
+	 * @param int   $author_id Author's user id.
+	 * @return int|WP_Error Card id.
+	 */
+	private static function insert( array $data, $author_id ) {
+		global $wpdb;
+
+		$now   = current_time( 'mysql', true );
+		$saved = $wpdb->insert(
+			PressPrimer_Flashcards_Schema::table( 'cards' ),
+			self::sanitize( $data ) + [
+				'explanation' => '',
+				'author_id'   => absint( $author_id ),
+				'created_at'  => $now,
+				'updated_at'  => $now,
+			]
+		);
+
+		if ( ! $saved ) {
+			return self::not_saved();
+		}
+
+		$id = $wpdb->insert_id;
+
+		self::save_terms( $id, $data );
+
+		return $id;
+	}
+
+	/**
+	 * Update a card, in every deck it is in
 	 *
 	 * Learners keep their schedule: fixing a typo should not reset it.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @param array $card Current card.
-	 * @param array $data Fields to change: front, back, tags.
+	 * @param array $data Fields to change: front, back, explanation, categories, tags.
 	 * @return array|WP_Error The updated card.
 	 */
 	public static function update( array $card, array $data ) {
 		global $wpdb;
 
-		$fields = self::sanitize( $data );
-		$error  = self::validate( $fields + $card );
+		$error = self::check( $data, $card );
 
 		if ( $error ) {
 			return $error;
 		}
 
-		$fields['updated_at'] = current_time( 'mysql', true );
+		$fields = self::sanitize( $data ) + [ 'updated_at' => current_time( 'mysql', true ) ];
 
 		if ( false === $wpdb->update( PressPrimer_Flashcards_Schema::table( 'cards' ), $fields, [ 'id' => $card['id'] ] ) ) {
 			return self::not_saved();
 		}
 
-		PressPrimer_Flashcards_Deck::refresh_card_count( $card['deck_id'] );
+		self::save_terms( $card['id'], $data );
 
 		return self::get( $card['id'] );
 	}
 
 	/**
-	 * Delete a card and all progress on it
+	 * Save the categories and tags present in the input
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int   $id   Card id.
+	 * @param array $data Raw fields.
+	 */
+	private static function save_terms( $id, array $data ) {
+		foreach (
+			[
+				'categories' => 'category',
+				'tags'       => 'tag',
+			] as $key => $taxonomy
+		) {
+			if ( isset( $data[ $key ] ) ) {
+				PressPrimer_Flashcards_Term::set_for_card( $id, $taxonomy, PressPrimer_Flashcards_Term::resolve( $taxonomy, $data[ $key ] ) );
+			}
+		}
+	}
+
+	/**
+	 * Delete a card from the library, every deck and all progress
 	 *
 	 * @since 1.0.0
 	 *
@@ -163,10 +410,64 @@ class PressPrimer_Flashcards_Card {
 	public static function delete( array $card ) {
 		global $wpdb;
 
-		$wpdb->delete( PressPrimer_Flashcards_Schema::table( 'progress' ), [ 'card_id' => $card['id'] ] );
+		$decks = self::get_decks( [ $card['id'] ] )[ $card['id'] ];
+
+		foreach ( [ 'progress', 'deck_cards', 'card_terms' ] as $table ) {
+			$wpdb->delete( PressPrimer_Flashcards_Schema::table( $table ), [ 'card_id' => $card['id'] ] );
+		}
+
 		$wpdb->delete( PressPrimer_Flashcards_Schema::table( 'cards' ), [ 'id' => $card['id'] ] );
 
-		PressPrimer_Flashcards_Deck::refresh_card_count( $card['deck_id'] );
+		foreach ( $decks as $deck ) {
+			PressPrimer_Flashcards_Deck::refresh_card_count( $deck['id'] );
+		}
+	}
+
+	/**
+	 * Add existing cards to the end of a deck
+	 *
+	 * Cards that are already in it stay where they are.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int   $deck_id Deck id.
+	 * @param int[] $ids     Card ids.
+	 */
+	public static function attach( $deck_id, array $ids ) {
+		global $wpdb;
+
+		$table    = PressPrimer_Flashcards_Schema::table( 'deck_cards' );
+		$position = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(position) FROM %i WHERE deck_id = %d', $table, $deck_id ) );
+
+		foreach ( $ids as $id ) {
+			$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i ( deck_id, card_id, position ) VALUES ( %d, %d, %d )', $table, $deck_id, $id, ++$position ) );
+		}
+
+		PressPrimer_Flashcards_Deck::refresh_card_count( $deck_id );
+	}
+
+	/**
+	 * Take cards out of a deck; they stay in the library
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int   $deck_id Deck id.
+	 * @param int[] $ids     Card ids.
+	 */
+	public static function detach( $deck_id, array $ids ) {
+		global $wpdb;
+
+		foreach ( $ids as $id ) {
+			$wpdb->delete(
+				PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
+				[
+					'deck_id' => $deck_id,
+					'card_id' => $id,
+				]
+			);
+		}
+
+		PressPrimer_Flashcards_Deck::refresh_card_count( $deck_id );
 	}
 
 	/**
@@ -183,46 +484,57 @@ class PressPrimer_Flashcards_Card {
 	public static function reorder( $deck_id, array $ids ) {
 		global $wpdb;
 
-		$current = array_column( self::get_by_deck( $deck_id ), 'position', 'id' );
-		$listed  = array_values( array_intersect( array_unique( array_map( 'absint', $ids ) ), array_keys( $current ) ) );
-		$ordered = array_merge( $listed, array_diff( array_keys( $current ), $listed ) );
+		$current = self::get_ids( $deck_id );
+		$listed  = array_values( array_intersect( array_unique( array_map( 'absint', $ids ) ), $current ) );
+		$ordered = array_merge( $listed, array_diff( $current, $listed ) );
 
-		foreach ( $ordered as $index => $id ) {
-			if ( $index + 1 !== $current[ $id ] ) {
-				$wpdb->update( PressPrimer_Flashcards_Schema::table( 'cards' ), [ 'position' => $index + 1 ], [ 'id' => $id ] );
-			}
+		if ( $ordered === $current ) {
+			return;
 		}
+
+		PressPrimer_Flashcards_Schema::transaction(
+			static function () use ( $wpdb, $deck_id, $ordered ) {
+				foreach ( $ordered as $index => $id ) {
+					$wpdb->update(
+						PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
+						[ 'position' => $index + 1 ],
+						[
+							'deck_id' => $deck_id,
+							'card_id' => $id,
+						]
+					);
+				}
+			}
+		);
 	}
 
 	/**
-	 * Sanitize the card fields present in the input
-	 *
-	 * Tags are stored as one comma-separated string.
+	 * Sanitize the formatted texts present in the input
 	 *
 	 * @since 1.0.0
 	 *
 	 * @param array $data Raw fields.
-	 * @return array Clean fields; unknown keys are dropped.
+	 * @return array Clean fields; other keys are dropped.
 	 */
 	public static function sanitize( array $data ) {
-		$clean = [];
+		$clean  = [];
+		$styles = static function () {
+			return [ 'color', 'background-color', 'text-align', 'text-decoration' ];
+		};
 
-		foreach ( [ 'front', 'back' ] as $side ) {
-			if ( isset( $data[ $side ] ) && is_scalar( $data[ $side ] ) ) {
-				$clean[ $side ] = trim( wp_kses( (string) $data[ $side ], self::allowed_html() ) );
+		// Text color and alignment, but nothing that could move or cover things.
+		add_filter( 'safe_style_css', $styles, 99 );
+
+		foreach ( self::TEXTS as $key ) {
+			if ( isset( $data[ $key ] ) && is_scalar( $data[ $key ] ) ) {
+				$clean[ $key ] = trim( wp_kses( (string) $data[ $key ], self::allowed_html() ) );
 			}
 		}
 
-		if ( isset( $data['tags'] ) ) {
-			$tags = is_array( $data['tags'] ) ? $data['tags'] : explode( ',', (string) $data['tags'] );
-			$tags = array_map(
-				static function ( $tag ) {
-					return is_scalar( $tag ) ? trim( str_replace( ',', ' ', PressPrimer_Flashcards_Deck::plain_text( sanitize_text_field( (string) $tag ) ) ) ) : '';
-				},
-				$tags
-			);
+		remove_filter( 'safe_style_css', $styles, 99 );
 
-			$clean['tags'] = implode( ',', array_unique( array_filter( $tags, 'strlen' ) ) );
+		if ( isset( $clean['explanation'] ) && self::is_blank( $clean['explanation'] ) ) {
+			$clean['explanation'] = '';
 		}
 
 		return $clean;
@@ -237,8 +549,9 @@ class PressPrimer_Flashcards_Card {
 	 */
 	public static function allowed_html() {
 		$text = [
-			'dir'  => true,
-			'lang' => true,
+			'dir'   => true,
+			'lang'  => true,
+			'style' => true,
 		];
 
 		return [
@@ -278,35 +591,71 @@ class PressPrimer_Flashcards_Card {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param array $fields Sanitized fields.
+	 * @param array $data Raw fields.
+	 * @param array $card Current card, when changing one.
 	 * @return WP_Error|null
 	 */
-	private static function validate( array $fields ) {
-		foreach ( [ 'front', 'back' ] as $side ) {
-			if ( '' === trim( wp_strip_all_tags( $fields[ $side ] ) ) && false === strpos( $fields[ $side ], '<img' ) ) {
-				return new WP_Error( 'pressprimer_flashcards_empty_side', __( 'Each card needs a front and a back.', 'pressprimer-flashcards' ), [ 'status' => 400 ] );
-			}
+	public static function check( array $data, array $card = [] ) {
+		$fields = self::sanitize( $data ) + $card;
+
+		if ( self::is_blank( $fields['front'] ?? '' ) || self::is_blank( $fields['back'] ?? '' ) ) {
+			return new WP_Error( 'pressprimer_flashcards_empty_side', __( 'Each card needs a front and a back.', 'pressprimer-flashcards' ), [ 'status' => 400 ] );
 		}
 
 		return null;
 	}
 
 	/**
-	 * Give a database row its types
+	 * Whether HTML has neither text nor an image
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param array $row Database row.
-	 * @return array
+	 * @param string $html Sanitized HTML.
+	 * @return bool
 	 */
-	private static function hydrate( array $row ) {
-		foreach ( [ 'id', 'deck_id', 'position' ] as $key ) {
-			$row[ $key ] = (int) $row[ $key ];
-		}
+	private static function is_blank( $html ) {
+		return '' === trim( str_replace( '&nbsp;', ' ', wp_strip_all_tags( $html ) ) ) && false === strpos( $html, '<img' );
+	}
 
-		$row['tags'] = '' === $row['tags'] ? [] : explode( ',', $row['tags'] );
+	/**
+	 * A card side as one line of plain text, for lists
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $html Card side.
+	 * @return string
+	 */
+	public static function excerpt( $html ) {
+		$text = trim( html_entity_decode( wp_strip_all_tags( str_replace( [ '<br', '</p>', '</li>' ], [ ' <br', ' </p>', ' </li>' ], $html ) ), ENT_QUOTES, 'UTF-8' ) );
 
-		return $row;
+		return '' === $text ? __( '(image)', 'pressprimer-flashcards' ) : wp_html_excerpt( $text, 140, '…' );
+	}
+
+	/**
+	 * Give database rows their types, and their categories and tags
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array[] $rows       Database rows.
+	 * @param bool    $with_terms Whether to look up categories and tags.
+	 * @return array[]
+	 */
+	private static function hydrate( array $rows, $with_terms = true ) {
+		$ids   = array_map( 'intval', array_column( $rows, 'id' ) );
+		$terms = $with_terms ? PressPrimer_Flashcards_Term::get_for_cards( $ids ) : [];
+
+		return array_map(
+			static function ( $row ) use ( $terms ) {
+				foreach ( [ 'id', 'author_id', 'decks' ] as $key ) {
+					if ( isset( $row[ $key ] ) ) {
+						$row[ $key ] = (int) $row[ $key ];
+					}
+				}
+
+				return $row + ( $terms[ $row['id'] ] ?? [] );
+			},
+			$rows
+		);
 	}
 
 	/**

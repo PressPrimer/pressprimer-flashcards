@@ -99,6 +99,7 @@ class PressPrimer_Flashcards_Frontend {
 			'nonceUrl' => admin_url( 'admin-ajax.php?action=rest-nonce' ),
 			'cssUrl'   => add_query_arg( 'ver', $asset['version'], PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'build/player.css' ),
 			'assets'   => PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/',
+			'look'     => PressPrimer_Flashcards_Settings::get_look(),
 			'version'  => PRESSPRIMER_FLASHCARDS_VERSION,
 			'siteId'   => get_current_blog_id(),
 

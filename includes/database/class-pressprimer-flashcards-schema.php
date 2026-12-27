@@ -18,6 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Every DATETIME column is UTC and written from code. The two DATE columns
  * (due_on, studied_on) are calendar dates in the learner's own timezone.
  *
+ * Cards stand on their own and can be in several decks (deck_cards). A
+ * learner has one schedule per card, whichever deck they study it in;
+ * study_days records which decks they opened.
+ *
  * @since 1.0.0
  */
 class PressPrimer_Flashcards_Schema {
@@ -35,6 +39,9 @@ class PressPrimer_Flashcards_Schema {
 		return [
 			'pressprimer_flashcards_decks',
 			'pressprimer_flashcards_cards',
+			'pressprimer_flashcards_deck_cards',
+			'pressprimer_flashcards_terms',
+			'pressprimer_flashcards_card_terms',
 			'pressprimer_flashcards_progress',
 			'pressprimer_flashcards_study_days',
 		];
@@ -45,7 +52,7 @@ class PressPrimer_Flashcards_Schema {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $name Short name: decks, cards, progress or study_days.
+	 * @param string $name Short name, such as decks or deck_cards.
 	 * @return string
 	 */
 	public static function table( $name ) {
@@ -64,11 +71,14 @@ class PressPrimer_Flashcards_Schema {
 	public static function get_schema() {
 		global $wpdb;
 
-		$collate  = $wpdb->get_charset_collate();
-		$decks    = self::table( 'decks' );
-		$cards    = self::table( 'cards' );
-		$progress = self::table( 'progress' );
-		$days     = self::table( 'study_days' );
+		$collate    = $wpdb->get_charset_collate();
+		$decks      = self::table( 'decks' );
+		$cards      = self::table( 'cards' );
+		$deck_cards = self::table( 'deck_cards' );
+		$terms      = self::table( 'terms' );
+		$card_terms = self::table( 'card_terms' );
+		$progress   = self::table( 'progress' );
+		$days       = self::table( 'study_days' );
 
 		return "CREATE TABLE {$decks} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -87,20 +97,43 @@ class PressPrimer_Flashcards_Schema {
 		) {$collate};
 		CREATE TABLE {$cards} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-			deck_id bigint(20) unsigned NOT NULL,
-			position int(10) unsigned NOT NULL DEFAULT 0,
+			author_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			front longtext NOT NULL,
 			back longtext NOT NULL,
-			tags text NOT NULL,
+			explanation longtext NOT NULL,
 			created_at datetime NOT NULL,
 			updated_at datetime NOT NULL,
 			PRIMARY KEY  (id),
-			KEY deck_position (deck_id,position)
+			KEY author_id (author_id),
+			KEY updated_at (updated_at)
+		) {$collate};
+		CREATE TABLE {$deck_cards} (
+			deck_id bigint(20) unsigned NOT NULL,
+			card_id bigint(20) unsigned NOT NULL,
+			position int(10) unsigned NOT NULL DEFAULT 0,
+			PRIMARY KEY  (deck_id,card_id),
+			KEY card_id (card_id)
+		) {$collate};
+		CREATE TABLE {$terms} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			taxonomy varchar(20) NOT NULL,
+			parent_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			name varchar(160) NOT NULL,
+			description text NOT NULL,
+			created_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			created_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY taxonomy_name (taxonomy,parent_id,name)
+		) {$collate};
+		CREATE TABLE {$card_terms} (
+			card_id bigint(20) unsigned NOT NULL,
+			term_id bigint(20) unsigned NOT NULL,
+			PRIMARY KEY  (card_id,term_id),
+			KEY term_id (term_id)
 		) {$collate};
 		CREATE TABLE {$progress} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			user_id bigint(20) unsigned NOT NULL,
-			deck_id bigint(20) unsigned NOT NULL,
 			card_id bigint(20) unsigned NOT NULL,
 			ease decimal(4,2) NOT NULL,
 			interval_days smallint(5) unsigned NOT NULL DEFAULT 0,
@@ -110,9 +143,7 @@ class PressPrimer_Flashcards_Schema {
 			reviewed_at datetime NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY user_card (user_id,card_id),
-			KEY user_deck (user_id,deck_id),
-			KEY card_id (card_id),
-			KEY deck_id (deck_id)
+			KEY card_id (card_id)
 		) {$collate};
 		CREATE TABLE {$days} (
 			user_id bigint(20) unsigned NOT NULL,
@@ -120,7 +151,36 @@ class PressPrimer_Flashcards_Schema {
 			deck_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			cards_reviewed int(10) unsigned NOT NULL DEFAULT 0,
 			PRIMARY KEY  (user_id,studied_on,deck_id),
-			KEY studied_on (studied_on)
+			KEY studied_on (studied_on),
+			KEY deck_user (deck_id,user_id)
 		) {$collate};";
+	}
+
+	/**
+	 * Save several things together: all of them, or none
+	 *
+	 * Also much faster than saving hundreds of rows one at a time.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param callable $work Does the saving. Returning a WP_Error undoes it.
+	 * @return mixed What $work returned.
+	 * @throws Throwable Whatever $work threw, after undoing its changes.
+	 */
+	public static function transaction( callable $work ) {
+		global $wpdb;
+
+		$wpdb->query( 'START TRANSACTION' );
+
+		try {
+			$result = $work();
+		} catch ( Throwable $error ) {
+			$wpdb->query( 'ROLLBACK' );
+			throw $error;
+		}
+
+		$wpdb->query( is_wp_error( $result ) ? 'ROLLBACK' : 'COMMIT' );
+
+		return $result;
 	}
 }

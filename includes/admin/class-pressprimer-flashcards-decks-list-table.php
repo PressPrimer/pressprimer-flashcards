@@ -122,7 +122,7 @@ class PressPrimer_Flashcards_Decks_List_Table extends WP_List_Table {
 
 		$decks = PressPrimer_Flashcards_Deck::query(
 			[
-				'author_id' => current_user_can( PressPrimer_Flashcards_Capabilities::MANAGE_ALL ) ? 0 : get_current_user_id(),
+				'author_id' => PressPrimer_Flashcards_Capabilities::get_author_scope(),
 				'status'    => $status,
 				'search'    => $search,
 				'orderby'   => $sort,
@@ -243,7 +243,14 @@ class PressPrimer_Flashcards_Decks_List_Table extends WP_List_Table {
 				return '<span class="pressprimer-flashcards-status pressprimer-flashcards-status--' . esc_attr( $deck['status'] ) . '">' . esc_html( self::get_statuses()[ $deck['status'] ] ?? $deck['status'] ) . '</span>';
 
 			case 'card_count':
-				return esc_html( number_format_i18n( $deck['card_count'] ) );
+				$url = add_query_arg(
+					[
+						'page'    => PressPrimer_Flashcards_Admin::CARDS_PAGE,
+						'in_deck' => $deck['id'],
+					],
+					admin_url( 'admin.php' )
+				);
+				return '<a href="' . esc_url( $url ) . '">' . esc_html( number_format_i18n( $deck['card_count'] ) ) . '</a>';
 
 			case 'shortcode':
 				return '<code>[pressprimer_flashcards_deck id="' . (int) $deck['id'] . '"]</code>';

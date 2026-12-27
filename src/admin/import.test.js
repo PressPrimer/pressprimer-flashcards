@@ -16,6 +16,15 @@ describe( 'cleanHtml', () => {
 		).toBe( '<img src="https://a.test/x.png">' );
 	} );
 
+	it( 'keeps colors, and drops them from pasted text', () => {
+		const html =
+			'<span style="color: red; position: fixed">a</span><p style="text-align: center">b</p>';
+		expect( cleanHtml( html ) ).toBe(
+			'<span style="color: red">a</span><p style="text-align: center">b</p>'
+		);
+		expect( cleanHtml( html, false ) ).toBe( 'a<p>b</p>' );
+	} );
+
 	it( 'turns the fixed spaces browsers add back into normal ones', () => {
 		expect( cleanHtml( 'a&nbsp;<b>b</b>&nbsp;c' ) ).toBe( 'a <b>b</b> c' );
 		expect( cleanHtml( 'Qui&nbsp;?' ) ).toBe( 'Qui&nbsp;?' );
@@ -54,7 +63,13 @@ describe( 'CSV', () => {
 			)
 		);
 		expect( cards ).toEqual( [
-			{ front: 'France', back: 'Paris', tags: [ 'eu', 'city' ] },
+			{
+				front: 'France',
+				back: 'Paris',
+				explanation: '',
+				categories: [],
+				tags: [ 'eu', 'city' ],
+			},
 		] );
 		expect( skipped ).toBe( 1 );
 	} );
@@ -62,6 +77,8 @@ describe( 'CSV', () => {
 	it( 'gives back the same cards after export and import', () => {
 		const cards = [
 			{
+				categories: [ 'Math > Algebra', 'Exams' ],
+				explanation: 'Because <b>so</b>',
 				front: 'a &lt; b &amp; c',
 				back: 'line<br>two',
 				tags: [ 'x', 'y' ],
@@ -69,11 +86,17 @@ describe( 'CSV', () => {
 			{ front: '<b>bold</b>, "quoted"', back: '=SUM(1)', tags: [] },
 			{ front: '-5', back: 'use &lt;b&gt; tags', tags: [] },
 			{ front: 'AT&amp;amp;T', back: '日本 é', tags: [] },
-		];
+		].map( ( card ) => ( { explanation: '', categories: [], ...card } ) );
 		expect( rowsToCards( parseCsv( cardsToCsv( cards ) ) ).cards ).toEqual(
 			cards
 		);
 		expect( cardsToCsv( cards ) ).toContain( `"'=SUM(1)"` );
+		expect(
+			cardsToCsv(
+				[ { ...cards[ 1 ], categories: [ 7 ] } ],
+				[ { id: 7, path: 'Math > Algebra' } ]
+			)
+		).toContain( '"Math > Algebra"' );
 	} );
 } );
 

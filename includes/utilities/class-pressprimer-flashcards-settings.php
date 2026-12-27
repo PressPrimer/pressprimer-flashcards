@@ -29,9 +29,85 @@ class PressPrimer_Flashcards_Settings {
 	 */
 	const DEFAULTS = [
 		'default_theme'            => 'clean',
+		'accent'                   => '',
+		'font'                     => '',
+		'font_size'                => 0,
 		'new_cards_per_session'    => 20,
 		'remove_data_on_uninstall' => false,
 	];
+
+	/**
+	 * Text sizes to choose from, in pixels; 16 is the usual size
+	 *
+	 * Assignment and Quiz offer the same ones.
+	 *
+	 * @since 1.0.0
+	 * @var int[]
+	 */
+	const FONT_SIZES = [ 14, 15, 16, 17, 18, 20 ];
+
+	/**
+	 * Fonts to choose from, the same as in PressPrimer Quiz
+	 *
+	 * None of them has to be downloaded.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array<string,array{label:string,family:string}>
+	 */
+	public static function get_fonts() {
+		return [
+			'site'      => [
+				'label'  => __( 'Your site’s font', 'pressprimer-flashcards' ),
+				'family' => 'inherit',
+			],
+			'georgia'   => [
+				'label'  => __( 'Georgia (Serif)', 'pressprimer-flashcards' ),
+				'family' => 'Georgia, "Times New Roman", Times, serif',
+			],
+			'palatino'  => [
+				'label'  => __( 'Palatino (Serif)', 'pressprimer-flashcards' ),
+				'family' => '"Palatino Linotype", "Book Antiqua", Palatino, serif',
+			],
+			'arial'     => [
+				'label'  => __( 'Arial (Sans-serif)', 'pressprimer-flashcards' ),
+				'family' => 'Arial, Helvetica, sans-serif',
+			],
+			'verdana'   => [
+				'label'  => __( 'Verdana (Sans-serif)', 'pressprimer-flashcards' ),
+				'family' => 'Verdana, Geneva, sans-serif',
+			],
+			'tahoma'    => [
+				'label'  => __( 'Tahoma (Sans-serif)', 'pressprimer-flashcards' ),
+				'family' => 'Tahoma, Geneva, sans-serif',
+			],
+			'trebuchet' => [
+				'label'  => __( 'Trebuchet MS (Sans-serif)', 'pressprimer-flashcards' ),
+				'family' => '"Trebuchet MS", Helvetica, sans-serif',
+			],
+			'courier'   => [
+				'label'  => __( 'Courier New (Monospace)', 'pressprimer-flashcards' ),
+				'family' => '"Courier New", Courier, monospace',
+			],
+		];
+	}
+
+	/**
+	 * The site-wide look, for the player
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array{accent:string,font:string,size:int} Empty values leave it to the theme.
+	 */
+	public static function get_look() {
+		$settings = self::all();
+
+		return [
+			'accent' => $settings['accent'],
+			'font'   => self::get_fonts()[ $settings['font'] ]['family'] ?? '',
+			'size'   => $settings['font_size'],
+		];
+	}
 
 	/**
 	 * Get every setting
@@ -91,6 +167,16 @@ class PressPrimer_Flashcards_Settings {
 		switch ( $key ) {
 			case 'default_theme':
 				return is_string( $value ) && isset( PressPrimer_Flashcards_Frontend::get_themes()[ $value ] ) ? $value : self::DEFAULTS[ $key ];
+
+			case 'accent':
+				return is_string( $value ) ? (string) sanitize_hex_color( $value ) : '';
+
+			case 'font':
+				return is_string( $value ) && isset( self::get_fonts()[ $value ] ) ? $value : '';
+
+			case 'font_size':
+				$size = absint( is_scalar( $value ) ? $value : 0 );
+				return in_array( $size, self::FONT_SIZES, true ) ? $size : 0;
 
 			case 'new_cards_per_session':
 				return min( 200, max( 1, absint( is_scalar( $value ) ? $value : 0 ) ) );

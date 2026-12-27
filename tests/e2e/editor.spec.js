@@ -7,10 +7,11 @@ import {
 	noSidewaysScroll,
 	openDeck,
 	rest,
-	saved,
+	save,
 	screen,
 	shot,
 	test,
+	tool,
 } from './helpers';
 
 const cells = [
@@ -27,8 +28,8 @@ test( 'write cards with the keyboard @browsers', async ( { as }, info ) => {
 	const id = await newDeck( page, 'Keys' );
 
 	await openDeck( page, id );
-	await expect( field( page, 'Front of card 1' ) ).toBeFocused();
-
+	// Typing starts before the text editor has loaded, and nothing is lost.
+	await field( page, 'Front of card 1' ).focus();
 	await page.keyboard.type( 'x < 3 & y', { delay: 4 } );
 	// Enter moves on at once: a fast typist's next letter must not land in
 	// the old field.
@@ -37,6 +38,7 @@ test( 'write cards with the keyboard @browsers', async ( { as }, info ) => {
 			front.dispatchEvent(
 				new window.KeyboardEvent( 'keydown', {
 					key: 'Enter',
+					keyCode: 13,
 					bubbles: true,
 					cancelable: true,
 				} )
@@ -53,17 +55,20 @@ test( 'write cards with the keyboard @browsers', async ( { as }, info ) => {
 	await expect( field( page, 'Front of card 2' ) ).toBeFocused();
 
 	await page.keyboard.type( 'bold ' );
-	await button( page, 'Bold' ).click();
+	await tool( page, /^Bold/ ).click();
 	await page.keyboard.type( 'word' );
 	await page.keyboard.press( 'Enter' );
 	await expect( field( page, 'Back of card 2' ) ).toBeFocused();
-	await button( page, 'Bulleted list' ).click();
+	await tool( page, /^Bullet/ ).click();
 	await page.keyboard.type( 'one' );
 	await page.keyboard.press( 'Enter' );
 	await page.keyboard.type( 'two' );
-	await page.keyboard.press( 'Tab' );
-	await page.keyboard.type( 'a, b, a' );
-	await saved( page );
+	await page.keyboard.press( 'Control+Enter' );
+	await expect( field( page, 'Front of card 3' ) ).toBeFocused();
+	await page.getByRole( 'combobox', { name: 'Tags for card 2' } ).focus();
+	await page.keyboard.type( 'a,b,a,' );
+	await page.keyboard.press( 'Escape' );
+	await save( page );
 
 	const cards = await cardsOf( page, id );
 	expect( cards ).toHaveLength( 2 );
@@ -99,8 +104,8 @@ test( 'write cards with the keyboard @browsers', async ( { as }, info ) => {
 	// Only Chromium hands a made-up clipboard to the page.
 	if ( info.project.name === 'chromium' ) {
 		const html = await field( page, 'Front of card 3' ).innerHTML();
-		expect( html ).toContain( '<b>Hi</b>' );
-		expect( html ).not.toMatch( /style|onerror|script/ );
+		expect( html ).toMatch( /<(b|strong)>Hi<\/\1>/ );
+		expect( html ).not.toMatch( /color|onerror|script/ );
 	}
 } );
 
@@ -117,12 +122,12 @@ test( 'pictures, links, theme and preview', async ( { as } ) => {
 	await openDeck( page, id );
 	await field( page, 'Front of card 2' ).click();
 	await page.keyboard.press( 'End' );
-	await button( page, 'Image' ).click();
+	await tool( page, 'Image' ).click();
 	await page.getByRole( 'tab', { name: 'Media Library' } ).click();
 	await page.locator( '.attachment' ).first().click();
 	await button( page, 'Add to card' ).click();
 	await page.waitForTimeout( 300 );
-	await saved( page );
+	await save( page );
 
 	let card = ( await cardsOf( page, id ) )[ 1 ];
 	expect( card.front ).toMatch( /^Osmosis.*<img/ );
@@ -130,22 +135,27 @@ test( 'pictures, links, theme and preview', async ( { as } ) => {
 
 	await field( page, 'Back of card 2' ).click();
 	await page.keyboard.press( 'ControlOrMeta+a' );
-	await button( page, 'Link' ).click();
-	await page.waitForTimeout( 450 );
-	await page.keyboard.type( 'example.com' );
-	await page.keyboard.press( 'Enter' );
-	await page.waitForTimeout( 500 );
-	await saved( page );
+	await tool( page, /link/ ).click();
+	await page
+		.locator( '.mce-window input' )
+		.first()
+		.fill( 'https://example.com' );
+	await page
+		.locator( '.mce-window' )
+		.getByRole( 'button', { name: 'Ok' } )
+		.first()
+		.click();
+	await save( page );
 	card = ( await cardsOf( page, id ) )[ 1 ];
 	expect( card.back ).toMatch(
-		/<a href="https:\/\/example\.com"[^>]*>Movement/
+		/<a href="https:\/\/example\.com\/?"[^>]*>Movement/
 	);
 
 	await page.locator( 'label', { hasText: /^Papercut$/ } ).click();
 	await page
 		.locator( '#pressprimer-flashcards-description' )
 		.fill( 'The parts of a cell.' );
-	await saved( page );
+	await save( page );
 	await expect.poll( preview ).toContain( 'papercut' );
 	expect( await preview() ).toContain( 'Osmosis' );
 	expect( await rest( page, `/decks/${ id }` ) ).toMatchObject( {
@@ -177,7 +187,8 @@ test( 'paste a list and import a large CSV', async ( { as } ) => {
 		.waitFor();
 	await shot( page, 'add-many-cards' );
 	await button( page, 'Add 2 cards' ).click();
-	await page.getByText( '2 cards added.' ).waitFor();
+	await page.getByText( '2 cards added.', { exact: false } ).waitFor();
+	await save( page );
 	expect(
 		( await cardsOf( page, id ) ).map( ( { front } ) => front )
 	).toEqual( [ 'Term 1', 'Term 2', 'Term 3', 'Paris', 'well-being' ] );
@@ -201,7 +212,8 @@ test( 'paste a list and import a large CSV', async ( { as } ) => {
 			buffer: Buffer.from( rows.join( '\r\n' ), 'latin1' ),
 		} );
 	await button( page, 'Add 1101 cards' ).click( { timeout: 20000 } );
-	await page.getByText( '1101 cards added.' ).waitFor( { timeout: 40000 } );
+	await page.getByText( '1101 cards added.', { exact: false } ).waitFor();
+	await save( page );
 
 	const cards = await cardsOf( page, id );
 	expect( cards ).toHaveLength( 1106 );
@@ -219,7 +231,7 @@ test( 'paste a list and import a large CSV', async ( { as } ) => {
 	const start = Date.now();
 	await page.keyboard.type( 'abcdefghij' );
 	expect( Date.now() - start, 'typing in a large deck' ).toBeLessThan( 4000 );
-	await saved( page );
+	await save( page );
 } );
 
 test( 'reorder, delete and find cards', async ( { as } ) => {
@@ -237,22 +249,24 @@ test( 'reorder, delete and find cards', async ( { as } ) => {
 	await expect.poll( () => focusedLabel( page ) ).toMatch( /Move card 2/ );
 	await page.keyboard.press( 'ArrowDown' );
 	await expect.poll( () => focusedLabel( page ) ).toMatch( /Move card 3/ );
-	await saved( page );
+	await save( page );
 	expect( await order() ).toBe( '23145678' );
 
+	await button( page, 'Collapse All' ).click();
 	await handle.dragTo(
 		page.locator( '.pressprimer-flashcards-row' ).nth( 3 )
 	);
 	await page.waitForTimeout( 200 );
-	await saved( page );
+	await save( page );
 	expect( await order() ).toBe( '31425678' );
 
-	await button( page, 'Delete card 2' ).click();
-	await button( page, 'Delete' ).click();
+	await button( page, 'Remove card 2' ).click();
+	await button( page, 'Remove' ).click();
 	await page.waitForTimeout( 150 );
-	await saved( page );
+	await save( page );
 	expect( await order() ).toBe( '3425678' );
 
+	await button( page, 'Expand All' ).click();
 	await page.getByPlaceholder( 'Find a card' ).fill( 'term 5' );
 	await expect( page.locator( '.pressprimer-flashcards-row' ) ).toHaveCount(
 		1
@@ -261,50 +275,183 @@ test( 'reorder, delete and find cards', async ( { as } ) => {
 	await page.keyboard.press( 'End' );
 	await page.keyboard.type( '!' );
 	await page.getByPlaceholder( 'Find a card' ).fill( '' );
-	await saved( page );
+	await save( page );
 	expect( ( await cardsOf( page, id ) )[ 3 ].back ).toMatch( /5.*!/ );
 } );
 
 test( 'nothing typed is lost when saving fails', async ( { as } ) => {
 	const page = await as( 'admin', { quiet: true } );
 	const id = await newDeck( page, 'Failure', 2 );
-	const back = () => button( page, 'All Decks', false ).click();
+	const click = () => button( page, 'Save Deck' ).first().click();
 
 	await openDeck( page, id );
 	await field( page, 'Front of card 3' ).click();
 	await page.keyboard.type( 'Only a front' );
-	await field( page, 'Deck title' ).focus();
-	await page.getByText( 'Add a back to save this card.' ).waitFor();
-	await back();
+	await click();
 	await page
-		.getByText( 'One card isn’t saved yet.', { exact: false } )
+		.getByText( 'Add a back to this card', { exact: false } )
 		.waitFor();
 	await expect( field( page, 'Back of card 3' ) ).toBeFocused();
+	await page.keyboard.type( 'and a back' );
+	await field( page, 'Title' ).fill( '' );
+	await click();
+	await page.getByText( 'Give the deck a title.' ).waitFor();
+	await expect( field( page, 'Title' ) ).toBeFocused();
+	await field( page, 'Title' ).fill( 'Renamed' );
 
-	await page.route( /cards|decks/, ( route ) =>
+	// The title goes through, the cards do not.
+	await page.route( /cards/, ( route ) =>
 		route.request().method() === 'GET' ? route.continue() : route.abort()
 	);
-	await page.keyboard.type( 'and a back' );
-	await field( page, 'Deck title' ).fill( 'Renamed' );
-	await page.getByText( /^Not saved\./ ).waitFor();
-	await expect( button( page, 'Try again' ) ).toHaveCount( 2 );
+	await click();
+	await page
+		.getByText( 'Not everything was saved.', { exact: false } )
+		.waitFor();
 	await expect( field( page, 'Back of card 3' ) ).toHaveText( 'and a back' );
 
-	await page.unroute( /cards|decks/ );
-	await button( page, 'Try again' ).last().click();
-	await button( page, 'Try again' ).first().click();
-	await saved( page );
+	await page.unroute( /cards/ );
+	await save( page );
 	const deck = await rest( page, `/decks/${ id }` );
 	expect( deck.title ).toBe( 'Renamed' );
-	expect( deck.cards[ 2 ].back ).toBe( 'and a back' );
+	expect( deck.cards.map( ( { back } ) => back ) ).toEqual( [
+		'Meaning <b>1</b>',
+		'Meaning <b>2</b>',
+		'and a back',
+	] );
 
-	await field( page, 'Deck title' ).fill( '' );
-	await back();
-	await page.getByText( 'Give the deck a title.' ).first().waitFor();
-	await field( page, 'Deck title' ).fill( 'Quick' );
-	await back();
+	// Leaving asks first only when something would be lost.
+	await field( page, 'Title' ).fill( 'Quick' );
+	await button( page, 'Cancel' ).first().click();
+	await page.getByText( 'Leave without saving?' ).last().waitFor();
+	await button( page, 'Keep Editing' ).click();
+	await save( page );
+	await button( page, 'Cancel' ).first().click();
 	await page.waitForURL( /flashcards-decks$/ );
 	expect( ( await rest( page, `/decks/${ id }` ) ).title ).toBe( 'Quick' );
+} );
+
+test( 'create a deck, collapse cards and resize a field', async ( { as } ) => {
+	const page = await as( 'admin' );
+
+	await page.goto( screen( 'decks', '&action=new' ) );
+	await page.getByRole( 'heading', { name: 'Create New Deck' } ).waitFor();
+	await expect( field( page, 'Title' ) ).toBeFocused();
+	await shot( page, 'editor-new', { fullPage: true } );
+	await page.keyboard.type( 'Brand new' );
+	await field( page, 'Front of card 1' ).click();
+	await page.keyboard.type( 'One' );
+	await page.keyboard.press( 'Enter' );
+	await page.keyboard.type( 'Uno' );
+	await button( page, 'Add explanation to card 1' ).click();
+	await expect( field( page, 'Explanation for card 1' ) ).toBeFocused();
+	await page.keyboard.type( 'Used for counting.' );
+	await save( page );
+	await page.getByRole( 'heading', { name: 'Edit Deck' } ).waitFor();
+	const id = Number( new URL( page.url() ).searchParams.get( 'deck' ) );
+	expect( ( await cardsOf( page, id ) )[ 0 ] ).toMatchObject( {
+		front: 'One',
+		back: 'Uno',
+		explanation: 'Used for counting.',
+	} );
+
+	// A second save changes the card instead of adding another.
+	await field( page, 'Back of card 1' ).click();
+	await page.keyboard.press( 'End' );
+	await page.keyboard.type( '!' );
+	await save( page );
+	expect( ( await cardsOf( page, id ) ).map( ( { back } ) => back ) ).toEqual(
+		[ 'Uno!' ]
+	);
+
+	const front = field( page, 'Front of card 1' );
+	const before = await front.boundingBox();
+	await page.mouse.move(
+		before.x + before.width - 4,
+		before.y + before.height - 4
+	);
+	await page.mouse.down();
+	await page.mouse.move(
+		before.x + before.width - 4,
+		before.y + before.height + 400,
+		{ steps: 5 }
+	);
+	await page.mouse.up();
+	expect( ( await front.boundingBox() ).height ).toBeGreaterThan(
+		before.height + 350
+	);
+
+	const toggle = page.getByRole( 'button', { name: /^Card 1/ } );
+	await toggle.click();
+	await expect( front ).toHaveCount( 0 );
+	await expect( toggle ).toContainText( 'OneUno!' );
+	await toggle.click();
+	await expect( front ).toHaveText( 'One' );
+} );
+
+test( 'write math and see it drawn', async ( { as } ) => {
+	const page = await as( 'admin' );
+	const id = await newDeck( page, 'Math', [
+		{ front: 'Area of a circle', back: 'x' },
+	] );
+	const katex = page.locator( '.pressprimer-flashcards-preview .katex' );
+
+	await openDeck( page, id );
+	await field( page, 'Back of card 1' ).click();
+	await page.keyboard.press( 'ControlOrMeta+a' );
+	await tool( page, 'Math' ).click();
+	await field( page, 'LaTeX' ).fill( 'a < \\pi r^2' );
+	await page
+		.locator( '.pressprimer-flashcards-math-preview .katex' )
+		.waitFor();
+	await shot( page, 'math-window' );
+	await button( page, 'Insert' ).click();
+	await expect( field( page, 'Back of card 1' ) ).toHaveText(
+		'\\(a < \\pi r^2\\)'
+	);
+	await expect( katex.first() ).toBeAttached();
+	await save( page );
+	expect( ( await cardsOf( page, id ) )[ 0 ].back ).toBe(
+		'\\(a &lt; \\pi r^2\\)'
+	);
+	await page.goto( screen( 'cards', '&s=Area+of+a+circle' ) );
+	await page.locator( '#the-list .katex' ).first().waitFor();
+} );
+
+test( 'reuse cards from the library', async ( { as } ) => {
+	const page = await as( 'admin' );
+	const word = `Shared ${ Date.now() }`;
+	const first = await newDeck( page, `${ word } source`, [
+		{
+			front: word,
+			back: 'Same everywhere',
+			categories: [ 'Reuse > Deep' ],
+		},
+	] );
+	const second = await newDeck( page, 'Borrower', 1 );
+
+	await openDeck( page, second );
+	await button( page, 'Add from Library', false ).click();
+	await page.getByRole( 'searchbox', { name: 'Search cards' } ).fill( word );
+	await page.getByRole( 'checkbox', { name: word } ).check();
+	await shot( page, 'library' );
+	await button( page, 'Add 1 card' ).click();
+	await page
+		.getByText( `Also in: ${ word } source.`, { exact: false } )
+		.waitFor();
+	await field( page, 'Back of card 2' ).click();
+	await page.keyboard.press( 'End' );
+	await page.keyboard.type( ' now' );
+	await save( page );
+	expect( ( await cardsOf( page, first ) )[ 0 ].back ).toBe(
+		'Same everywhere now'
+	);
+
+	await button( page, 'Remove card 2' ).click();
+	await page.getByText( 'It stays in your card library.' ).waitFor();
+	await button( page, 'Remove' ).click();
+	await save( page );
+	expect( await cardsOf( page, second ) ).toHaveLength( 1 );
+	expect( await cardsOf( page, first ) ).toHaveLength( 1 );
 } );
 
 test( 'teachers and learners see only what they may', async ( { as } ) => {
@@ -319,18 +466,24 @@ test( 'teachers and learners see only what they may', async ( { as } ) => {
 	).toHaveCount( 0 );
 
 	await teacher.getByRole( 'link', { name: 'Add New' } ).click();
-	await field( teacher, 'What is this deck about?' ).fill(
-		'Mine < new & deck'
-	);
-	await teacher.keyboard.press( 'Enter' );
-	await expect( field( teacher, 'Deck title' ) ).toHaveValue(
-		'Mine < new & deck'
-	);
-	await expect( field( teacher, 'Front of card 1' ) ).toBeFocused();
-	await expect( button( teacher, 'Image' ) ).toHaveCount( 0 );
+	await field( teacher, 'Title' ).fill( 'Mine < new & deck' );
+	await field( teacher, 'Front of card 1' ).click();
+	await tool( teacher, 'Math' ).waitFor();
+	await expect( tool( teacher, 'Image' ) ).toHaveCount( 0 );
+	await save( teacher );
+	await teacher.goto( screen( 'decks' ) );
+	await teacher.getByRole( 'link', { name: 'Mine < new & deck' } ).waitFor();
 
 	const learner = await as( 'learner', { quiet: true } );
-	for ( const name of [ '', 'decks', 'reports', 'settings' ] ) {
+	for ( const name of [
+		'',
+		'decks',
+		'cards',
+		'categories',
+		'tags',
+		'reports',
+		'settings',
+	] ) {
 		expect( ( await learner.goto( screen( name ) ) ).status() ).toBe( 403 );
 	}
 } );

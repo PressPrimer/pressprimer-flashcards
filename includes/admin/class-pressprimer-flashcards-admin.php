@@ -24,6 +24,7 @@ class PressPrimer_Flashcards_Admin {
 	const HANDLE        = 'pressprimer-flashcards-admin';
 	const MAIN_PAGE     = 'pressprimer-flashcards';
 	const DECKS_PAGE    = 'pressprimer-flashcards-decks';
+	const CARDS_PAGE    = 'pressprimer-flashcards-cards';
 	const REPORTS_PAGE  = 'pressprimer-flashcards-reports';
 	const SETTINGS_PAGE = 'pressprimer-flashcards-settings';
 
@@ -70,22 +71,30 @@ class PressPrimer_Flashcards_Admin {
 
 		$this->screens[ $hook ] = 'dashboard';
 
+		$categories = new PressPrimer_Flashcards_Admin_Terms( 'category' );
+		$tags       = new PressPrimer_Flashcards_Admin_Terms( 'tag' );
+
 		// The first submenu replaces the repeated top-level link.
 		$pages = [
-			'dashboard' => [ self::MAIN_PAGE, __( 'Dashboard', 'pressprimer-flashcards' ), $author_cap ],
-			'decks'     => [ self::DECKS_PAGE, __( 'Decks', 'pressprimer-flashcards' ), $author_cap ],
-			'reports'   => [ self::REPORTS_PAGE, __( 'Reports', 'pressprimer-flashcards' ), $author_cap ],
-			'settings'  => [ self::SETTINGS_PAGE, __( 'Settings', 'pressprimer-flashcards' ), PressPrimer_Flashcards_Capabilities::MANAGE_SETTINGS ],
+			'dashboard'  => [ self::MAIN_PAGE, __( 'Dashboard', 'pressprimer-flashcards' ), [ $this, 'render' ] ],
+			'decks'      => [ self::DECKS_PAGE, __( 'Decks', 'pressprimer-flashcards' ), [ $this, 'render_decks' ], [ $this, 'handle_deck_actions' ] ],
+			'cards'      => [ self::CARDS_PAGE, __( 'Cards', 'pressprimer-flashcards' ), [ $this, 'render_cards' ], [ $this, 'handle_card_actions' ] ],
+			'categories' => [ PressPrimer_Flashcards_Admin_Terms::PAGES['category'], __( 'Categories', 'pressprimer-flashcards' ), [ $categories, 'render' ], [ $categories, 'handle_actions' ] ],
+			'tags'       => [ PressPrimer_Flashcards_Admin_Terms::PAGES['tag'], __( 'Tags', 'pressprimer-flashcards' ), [ $tags, 'render' ], [ $tags, 'handle_actions' ] ],
+			'reports'    => [ self::REPORTS_PAGE, __( 'Reports', 'pressprimer-flashcards' ), [ $this, 'render' ] ],
+			'settings'   => [ self::SETTINGS_PAGE, __( 'Settings', 'pressprimer-flashcards' ), [ $this, 'render' ] ],
 		];
 
-		foreach ( $pages as $screen => list( $slug, $label, $capability ) ) {
-			$hook = add_submenu_page( self::MAIN_PAGE, $label, $label, $capability, $slug, [ $this, 'decks' === $screen ? 'render_decks' : 'render' ] );
+		foreach ( $pages as $screen => $page ) {
+			$capability = 'settings' === $screen ? PressPrimer_Flashcards_Capabilities::MANAGE_SETTINGS : $author_cap;
+			$hook       = add_submenu_page( self::MAIN_PAGE, $page[1], $page[1], $capability, $page[0], $page[2] );
 
 			if ( $hook ) {
 				$this->screens[ $hook ] = $screen;
 
-				if ( 'decks' === $screen ) {
-					add_action( 'load-' . $hook, [ $this, 'handle_deck_actions' ] );
+				// Changes happen before the screen prints anything.
+				if ( isset( $page[3] ) ) {
+					add_action( 'load-' . $hook, $page[3] );
 				}
 			}
 		}
@@ -104,13 +113,25 @@ class PressPrimer_Flashcards_Admin {
 	}
 
 	/**
+	 * Address of a card's editor
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $card_id Card id; 0 for a new card.
+	 * @return string
+	 */
+	public static function get_card_url( $card_id = 0 ) {
+		return admin_url( 'admin.php?page=' . self::CARDS_PAGE . ( $card_id ? '&action=edit&card=' . absint( $card_id ) : '&action=new' ) );
+	}
+
+	/**
 	 * The action in the address, such as edit
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return string
 	 */
-	private function get_action() {
+	public static function get_action() {
 		// Filtering must never run a bulk action left selected in the menu.
 		if ( ! empty( $_REQUEST['filter_action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only checks for presence.
 			return '';
@@ -134,7 +155,7 @@ class PressPrimer_Flashcards_Admin {
 	 * @since 1.0.0
 	 */
 	public function handle_deck_actions() {
-		$action = $this->get_action();
+		$action = self::get_action();
 
 		if ( ! in_array( $action, [ 'duplicate', 'delete' ], true ) ) {
 			return;
@@ -150,6 +171,15 @@ class PressPrimer_Flashcards_Admin {
 			$ids = [ $deck_id ];
 		} else {
 			check_admin_referer( 'bulk-decks' );
+		}
+
+		if ( 'delete' === $action && $ids ) {
+			$this->require_confirmation(
+				/* translators: %s: number of decks */
+				_n( 'Delete %s deck?', 'Delete %s decks?', count( $ids ), 'pressprimer-flashcards' ),
+				count( $ids ),
+				__( 'The cards stay in your card library. You can’t undo this.', 'pressprimer-flashcards' )
+			);
 		}
 
 		$done = 0;
@@ -183,12 +213,134 @@ class PressPrimer_Flashcards_Admin {
 	}
 
 	/**
+	 * Ask before deleting when the list's own question was not shown
+	 *
+	 * That happens when someone clicks before its script has loaded. Call it
+	 * after checking the nonce.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $title   Question with %s for the number.
+	 * @param int    $count   How many would be deleted.
+	 * @param string $content What deleting does.
+	 */
+	private function require_confirmation( $title, $count, $content ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The caller checked it.
+		if ( ! empty( $_REQUEST['confirmed'] ) ) {
+			return;
+		}
+
+		$title = sprintf( $title, number_format_i18n( $count ) );
+
+		wp_die(
+			'<h1>' . esc_html( $title ) . '</h1><p>' . esc_html( $content ) . '</p><p><a class="button" href="' . esc_url( add_query_arg( 'confirmed', 1 ) ) . '">' . esc_html__( 'Delete', 'pressprimer-flashcards' ) . '</a></p>',
+			esc_html( $title ),
+			[
+				'response'  => 200,
+				'back_link' => true,
+			]
+		);
+	}
+
+	/**
+	 * Delete cards or add them to a category, then return to the list
+	 *
+	 * @since 1.0.0
+	 */
+	public function handle_card_actions() {
+		$action   = self::get_action();
+		$category = preg_match( '/^category_(\d+)$/', $action, $found ) ? PressPrimer_Flashcards_Term::get( (int) $found[1] ) : null;
+
+		if ( 'delete' !== $action && ! $category ) {
+			return;
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Checked below, once the kind of request is known.
+		$card_id = isset( $_REQUEST['card'] ) ? absint( $_REQUEST['card'] ) : 0;
+		$ids     = isset( $_REQUEST['cards'] ) ? array_map( 'absint', (array) wp_unslash( $_REQUEST['cards'] ) ) : [];
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		if ( $card_id ) {
+			check_admin_referer( 'pressprimer_flashcards_delete_card_' . $card_id );
+			$ids = [ $card_id ];
+		} else {
+			check_admin_referer( 'bulk-cards' );
+		}
+
+		if ( ! $category && $ids ) {
+			$this->require_confirmation(
+				/* translators: %s: number of cards */
+				_n( 'Delete %s card?', 'Delete %s cards?', count( $ids ), 'pressprimer-flashcards' ),
+				count( $ids ),
+				__( 'This removes them from every deck and deletes learners’ progress on them. You can’t undo this.', 'pressprimer-flashcards' )
+			);
+		}
+
+		$done = 0;
+
+		foreach ( PressPrimer_Flashcards_Card::get_many( $ids ) as $card ) {
+			if ( ! PressPrimer_Flashcards_Capabilities::can_edit_card( $card ) ) {
+				continue;
+			}
+
+			if ( $category ) {
+				PressPrimer_Flashcards_Term::add_to_card( $card['id'], $category['id'] );
+			} else {
+				PressPrimer_Flashcards_Card::delete( $card );
+			}
+
+			++$done;
+		}
+
+		wp_safe_redirect(
+			add_query_arg(
+				[
+					'page'  => self::CARDS_PAGE,
+					'done'  => $category ? 'categorized' : 'delete',
+					'count' => $done,
+				],
+				admin_url( 'admin.php' )
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Print the card library, or the container for the editor
+	 *
+	 * @since 1.0.0
+	 */
+	public function render_cards() {
+		if ( in_array( self::get_action(), [ 'new', 'edit' ], true ) ) {
+			$this->render();
+			return;
+		}
+
+		$table = new PressPrimer_Flashcards_Cards_List_Table();
+		$table->prepare_items();
+
+		echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__( 'Cards', 'pressprimer-flashcards' ) . '</h1> <a href="' . esc_url( self::get_card_url() ) . '" class="page-title-action">' . esc_html__( 'Add New', 'pressprimer-flashcards' ) . '</a><hr class="wp-header-end"><div id="pressprimer-flashcards-prompt"></div>';
+		$this->render_notice(
+			[
+				/* translators: %s: number of cards */
+				'delete'      => _n_noop( '%s card deleted.', '%s cards deleted.', 'pressprimer-flashcards' ),
+				/* translators: %s: number of cards */
+				'categorized' => _n_noop( '%s card added to the category.', '%s cards added to the category.', 'pressprimer-flashcards' ),
+			]
+		);
+		echo '<form method="get" id="pressprimer-flashcards-cards"><input type="hidden" name="page" value="' . esc_attr( self::CARDS_PAGE ) . '">';
+		$table->search_box( __( 'Search Cards', 'pressprimer-flashcards' ), 'pressprimer-flashcards-cards' );
+		$table->display();
+		echo '</form><div id="pressprimer-flashcards-admin"></div></div>';
+	}
+
+	/**
 	 * Print the deck list, or the container for the editor
 	 *
 	 * @since 1.0.0
 	 */
 	public function render_decks() {
-		if ( in_array( $this->get_action(), [ 'new', 'edit' ], true ) ) {
+		if ( in_array( self::get_action(), [ 'new', 'edit' ], true ) ) {
 			$this->render();
 			return;
 		}
@@ -197,7 +349,14 @@ class PressPrimer_Flashcards_Admin {
 		$table->prepare_items();
 
 		echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__( 'Decks', 'pressprimer-flashcards' ) . '</h1> <a href="' . esc_url( self::get_deck_url() ) . '" class="page-title-action">' . esc_html__( 'Add New', 'pressprimer-flashcards' ) . '</a><hr class="wp-header-end"><div id="pressprimer-flashcards-prompt"></div>';
-		$this->render_deck_notice();
+		$this->render_notice(
+			[
+				/* translators: %s: number of decks */
+				'delete'    => _n_noop( '%s deck deleted. The cards are still in your library.', '%s decks deleted. The cards are still in your library.', 'pressprimer-flashcards' ),
+				/* translators: %s: number of decks */
+				'duplicate' => _n_noop( '%s deck duplicated. The copy is a draft with the same cards.', '%s decks duplicated. The copies are drafts with the same cards.', 'pressprimer-flashcards' ),
+			]
+		);
 		echo '<form method="get" id="pressprimer-flashcards-decks"><input type="hidden" name="page" value="' . esc_attr( self::DECKS_PAGE ) . '">';
 		$table->search_box( __( 'Search Decks', 'pressprimer-flashcards' ), 'pressprimer-flashcards-decks' );
 		$table->display();
@@ -208,25 +367,21 @@ class PressPrimer_Flashcards_Admin {
 	 * Say what the last action did
 	 *
 	 * @since 1.0.0
+	 *
+	 * @param array[] $messages Action => message from _n_noop(), with a count.
 	 */
-	private function render_deck_notice() {
+	private function render_notice( array $messages ) {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only chooses a message.
 		$done  = isset( $_GET['done'] ) ? sanitize_key( wp_unslash( $_GET['done'] ) ) : '';
 		$count = isset( $_GET['count'] ) ? absint( $_GET['count'] ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-		if ( ! $count || ! in_array( $done, [ 'delete', 'duplicate' ], true ) ) {
+		if ( ! $count || ! isset( $messages[ $done ] ) ) {
 			return;
 		}
 
-		$text = 'delete' === $done
-			/* translators: %s: number of decks */
-			? _n( '%s deck deleted.', '%s decks deleted.', $count, 'pressprimer-flashcards' )
-			/* translators: %s: number of decks */
-			: _n( '%s deck duplicated. The copy is a draft.', '%s decks duplicated. The copies are drafts.', $count, 'pressprimer-flashcards' );
-
 		wp_admin_notice(
-			esc_html( sprintf( $text, number_format_i18n( $count ) ) ),
+			esc_html( sprintf( translate_nooped_plural( $messages[ $done ], $count, 'pressprimer-flashcards' ), number_format_i18n( $count ) ) ),
 			[
 				'type'        => 'success',
 				'dismissible' => true,
@@ -258,17 +413,26 @@ class PressPrimer_Flashcards_Admin {
 			return;
 		}
 
+		// These print everything in PHP.
+		if ( in_array( $this->screens[ $hook ], [ 'categories', 'tags' ], true ) ) {
+			wp_enqueue_style( self::HANDLE . '-reset', PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/css/admin-reset.css', [], PRESSPRIMER_FLASHCARDS_VERSION );
+			return;
+		}
+
 		$asset      = require $asset_file;
 		$can_upload = current_user_can( 'upload_files' );
 		$screen     = $this->screens[ $hook ];
 		$user_id    = get_current_user_id();
+		$editing    = in_array( $screen, [ 'decks', 'cards' ], true ) && in_array( self::get_action(), [ 'new', 'edit' ], true );
 
-		if ( 'decks' === $screen ) {
-			$screen = in_array( $this->get_action(), [ 'new', 'edit' ], true ) ? 'editor' : 'decks';
-		}
+		if ( $editing ) {
+			$screen = 'decks' === $screen ? 'editor' : 'card';
 
-		if ( 'editor' === $screen && $can_upload ) {
-			wp_enqueue_media();
+			wp_enqueue_editor();
+
+			if ( $can_upload ) {
+				wp_enqueue_media();
+			}
 		}
 
 		wp_enqueue_style( self::HANDLE . '-reset', PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/css/admin-reset.css', [], PRESSPRIMER_FLASHCARDS_VERSION );
@@ -287,11 +451,14 @@ class PressPrimer_Flashcards_Admin {
 				'canUpload'   => $can_upload ? '1' : '',
 				'theme'       => PressPrimer_Flashcards_Settings::get( 'default_theme' ),
 				'settings'    => current_user_can( PressPrimer_Flashcards_Capabilities::MANAGE_SETTINGS ) ? wp_json_encode( PressPrimer_Flashcards_Settings::all() ) : '',
+				'fonts'       => wp_json_encode( PressPrimer_Flashcards_Settings::get_fonts() ),
 				'images'      => PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/images/',
 				'urls'        => [
 					'dashboard' => admin_url( 'admin.php?page=' . self::MAIN_PAGE ),
 					'decks'     => admin_url( 'admin.php?page=' . self::DECKS_PAGE ),
 					'newDeck'   => self::get_deck_url(),
+					'cards'     => admin_url( 'admin.php?page=' . self::CARDS_PAGE ),
+					'newCard'   => self::get_card_url(),
 					'reports'   => admin_url( 'admin.php?page=' . self::REPORTS_PAGE ),
 					'settings'  => admin_url( 'admin.php?page=' . self::SETTINGS_PAGE ),
 				],

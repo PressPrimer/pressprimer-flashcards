@@ -83,7 +83,7 @@ function pressprimer_flashcards_maybe_remove_site_data() {
 function pressprimer_flashcards_drop_tables() {
 	global $wpdb;
 
-	foreach ( array( 'decks', 'cards', 'progress', 'study_days' ) as $table ) {
+	foreach ( array( 'decks', 'cards', 'deck_cards', 'terms', 'card_terms', 'progress', 'study_days' ) as $table ) {
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'pressprimer_flashcards_' . $table ) );
 	}
 }

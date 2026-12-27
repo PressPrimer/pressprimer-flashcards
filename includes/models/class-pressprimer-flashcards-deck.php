@@ -190,7 +190,9 @@ class PressPrimer_Flashcards_Deck {
 	}
 
 	/**
-	 * Delete a deck with its cards and all progress on it
+	 * Delete a deck
+	 *
+	 * Its cards stay in the library, and learners keep their progress on them.
 	 *
 	 * @since 1.0.0
 	 *
@@ -201,8 +203,7 @@ class PressPrimer_Flashcards_Deck {
 
 		$id = absint( $id );
 
-		$wpdb->delete( PressPrimer_Flashcards_Schema::table( 'progress' ), [ 'deck_id' => $id ] );
-		$wpdb->delete( PressPrimer_Flashcards_Schema::table( 'cards' ), [ 'deck_id' => $id ] );
+		$wpdb->delete( PressPrimer_Flashcards_Schema::table( 'deck_cards' ), [ 'deck_id' => $id ] );
 		$wpdb->delete( PressPrimer_Flashcards_Schema::table( 'decks' ), [ 'id' => $id ] );
 	}
 
@@ -220,7 +221,7 @@ class PressPrimer_Flashcards_Deck {
 			$wpdb->prepare(
 				'UPDATE %i SET card_count = ( SELECT COUNT(*) FROM %i WHERE deck_id = %d ), updated_at = %s WHERE id = %d',
 				PressPrimer_Flashcards_Schema::table( 'decks' ),
-				PressPrimer_Flashcards_Schema::table( 'cards' ),
+				PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
 				$id,
 				current_time( 'mysql', true ),
 				$id
@@ -263,7 +264,7 @@ class PressPrimer_Flashcards_Deck {
 	}
 
 	/**
-	 * Copy a deck and its cards as a draft
+	 * Copy a deck as a draft that holds the same cards
 	 *
 	 * @since 1.0.0
 	 *
@@ -284,18 +285,12 @@ class PressPrimer_Flashcards_Deck {
 			),
 			$author_id
 		);
-		$cards = PressPrimer_Flashcards_Card::get_by_deck( $deck['id'] );
 
-		if ( is_wp_error( $copy ) || ! $cards ) {
+		if ( is_wp_error( $copy ) ) {
 			return $copy;
 		}
 
-		$created = PressPrimer_Flashcards_Card::create_many( $copy['id'], $cards );
-
-		if ( is_wp_error( $created ) ) {
-			self::delete( $copy['id'] );
-			return $created;
-		}
+		PressPrimer_Flashcards_Card::attach( $copy['id'], PressPrimer_Flashcards_Card::get_ids( $deck['id'] ) );
 
 		return self::get( $copy['id'] );
 	}

@@ -61,7 +61,7 @@ class PressPrimer_Flashcards_Prompts {
 	 * @since 1.0.0
 	 *
 	 * @param int    $user_id User.
-	 * @param string $screen  Screen: dashboard, decks, editor, reports or settings.
+	 * @param string $screen  Screen: dashboard, decks, editor, cards, card, reports or settings.
 	 * @return array{type:string,count:int} Type is milestone, review or empty.
 	 */
 	public static function get( $user_id, $screen ) {
@@ -98,7 +98,7 @@ class PressPrimer_Flashcards_Prompts {
 		$allowed = apply_filters( 'pressprimer_flashcards_show_engagement_prompts', true );
 
 		// Never in the way of the setup tour or of someone writing cards.
-		if ( ! $allowed || 'editor' === $screen || 'done' !== PressPrimer_Flashcards_Onboarding::get_step() ) {
+		if ( ! $allowed || in_array( $screen, [ 'editor', 'card' ], true ) || 'done' !== PressPrimer_Flashcards_Onboarding::get_step() ) {
 			return '';
 		}
 

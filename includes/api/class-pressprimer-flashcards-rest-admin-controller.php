@@ -49,6 +49,8 @@ class PressPrimer_Flashcards_REST_Admin_Controller {
 			[ '/reports/activity', 'GET', 'get_activity', $author ],
 			[ '/reports/decks', 'GET', 'get_deck_report', $author ],
 			[ '/reports/decks/(?P<id>\\d+)/cards', 'GET', 'get_card_report', $author ],
+			[ '/reports/terms', 'GET', 'get_term_report', $author ],
+			[ '/reports/terms/(?P<id>\\d+)/cards', 'GET', 'get_term_card_report', $author ],
 			[ '/status', 'GET', 'get_status', $settings ],
 			[ '/status/repair', 'POST', 'repair', $settings ],
 			[ '/onboarding', 'POST', 'save_onboarding', $author ],
@@ -70,17 +72,6 @@ class PressPrimer_Flashcards_REST_Admin_Controller {
 	}
 
 	/**
-	 * Whose decks the user may see results for
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return int Author id; 0 for everyone's.
-	 */
-	private function get_scope() {
-		return current_user_can( PressPrimer_Flashcards_Capabilities::MANAGE_ALL ) ? 0 : get_current_user_id();
-	}
-
-	/**
 	 * Dashboard figures
 	 *
 	 * @since 1.0.0
@@ -88,7 +79,7 @@ class PressPrimer_Flashcards_REST_Admin_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function get_dashboard() {
-		$scope = $this->get_scope();
+		$scope = PressPrimer_Flashcards_Capabilities::get_author_scope();
 
 		return rest_ensure_response(
 			[
@@ -118,7 +109,7 @@ class PressPrimer_Flashcards_REST_Admin_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function get_activity( $request ) {
-		return rest_ensure_response( PressPrimer_Flashcards_Reports::get_activity( absint( $request['days'] ?? 90 ), $this->get_scope() ) );
+		return rest_ensure_response( PressPrimer_Flashcards_Reports::get_activity( absint( $request['days'] ?? 90 ), PressPrimer_Flashcards_Capabilities::get_author_scope() ) );
 	}
 
 	/**
@@ -150,7 +141,7 @@ class PressPrimer_Flashcards_REST_Admin_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function get_deck_report( $request ) {
-		$scope = $this->get_scope();
+		$scope = PressPrimer_Flashcards_Capabilities::get_author_scope();
 
 		return rest_ensure_response(
 			PressPrimer_Flashcards_Reports::get_decks(
@@ -181,6 +172,49 @@ class PressPrimer_Flashcards_REST_Admin_Controller {
 		}
 
 		return rest_ensure_response( PressPrimer_Flashcards_Reports::get_hard_cards( [ 'deck_id' => $deck['id'] ] ) );
+	}
+
+	/**
+	 * Results for each category or tag
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function get_term_report( $request ) {
+		return rest_ensure_response(
+			PressPrimer_Flashcards_Reports::get_terms(
+				[
+					'taxonomy'  => sanitize_key( (string) $request['taxonomy'] ),
+					'author_id' => PressPrimer_Flashcards_Capabilities::get_author_scope(),
+					'search'    => PressPrimer_Flashcards_Deck::plain_text( sanitize_text_field( (string) $request['search'] ) ),
+					'orderby'   => sanitize_key( (string) $request['orderby'] ),
+					'order'     => sanitize_key( (string) $request['order'] ),
+					'page'      => absint( $request['page'] ?? 1 ),
+				]
+			)
+		);
+	}
+
+	/**
+	 * The cards learners forget most in one category or tag
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function get_term_card_report( $request ) {
+		return rest_ensure_response(
+			PressPrimer_Flashcards_Reports::get_hard_cards(
+				[
+					// 0 would mean every card.
+					'term_id'   => max( 1, absint( $request['id'] ) ),
+					'author_id' => PressPrimer_Flashcards_Capabilities::get_author_scope(),
+				]
+			)
+		);
 	}
 
 	/**

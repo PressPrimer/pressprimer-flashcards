@@ -6,11 +6,16 @@ import { mountPoint } from '../player/mount';
 
 const { cssUrl } = window.pressprimer_flashcards_player || {};
 
-function Preview( { theme, accent, card, tint } ) {
+function Preview( { theme, accent, look, card, tint } ) {
 	const [ flipped, setFlipped ] = useState( false );
 
 	return (
-		<Frame theme={ theme } accent={ accent } data-tint={ tint }>
+		<Frame
+			theme={ theme }
+			accent={ accent }
+			look={ look }
+			data-tint={ tint }
+		>
 			<div className="study">
 				<div className="stage" data-more="2">
 					<Card
@@ -37,7 +42,7 @@ function Preview( { theme, accent, card, tint } ) {
 /**
  * The card as learners see it, drawn by the player's own components.
  *
- * @param {Object} props Theme, accent, card and tint.
+ * @param {Object} props Theme, accent, look, card and tint.
  */
 export default function CardPreview( props ) {
 	const host = useRef();

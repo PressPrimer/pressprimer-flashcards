@@ -43,11 +43,12 @@
 	--good: #11734b;
 	--easy: #1f5fbf;
 	--space: 0;
+	--scale: 1;
 
 	container-type: inline-size;
 	color: var(--text);
 	font-family: inherit;
-	font-size: 16px;
+	font-size: calc(16px * var(--scale));
 	font-weight: 400;
 	font-style: normal;
 	line-height: 1.5;
@@ -474,6 +475,7 @@ h2:focus:not(:focus-visible),
 .scroll {
 	display: flex;
 	flex: 1;
+	flex-direction: column;
 	min-block-size: 0;
 	overflow: auto;
 	padding: 12px clamp(20px, 6cqi, 48px) 40px;
@@ -490,31 +492,54 @@ h2:focus:not(:focus-visible),
 }
 
 [data-size="short"] .content {
-	font-size: clamp(28px, 7cqi, 46px);
+	font-size: calc(clamp(28px, 7cqi, 46px) * var(--scale));
 	line-height: 1.15;
 	text-wrap: balance;
 }
 
 [data-size="medium"] .content {
-	font-size: clamp(20px, 4cqi, 27px);
+	font-size: calc(clamp(20px, 4cqi, 27px) * var(--scale));
 	text-wrap: pretty;
 }
 
 [data-size="long"] .content {
-	font-size: 18px;
+	font-size: calc(18px * var(--scale));
 	font-weight: 400;
 	line-height: 1.5;
 	text-align: start;
 }
 
+/* What the author adds to the answer */
+.explanation {
+	flex: none;
+	margin-block-start: 18px;
+	padding-block-start: 14px;
+	border-block-start: 1px solid;
+	border-color: color-mix(in srgb, currentcolor 25%, transparent);
+	font-family: var(--card-font);
+	font-size: calc(16px * var(--scale));
+	font-weight: 400;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.explanation strong:first-child {
+	display: block;
+	margin-block-end: 2px;
+	font-weight: 700;
+}
+
+.explanation > div > *,
 .content > * {
 	margin: 0 0 0.6em;
 }
 
+.explanation > div > :last-child,
 .content > :last-child {
 	margin-block-end: 0;
 }
 
+.explanation img,
 .content img {
 	display: block;
 	max-inline-size: 100%;
@@ -526,11 +551,14 @@ h2:focus:not(:focus-visible),
 	object-fit: contain;
 }
 
+.explanation a,
 .content a {
 	color: inherit;
 	text-underline-offset: 0.15em;
 }
 
+.explanation code,
+.explanation pre,
 .content code,
 .content pre {
 	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -540,6 +568,36 @@ h2:focus:not(:focus-visible),
 .content pre {
 	overflow: auto;
 	text-align: start;
+}
+
+.katex-display {
+	overflow: auto hidden;
+	margin-block: 0.5em;
+	padding-block: 2px;
+}
+
+.feedback {
+	position: absolute;
+	inset-block-end: 12px;
+	inset-inline: 12px;
+	z-index: 3;
+	inline-size: fit-content;
+	max-inline-size: 100%;
+	margin-inline: auto;
+	padding: 6px 16px;
+	border-radius: 99px;
+	background: var(--text);
+	color: var(--room, #fff);
+	font-size: 14px;
+	font-weight: 600;
+	text-align: center;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.2s;
+}
+
+.feedback[data-show] {
+	opacity: 1;
 }
 
 .swipe-hint {
@@ -846,7 +904,37 @@ h2:focus:not(:focus-visible),
 }
 
 [data-theme="midnight"] .swipe-hint,
-[data-theme="chalk"] .swipe-hint {
+[data-theme="chalk"] .katex-display {
+	overflow: auto hidden;
+	margin-block: 0.5em;
+	padding-block: 2px;
+}
+
+.feedback {
+	position: absolute;
+	inset-block-end: 12px;
+	inset-inline: 12px;
+	z-index: 3;
+	inline-size: fit-content;
+	max-inline-size: 100%;
+	margin-inline: auto;
+	padding: 6px 16px;
+	border-radius: 99px;
+	background: var(--text);
+	color: var(--room, #fff);
+	font-size: 14px;
+	font-weight: 600;
+	text-align: center;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.2s;
+}
+
+.feedback[data-show] {
+	opacity: 1;
+}
+
+.swipe-hint {
 	color: #10141f;
 }
 

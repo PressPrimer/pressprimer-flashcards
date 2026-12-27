@@ -16,26 +16,54 @@ import {
 	message,
 } from 'antd';
 import {
-	ArrowLeftOutlined,
+	AppstoreAddOutlined,
 	DownloadOutlined,
 	ImportOutlined,
 } from '@ant-design/icons';
 import AddManyModal from './AddManyModal';
+import { fieldId } from './CardFields';
 import CardPreview from './CardPreview';
-import CardRow, { fieldId } from './CardRow';
-import { BATCH, api, boot, shortcode } from './api';
+import CardRow from './CardRow';
+import EditorHeader, { EditorButtons } from './EditorHeader';
+import LibraryModal from './LibraryModal';
+import {
+	BATCH,
+	NO_TERMS,
+	api,
+	boot,
+	deckUrl,
+	getTerms,
+	shortcode,
+} from './api';
 import { downloadCsv } from './csv';
 import { statuses } from './statuses';
 import { toPlain } from './text';
 import ThemePicker from './ThemePicker';
+import { useUnsaved } from './unsaved';
 
-const DECK_DELAY = 700;
+// A longer deck opens as a list, so it is easy to look over.
+const OPEN_CARDS = 25;
+const NEW_DECK = {
+	title: '',
+	description: '',
+	status: 'draft',
+	theme: '',
+	accent: '',
+};
 
 let lastKey = 0;
 const toRow = ( card ) => ( {
 	front: '',
 	back: '',
+	explanation: '',
+	categories: [],
 	tags: [],
+	decks: 0,
+	in_decks: [],
+	editable: true,
+	open: true,
+	// Whether the server has it in this deck.
+	linked: false,
 	...card,
 	key: `card${ ++lastKey }`,
 	// Edits since the last save: the row is saved when these match.
@@ -43,33 +71,40 @@ const toRow = ( card ) => ( {
 	saved: 0,
 	problem: '',
 } );
-const isEmpty = ( card ) => ! card.id && ! card.front && ! card.back;
+const isEmpty = ( card ) =>
+	! card.id && ! card.front && ! card.back && ! card.explanation;
+const isChanged = ( card ) => ! card.linked || card.version !== card.saved;
 // At once, so the next letter someone types lands in the right field.
 const focusNow = ( id ) => document.getElementById( id )?.focus();
 // After React has moved or removed a row.
 const focusOn = ( id ) => window.requestAnimationFrame( () => focusNow( id ) );
 
 /**
- * Edit one deck. Everything saves by itself, one request at a time, so cards
- * reach the server in the order they were written.
+ * Create or edit a deck. Nothing is saved until someone clicks Save Deck.
  *
  * @param {Object}   props
- * @param {number}   props.deckId  Deck id.
- * @param {Function} props.onState Told what is saved: id, title, cards, status.
+ * @param {number}   props.deckId  Deck id; 0 for a new deck.
+ * @param {Function} props.onState Told what is on screen: id, title, cards,
+ *                                 status, and whether all of it is saved.
  */
-export default function DeckEditor( { deckId, onState } ) {
-	const [ deck, setDeck ] = useState( null );
+export default function DeckEditor( { deckId: startId, onState } ) {
+	const [ deckId, setDeckId ] = useState( startId );
+	const [ deck, setDeck ] = useState( startId ? null : NEW_DECK );
 	const [ failed, setFailed ] = useState( '' );
 	const [ cards, setCardState ] = useState( [] );
+	const [ terms, setTerms ] = useState( NO_TERMS );
 	const [ active, setActive ] = useState( '' );
 	const [ query, setQuery ] = useState( '' );
-	const [ addingMany, setAddingMany ] = useState( false );
-	const [ jobs, setJobs ] = useState( 0 );
-	const [ deckProblem, setDeckProblem ] = useState( '' );
+	const [ adding, setAdding ] = useState( '' );
+	const [ problem, setProblem ] = useState( '' );
+	const [ untitled, setUntitled ] = useState( false );
+	const [ saving, setSaving ] = useState( false );
+	const [ dirty, setDirty ] = useState( false );
+	const [ leave, question ] = useUnsaved( dirty );
 	const current = useRef( [] );
-	const changes = useRef( {} );
-	const timer = useRef();
-	const chain = useRef( Promise.resolve() );
+	const removed = useRef( [] );
+	// Counts changes, so one made during a save isn't taken for saved.
+	const revision = useRef( 0 );
 
 	const setCards = useCallback( ( update ) => {
 		const next = update( current.current );
@@ -91,133 +126,42 @@ export default function DeckEditor( { deckId, onState } ) {
 		[ setCards ]
 	);
 
-	const enqueue = useCallback( ( job ) => {
-		setJobs( ( count ) => count + 1 );
-
-		const result = chain.current.then( job );
-
-		chain.current = result
-			.catch( () => {} )
-			.then( () => setJobs( ( count ) => count - 1 ) );
-
-		return result;
+	const touch = useCallback( () => {
+		revision.current++;
+		setDirty( true );
 	}, [] );
 
-	const load = useCallback( async () => {
-		setFailed( '' );
-
-		try {
-			const { cards: list, ...data } = await api( `/decks/${ deckId }` );
-
-			setCards( () => list.map( toRow ) );
-			setDeck( data );
-		} catch ( error ) {
-			setFailed( error.message );
-		}
-	}, [ deckId, setCards ] );
-
 	useEffect( () => {
-		load();
-	}, [ load ] );
+		getTerms().then( setTerms, () => {} );
 
-	const loaded = Boolean( deck );
+		if ( ! startId ) {
+			setCards( () => [] );
+			return;
+		}
+
+		api( `/decks/${ startId }` ).then(
+			( { cards: list, ...data } ) => {
+				setCards( () =>
+					list.map( ( card ) =>
+						toRow( {
+							...card,
+							linked: true,
+							open: list.length <= OPEN_CARDS,
+						} )
+					)
+				);
+				setDeck( data );
+			},
+			( error ) => setFailed( error.message )
+		);
+	}, [ startId, setCards ] );
 
 	// A new deck is ready to type in.
 	useEffect( () => {
-		if ( loaded && isEmpty( current.current[ 0 ] ) ) {
-			focusNow( fieldId( current.current[ 0 ].key, 'front' ) );
+		if ( ! startId ) {
+			focusNow( 'pressprimer-flashcards-title' );
 		}
-	}, [ loaded ] );
-
-	const saveOrder = useCallback(
-		() =>
-			enqueue( () =>
-				api( `/decks/${ deckId }/order`, 'PUT', {
-					ids: current.current
-						.map( ( { id } ) => id )
-						.filter( Boolean ),
-				} )
-			).catch( ( error ) => message.error( error.message ) ),
-		[ deckId, enqueue ]
-	);
-
-	const saveCard = useCallback(
-		( key ) => {
-			const find = () =>
-				current.current.find( ( card ) => card.key === key );
-			const card = find();
-
-			if ( ! card || isEmpty( card ) || card.version === card.saved ) {
-				return;
-			}
-
-			if ( ! card.front || ! card.back ) {
-				patch( key, {
-					failed: false,
-					problem: card.front
-						? __(
-								'Add a back to save this card.',
-								'pressprimer-flashcards'
-						  )
-						: __(
-								'Add a front to save this card.',
-								'pressprimer-flashcards'
-						  ),
-				} );
-				return;
-			}
-
-			enqueue( async () => {
-				// Read again: it may have changed, or been deleted, while waiting.
-				const { id, front, back, tags, version, saved } = find() || {};
-
-				if ( ! front || ! back || version === saved ) {
-					return;
-				}
-
-				try {
-					if ( id ) {
-						await api( `/cards/${ id }`, 'PUT', {
-							front,
-							back,
-							tags,
-						} );
-						patch( key, { saved: version, problem: '' } );
-						return;
-					}
-
-					const [ created ] = await api(
-						`/decks/${ deckId }/cards`,
-						'POST',
-						{ cards: [ { front, back, tags } ] }
-					);
-
-					patch( key, {
-						id: created.id,
-						saved: version,
-						problem: '',
-					} );
-
-					const known = current.current.filter( ( item ) => item.id );
-
-					// The server adds to the end; this card may sit earlier.
-					if ( known[ known.length - 1 ].key !== key ) {
-						saveOrder();
-					}
-				} catch ( error ) {
-					patch( key, {
-						failed: true,
-						problem: sprintf(
-							/* translators: %s: reason */
-							__( 'Not saved. %s', 'pressprimer-flashcards' ),
-							error.message
-						),
-					} );
-				}
-			} );
-		},
-		[ deckId, enqueue, patch, saveOrder ]
-	);
+	}, [ startId ] );
 
 	const actions = useMemo( () => {
 		const indexOf = ( key ) =>
@@ -237,7 +181,7 @@ export default function DeckEditor( { deckId, onState } ) {
 
 				return next;
 			} );
-			saveOrder();
+			touch();
 
 			return true;
 		};
@@ -252,13 +196,17 @@ export default function DeckEditor( { deckId, onState } ) {
 						version: card.version + 1,
 						problem: '',
 					} );
+					touch();
 				}
 			},
-			save: saveCard,
 			focus: setActive,
+			toggle: ( key ) =>
+				patch( key, {
+					open: ! current.current[ indexOf( key ) ].open,
+				} ),
 			goTo: ( key, side ) => focusNow( fieldId( key, side ) ),
 			goToNext: ( key ) => {
-				// A search may hide the cards in between.
+				// Cards in between may be collapsed or hidden by a search.
 				const next = current.current
 					.slice( indexOf( key ) + 1 )
 					.find( ( card ) =>
@@ -278,166 +226,46 @@ export default function DeckEditor( { deckId, onState } ) {
 				move( indexOf( key ), indexOf( target ) ),
 			remove: ( key ) => {
 				const index = indexOf( key );
-				const removed = current.current[ index ];
+				const { id, linked } = current.current[ index ];
+
+				if ( linked ) {
+					removed.current.push( id );
+				}
 
 				setCards( ( list ) =>
 					list.filter( ( card ) => card.key !== key )
 				);
-				focusOn(
-					fieldId(
-						current.current[
-							Math.min( index, current.current.length - 1 )
-						].key,
-						'front'
-					)
-				);
+				touch();
 
-				if ( removed.id ) {
-					enqueue( () =>
-						api( `/cards/${ removed.id }`, 'DELETE' )
-					).catch( ( error ) => {
-						message.error( error.message );
-						setCards( ( list ) => [
-							...list.slice( 0, index ),
-							removed,
-							...list.slice( index ),
-						] );
-					} );
-				}
+				const next =
+					current.current[
+						Math.min( index, current.current.length - 1 )
+					];
+
+				focusOn(
+					fieldId( next.key, isEmpty( next ) ? 'front' : 'move' )
+				);
 			},
 		};
-	}, [ enqueue, patch, saveCard, saveOrder, setCards ] );
+	}, [ patch, setCards, touch ] );
 
-	const saveDeck = useCallback( () => {
-		clearTimeout( timer.current );
-
-		if (
-			! Object.keys( changes.current ).length ||
-			changes.current.title?.trim() === ''
-		) {
-			return;
-		}
-
-		const sent = changes.current;
-
-		changes.current = {};
-		enqueue( () => api( `/decks/${ deckId }`, 'PUT', sent ) ).then(
-			() => setDeckProblem( '' ),
-			( error ) => {
-				// Keep them for the next try, under anything newer.
-				changes.current = { ...sent, ...changes.current };
-				setDeckProblem( error.message );
-			}
-		);
-	}, [ deckId, enqueue ] );
-
-	const changeDeck = ( values ) => {
-		setDeck( { ...deck, ...values } );
-		changes.current = { ...changes.current, ...values };
-		clearTimeout( timer.current );
-		timer.current = setTimeout( saveDeck, DECK_DELAY );
-	};
-
-	const addMany = async ( list ) => {
-		let added = 0;
-
-		try {
-			while ( added < list.length ) {
-				const batch = list.slice( added, added + BATCH );
-				const created = await enqueue( () =>
-					api( `/decks/${ deckId }/cards`, 'POST', { cards: batch } )
-				);
-
-				added += batch.length;
-				setCards( ( all ) => {
-					const at = isEmpty( all[ all.length - 1 ] )
-						? all.length - 1
-						: all.length;
-
-					return [
-						...all.slice( 0, at ),
-						...created.map( toRow ),
-						...all.slice( at ),
-					];
-				} );
-			}
-		} catch ( error ) {
-			message.error(
-				sprintf(
-					/* translators: 1: cards added, 2: cards in the list, 3: reason */
-					__(
-						'%1$d of %2$d cards were added. %3$s',
-						'pressprimer-flashcards'
-					),
-					added,
-					list.length,
-					error.message
-				)
-			);
-
-			return false;
-		}
-
-		message.success(
-			sprintf(
-				/* translators: %d: number of cards */
-				_n(
-					'%d card added.',
-					'%d cards added.',
-					added,
-					'pressprimer-flashcards'
-				),
-				added
-			)
-		);
-
-		return true;
-	};
-
-	const written = cards.filter( ( card ) => ! isEmpty( card ) );
-	const unsaved =
-		written.some( ( card ) => card.version !== card.saved ) ||
-		Boolean( deckProblem ) ||
-		( deck && ! deck.title.trim() );
-	const busy =
-		jobs > 0 || unsaved || Object.keys( changes.current ).length > 0;
-	const blocked = useRef( false );
-
-	blocked.current = busy;
+	const written = useMemo(
+		() => cards.filter( ( card ) => ! isEmpty( card ) ),
+		[ cards ]
+	);
 
 	useEffect( () => {
-		const warn = ( event ) => {
-			if (
-				blocked.current ||
-				Object.keys( changes.current ).length > 0
-			) {
-				event.preventDefault();
-				event.returnValue = '';
-			}
-		};
-
-		window.addEventListener( 'beforeunload', warn );
-
-		return () => {
-			window.removeEventListener( 'beforeunload', warn );
-		};
-	}, [] );
-
-	const savedCards = cards.filter( ( { id } ) => id ).length;
-	const settled = loaded && jobs === 0 && ! deckProblem;
-
-	useEffect( () => {
-		if ( settled ) {
+		if ( deck ) {
 			onState( {
 				id: deckId,
-				title: deck.title,
-				cards: savedCards,
-				status: Object.keys( changes.current ).length
-					? ''
-					: deck.status,
+				title: deck.title.trim(),
+				cards: written.filter( ( { front, back } ) => front && back )
+					.length,
+				status: deck.status,
+				saved: ! dirty,
 			} );
 		}
-	}, [ settled, savedCards, deckId, deck, onState ] );
+	}, [ deckId, deck, written, dirty, onState ] );
 
 	if ( failed ) {
 		return (
@@ -458,37 +286,188 @@ export default function DeckEditor( { deckId, onState } ) {
 		);
 	}
 
-	const leave = async () => {
-		saveDeck();
-		// Saves can queue more saves, such as a card's place in the deck.
-		for ( let waited; waited !== chain.current;  ) {
-			waited = chain.current;
-			await waited;
+	const changeDeck = ( values ) => {
+		setDeck( { ...deck, ...values } );
+		touch();
+	};
+
+	const add = ( list ) => {
+		setCards( ( all ) => {
+			const at = all.length - 1;
+
+			return [
+				...all.slice( 0, at ),
+				...list.map( ( card ) =>
+					toRow( { ...card, open: list.length <= OPEN_CARDS } )
+				),
+				...all.slice( at ),
+			];
+		} );
+		touch();
+		message.success(
+			sprintf(
+				/* translators: %d: number of cards */
+				_n(
+					'%d card added. Save the deck to keep it.',
+					'%d cards added. Save the deck to keep them.',
+					list.length,
+					'pressprimer-flashcards'
+				),
+				list.length
+			)
+		);
+	};
+
+	/**
+	 * Whether everything needed is there. If not, go to what is missing.
+	 */
+	const isComplete = () => {
+		if ( ! deck.title.trim() ) {
+			setUntitled( true );
+			focusNow( 'pressprimer-flashcards-title' );
+			return false;
 		}
 
-		const problem = current.current.find(
-			( card ) => ! isEmpty( card ) && card.version !== card.saved
+		const unfinished = current.current.find(
+			( card ) => ! isEmpty( card ) && ! ( card.front && card.back )
 		);
 
-		if ( ! deck.title.trim() ) {
-			message.error(
-				__( 'Give the deck a title.', 'pressprimer-flashcards' )
+		if ( unfinished ) {
+			setQuery( '' );
+			patch( unfinished.key, {
+				open: true,
+				problem: unfinished.front
+					? __(
+							'Add a back to this card, or remove it.',
+							'pressprimer-flashcards'
+					  )
+					: __(
+							'Add a front to this card, or remove it.',
+							'pressprimer-flashcards'
+					  ),
+			} );
+			focusOn(
+				fieldId( unfinished.key, unfinished.front ? 'back' : 'front' )
 			);
-			document.getElementById( 'pressprimer-flashcards-title' ).focus();
-		} else if (
-			problem &&
-			( problem.problem || ! problem.front || ! problem.back )
-		) {
-			message.error(
-				__(
-					'One card isn’t saved yet. Finish it or delete it first.',
-					'pressprimer-flashcards'
+			return false;
+		}
+
+		return true;
+	};
+
+	const saveCards = async ( id ) => {
+		const rows = current.current.filter(
+			( card ) => ! isEmpty( card ) && isChanged( card )
+		);
+
+		for ( let start = 0; start < rows.length; start += BATCH ) {
+			const batch = rows.slice( start, start + BATCH );
+			const saved = await api( `/decks/${ id }/cards`, 'POST', {
+				cards: batch.map( ( card ) => ( {
+					...( card.id && { id: card.id } ),
+					// Chosen from the library and not changed: only add it.
+					...( ( ! card.id || card.version !== card.saved ) && {
+						front: card.front,
+						back: card.back,
+						explanation: card.explanation,
+						categories: card.categories,
+						tags: card.tags,
+					} ),
+				} ) ),
+			} );
+			const results = new Map(
+				batch.map( ( { key, version }, index ) => [
+					key,
+					{ version, card: saved[ index ] },
+				] )
+			);
+
+			setCards( ( list ) =>
+				list.map( ( row ) => {
+					const result = results.get( row.key );
+
+					if ( ! result ) {
+						return row;
+					}
+
+					const { card, version } = result;
+
+					return {
+						...row,
+						id: card.id,
+						linked: true,
+						saved: version,
+						decks: card.decks,
+						in_decks: card.in_decks,
+						// New names have ids now.
+						...( row.version === version && {
+							categories: card.categories,
+							tags: card.tags,
+						} ),
+					};
+				} )
+			);
+		}
+	};
+
+	const save = async () => {
+		if ( saving || ! isComplete() ) {
+			return;
+		}
+
+		const started = revision.current;
+
+		setSaving( true );
+		setProblem( '' );
+
+		try {
+			const { title, description, status, theme, accent } = deck;
+			const { id } = await api(
+				deckId ? `/decks/${ deckId }` : '/decks',
+				deckId ? 'PUT' : 'POST',
+				{ title, description, status, theme, accent }
+			);
+
+			if ( ! deckId ) {
+				window.history.replaceState( {}, '', deckUrl( id ) );
+				setDeckId( id );
+			}
+
+			const gone = [ ...removed.current ];
+
+			if ( gone.length ) {
+				await api( `/decks/${ id }/cards`, 'DELETE', { ids: gone } );
+				removed.current = removed.current.slice( gone.length );
+			}
+
+			await saveCards( id );
+			await api( `/decks/${ id }/order`, 'PUT', {
+				ids: current.current
+					.filter( ( card ) => card.linked )
+					.map( ( card ) => card.id ),
+			} );
+
+			if ( revision.current === started ) {
+				setDirty( false );
+			}
+
+			getTerms().then( setTerms, () => {} );
+			message.success( __( 'Deck saved.', 'pressprimer-flashcards' ) );
+		} catch ( error ) {
+			setProblem(
+				sprintf(
+					/* translators: %s: reason */
+					__(
+						'Not everything was saved. %s',
+						'pressprimer-flashcards'
+					),
+					error.message
 				)
 			);
-			focusOn( fieldId( problem.key, problem.front ? 'back' : 'front' ) );
-		} else if ( ! Object.keys( changes.current ).length ) {
-			window.location.assign( boot.urls.decks );
+			window.scrollTo( 0, 0 );
 		}
+
+		setSaving( false );
 	};
 
 	const words = query.trim().toLowerCase();
@@ -508,132 +487,215 @@ export default function DeckEditor( { deckId, onState } ) {
 		front: __( 'Question', 'pressprimer-flashcards' ),
 		back: __( 'Answer', 'pressprimer-flashcards' ),
 	};
-	const state = () => {
-		if ( jobs > 0 ) {
-			return __( 'Saving…', 'pressprimer-flashcards' );
-		}
-		return busy
-			? __( 'Not saved yet', 'pressprimer-flashcards' )
-			: __( 'Saved', 'pressprimer-flashcards' );
+	const anyOpen = written.some( ( { open } ) => open );
+	const buttons = {
+		label: __( 'Save Deck', 'pressprimer-flashcards' ),
+		saving,
+		onSave: save,
+		onCancel: () => leave( boot.urls.decks ),
 	};
 
 	return (
 		<div className="pressprimer-flashcards-editor">
-			<div className="pressprimer-flashcards-topbar">
-				<Button
-					icon={ <ArrowLeftOutlined aria-hidden="true" /> }
-					onClick={ leave }
-				>
-					{ __( 'All Decks', 'pressprimer-flashcards' ) }
-				</Button>
-				<span role="status" data-busy={ busy || undefined }>
-					{ state() }
-				</span>
-			</div>
+			{ question }
+			<EditorHeader
+				title={
+					deckId
+						? __( 'Edit Deck', 'pressprimer-flashcards' )
+						: __( 'Create New Deck', 'pressprimer-flashcards' )
+				}
+				{ ...buttons }
+			/>
 
 			<main>
-				<Input
-					id="pressprimer-flashcards-title"
-					className="pressprimer-flashcards-title"
-					size="large"
-					value={ deck.title }
-					maxLength={ 200 }
-					status={ deck.title.trim() ? '' : 'error' }
-					aria-label={ __( 'Deck title', 'pressprimer-flashcards' ) }
-					placeholder={ __( 'Deck title', 'pressprimer-flashcards' ) }
-					onChange={ ( event ) =>
-						changeDeck( { title: event.target.value } )
-					}
-					onBlur={ saveDeck }
-				/>
-				{ ! deck.title.trim() && (
-					<p className="pressprimer-flashcards-problem" role="alert">
-						{ __(
-							'Give the deck a title.',
+				{ problem && (
+					<div
+						className="notice notice-error inline pressprimer-flashcards-notice"
+						role="alert"
+					>
+						<p>{ problem }</p>
+					</div>
+				) }
+				<div
+					className="pressprimer-flashcards-panel pressprimer-flashcards-form"
+					id="pressprimer-flashcards-basics"
+				>
+					<label htmlFor="pressprimer-flashcards-title">
+						{ __( 'Title', 'pressprimer-flashcards' ) }{ ' ' }
+						<span aria-hidden="true">*</span>
+					</label>
+					<Input
+						id="pressprimer-flashcards-title"
+						value={ deck.title }
+						maxLength={ 200 }
+						required
+						status={ untitled ? 'error' : '' }
+						placeholder={ __(
+							'Enter deck title',
 							'pressprimer-flashcards'
 						) }
-					</p>
-				) }
-				{ deckProblem && (
-					<p className="pressprimer-flashcards-problem" role="alert">
-						{ deckProblem }{ ' ' }
-						<Button size="small" onClick={ saveDeck }>
-							{ __( 'Try again', 'pressprimer-flashcards' ) }
-						</Button>
-					</p>
-				) }
-
-				<div className="pressprimer-flashcards-cardbar">
-					<h2>
-						{ sprintf(
-							/* translators: %d: number of cards */
-							_n(
-								'%d card',
-								'%d cards',
-								written.length,
+						onChange={ ( event ) => {
+							setUntitled( false );
+							changeDeck( { title: event.target.value } );
+						} }
+					/>
+					{ untitled && (
+						<p
+							className="pressprimer-flashcards-problem"
+							role="alert"
+						>
+							{ __(
+								'Give the deck a title.',
 								'pressprimer-flashcards'
-							),
-							written.length
+							) }
+						</p>
+					) }
+					<label htmlFor="pressprimer-flashcards-description">
+						{ __( 'Description', 'pressprimer-flashcards' ) }
+					</label>
+					<Input.TextArea
+						id="pressprimer-flashcards-description"
+						autoSize={ { minRows: 3, maxRows: 10 } }
+						value={ deck.description }
+						placeholder={ __(
+							'Shown to learners before they start (optional)',
+							'pressprimer-flashcards'
 						) }
-					</h2>
-					{ written.length > 5 && (
-						<Input.Search
-							allowClear
-							value={ query }
-							placeholder={ __(
-								'Find a card',
-								'pressprimer-flashcards'
-							) }
-							aria-label={ __(
-								'Find a card',
-								'pressprimer-flashcards'
-							) }
-							onChange={ ( event ) =>
-								setQuery( event.target.value )
-							}
-						/>
-					) }
-					<Button
-						icon={ <ImportOutlined aria-hidden="true" /> }
-						onClick={ () => setAddingMany( true ) }
-					>
-						{ __( 'Add Many Cards', 'pressprimer-flashcards' ) }
-					</Button>
-					<Button
-						icon={ <DownloadOutlined aria-hidden="true" /> }
-						disabled={ ! written.length }
-						onClick={ () =>
-							downloadCsv( {
-								...deck,
-								cards: written.filter(
-									( { front, back } ) => front && back
-								),
-							} )
+						onChange={ ( event ) =>
+							changeDeck( { description: event.target.value } )
 						}
-					>
-						{ __( 'Export CSV', 'pressprimer-flashcards' ) }
-					</Button>
+					/>
 				</div>
-				<p className="pressprimer-flashcards-hint">
-					{ __(
-						'Press Enter to go to the back, and Enter again for the next card. Shift+Enter starts a new line.',
-						'pressprimer-flashcards'
-					) }
-				</p>
 
-				<ol className="pressprimer-flashcards-rows">
-					{ shown.map( ( card ) => (
-						<CardRow
-							key={ card.key }
-							card={ card }
-							number={ cards.indexOf( card ) + 1 }
-							actions={ actions }
-						/>
-					) ) }
-				</ol>
-				{ words && ! shown.length && (
-					<p>{ __( 'No cards match.', 'pressprimer-flashcards' ) }</p>
-				) }
+				<div
+					className="pressprimer-flashcards-panel"
+					id="pressprimer-flashcards-cardlist"
+				>
+					<div className="pressprimer-flashcards-cardbar">
+						<h2>
+							{ sprintf(
+								/* translators: %d: number of cards */
+								_n(
+									'%d card',
+									'%d cards',
+									written.length,
+									'pressprimer-flashcards'
+								),
+								written.length
+							) }
+						</h2>
+						{ written.length > 5 && (
+							<Input.Search
+								allowClear
+								value={ query }
+								placeholder={ __(
+									'Find a card',
+									'pressprimer-flashcards'
+								) }
+								aria-label={ __(
+									'Find a card',
+									'pressprimer-flashcards'
+								) }
+								onChange={ ( event ) =>
+									setQuery( event.target.value )
+								}
+							/>
+						) }
+						<Button
+							icon={ <AppstoreAddOutlined aria-hidden="true" /> }
+							onClick={ () => setAdding( 'library' ) }
+						>
+							{ __(
+								'Add from Library',
+								'pressprimer-flashcards'
+							) }
+						</Button>
+						<Button
+							icon={ <ImportOutlined aria-hidden="true" /> }
+							onClick={ () => setAdding( 'many' ) }
+						>
+							{ __( 'Add Many Cards', 'pressprimer-flashcards' ) }
+						</Button>
+						<Button
+							icon={ <DownloadOutlined aria-hidden="true" /> }
+							disabled={ ! written.length }
+							onClick={ () =>
+								downloadCsv(
+									{
+										...deck,
+										cards: written.filter(
+											( { front, back } ) => front && back
+										),
+									},
+									terms.categories
+								)
+							}
+						>
+							{ __( 'Export CSV', 'pressprimer-flashcards' ) }
+						</Button>
+					</div>
+					<div className="pressprimer-flashcards-hint">
+						<span>
+							{ __(
+								'Press Enter to go to the back, and Enter again for the next card. Shift+Enter starts a new line.',
+								'pressprimer-flashcards'
+							) }
+						</span>
+						{ written.length > 1 && (
+							<Button
+								type="link"
+								size="small"
+								onClick={ () =>
+									setCards( ( list ) =>
+										list.map( ( card ) =>
+											isEmpty( card )
+												? card
+												: { ...card, open: ! anyOpen }
+										)
+									)
+								}
+							>
+								{ anyOpen
+									? __(
+											'Collapse All',
+											'pressprimer-flashcards'
+									  )
+									: __(
+											'Expand All',
+											'pressprimer-flashcards'
+									  ) }
+							</Button>
+						) }
+					</div>
+
+					<ol className="pressprimer-flashcards-rows">
+						{ shown.map( ( card ) => (
+							<CardRow
+								key={ card.key }
+								card={ card }
+								number={ cards.indexOf( card ) + 1 }
+								live={
+									card.key === active ||
+									card === cards[ cards.length - 1 ]
+								}
+								deckId={ deckId }
+								terms={ terms }
+								actions={ actions }
+							/>
+						) ) }
+					</ol>
+					{ words && ! shown.length && (
+						<p>
+							{ __(
+								'No cards match.',
+								'pressprimer-flashcards'
+							) }
+						</p>
+					) }
+				</div>
+				<footer>
+					<EditorButtons { ...buttons } />
+				</footer>
 			</main>
 
 			<aside>
@@ -660,24 +722,21 @@ export default function DeckEditor( { deckId, onState } ) {
 							).help
 						}
 					</p>
-					<label htmlFor="pressprimer-flashcards-description">
-						{ __( 'Description', 'pressprimer-flashcards' ) }
-					</label>
-					<Input.TextArea
-						id="pressprimer-flashcards-description"
-						autoSize={ { minRows: 2, maxRows: 8 } }
-						value={ deck.description }
-						onChange={ ( event ) =>
-							changeDeck( { description: event.target.value } )
-						}
-						onBlur={ saveDeck }
-					/>
 					<span className="pressprimer-flashcards-label">
 						{ __( 'Shortcode', 'pressprimer-flashcards' ) }
 					</span>
-					<Typography.Text code copyable>
-						{ shortcode( deckId ) }
-					</Typography.Text>
+					{ deckId ? (
+						<Typography.Text code copyable>
+							{ shortcode( deckId ) }
+						</Typography.Text>
+					) : (
+						<p>
+							{ __(
+								'Save the deck to get its shortcode.',
+								'pressprimer-flashcards'
+							) }
+						</p>
+					) }
 				</div>
 
 				<div
@@ -715,7 +774,7 @@ export default function DeckEditor( { deckId, onState } ) {
 						{ ! deck.accent && (
 							<span className="pressprimer-flashcards-muted">
 								{ __(
-									'From the theme',
+									'Site default',
 									'pressprimer-flashcards'
 								) }
 							</span>
@@ -724,11 +783,19 @@ export default function DeckEditor( { deckId, onState } ) {
 				</div>
 			</aside>
 
-			{ addingMany && (
+			{ adding === 'many' && (
 				<AddManyModal
 					existing={ written }
-					onAdd={ addMany }
-					onClose={ () => setAddingMany( false ) }
+					onAdd={ add }
+					onClose={ () => setAdding( '' ) }
+				/>
+			) }
+			{ adding === 'library' && (
+				<LibraryModal
+					existing={ new Set( written.map( ( { id } ) => id ) ) }
+					terms={ terms }
+					onAdd={ add }
+					onClose={ () => setAdding( '' ) }
 				/>
 			) }
 		</div>

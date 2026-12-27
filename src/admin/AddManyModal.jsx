@@ -40,7 +40,7 @@ const separatorName = ( separator ) =>
  *
  * @param {Object}   props
  * @param {Object[]} props.existing Cards already in the deck.
- * @param {Function} props.onAdd    Saves cards; resolves to true when all are in.
+ * @param {Function} props.onAdd    Puts cards in the deck.
  * @param {Function} props.onClose  Close the window.
  */
 export default function AddManyModal( { existing, onAdd, onClose } ) {
@@ -50,7 +50,6 @@ export default function AddManyModal( { existing, onAdd, onClose } ) {
 	const [ file, setFile ] = useState( null );
 	const [ problem, setProblem ] = useState( '' );
 	const [ skipKnown, setSkipKnown ] = useState( true );
-	const [ adding, setAdding ] = useState( false );
 
 	const found = useMemo( () => {
 		if ( tab === 'csv' ) {
@@ -105,14 +104,9 @@ export default function AddManyModal( { existing, onAdd, onClose } ) {
 		setFile( { name: chosen.name, found: result } );
 	};
 
-	const add = async () => {
-		setAdding( true );
-
-		if ( await onAdd( cards ) ) {
-			onClose();
-		} else {
-			setAdding( false );
-		}
+	const add = () => {
+		onAdd( cards );
+		onClose();
 	};
 
 	return (
@@ -135,9 +129,7 @@ export default function AddManyModal( { existing, onAdd, onClose } ) {
 					: __( 'Add cards', 'pressprimer-flashcards' )
 			}
 			cancelText={ __( 'Cancel', 'pressprimer-flashcards' ) }
-			okButtonProps={ { disabled: ! cards.length, loading: adding } }
-			cancelButtonProps={ { disabled: adding } }
-			closable={ ! adding }
+			okButtonProps={ { disabled: ! cards.length } }
 			maskClosable={ false }
 			onOk={ add }
 			onCancel={ onClose }
@@ -232,7 +224,7 @@ export default function AddManyModal( { existing, onAdd, onClose } ) {
 							<>
 								<p>
 									{ __(
-										'Use columns named front, back and tags. Without names, the first column is the front and the second is the back.',
+										'Name the columns front and back, and explanation, categories and tags if you use them. Without names, the first column is the front and the second is the back.',
 										'pressprimer-flashcards'
 									) }
 								</p>

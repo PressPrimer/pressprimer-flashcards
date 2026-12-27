@@ -33,6 +33,14 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	const MAX_CARDS_PER_REQUEST = 500;
 
 	/**
+	 * Fields of a card that can be changed
+	 *
+	 * @since 1.0.0
+	 * @var string[]
+	 */
+	const CARD_FIELDS = [ 'front', 'back', 'explanation', 'categories', 'tags' ];
+
+	/**
 	 * Initialize the controller
 	 *
 	 * @since 1.0.0
@@ -57,8 +65,13 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 		$this->route( '/decks/(?P<id>\d+)', 'DELETE', 'delete_deck', $can_author );
 		$this->route( '/decks/(?P<id>\d+)/cards', 'POST', 'create_cards', $can_author );
 		$this->route( '/decks/(?P<id>\d+)/order', 'PUT', 'reorder_cards', $can_author );
+		$this->route( '/decks/(?P<id>\d+)/cards', 'DELETE', 'remove_cards', $can_author );
+		$this->route( '/cards', 'GET', 'get_cards', $can_author );
+		$this->route( '/cards', 'POST', 'create_card', $can_author );
+		$this->route( '/cards/(?P<id>\d+)', 'GET', 'get_card', $can_author );
 		$this->route( '/cards/(?P<id>\d+)', 'PUT', 'update_card', $can_author );
 		$this->route( '/cards/(?P<id>\d+)', 'DELETE', 'delete_card', $can_author );
+		$this->route( '/terms', 'GET', 'get_terms', $can_author );
 	}
 
 	/**
@@ -96,7 +109,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 
 		$decks = PressPrimer_Flashcards_Deck::query(
 			[
-				'author_id' => current_user_can( PressPrimer_Flashcards_Capabilities::MANAGE_ALL ) ? 0 : get_current_user_id(),
+				'author_id' => PressPrimer_Flashcards_Capabilities::get_author_scope(),
 				'status'    => in_array( $status, PressPrimer_Flashcards_Deck::STATUSES, true ) ? $status : '',
 				'search'    => PressPrimer_Flashcards_Deck::plain_text( sanitize_text_field( (string) $request['search'] ) ),
 				'page'      => absint( $request['page'] ?? 1 ),
@@ -180,7 +193,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 			return $deck;
 		}
 
-		$deck['cards'] = PressPrimer_Flashcards_Card::get_by_deck( $deck['id'] );
+		$deck['cards'] = $this->for_editor( PressPrimer_Flashcards_Card::get_by_deck( $deck['id'] ) );
 
 		return rest_ensure_response( $deck );
 	}
@@ -222,12 +235,16 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	}
 
 	/**
-	 * Add cards to a deck
+	 * Save cards in a deck
+	 *
+	 * A card without an id is new. One with an id is changed where fields are
+	 * given, and added to the deck if it isn't in it yet. Nothing is saved
+	 * unless every card is valid.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @param WP_REST_Request $request Request with a `cards` list.
-	 * @return WP_REST_Response|WP_Error
+	 * @return WP_REST_Response|WP_Error The saved cards, in the order given.
 	 */
 	public function create_cards( $request ) {
 		$deck  = $this->editable_deck( $request['id'] );
@@ -250,9 +267,107 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 		}
 
 		// Each field is sanitized by the card model.
-		$created = PressPrimer_Flashcards_Card::create_many( $deck['id'], $cards );
+		$cards    = array_map(
+			function ( $card ) {
+				return (array) $card;
+			},
+			array_values( $cards )
+		);
+		$existing = array_column( PressPrimer_Flashcards_Card::get_many( array_column( $cards, 'id' ) ), null, 'id' );
+		$new      = [];
 
-		return is_wp_error( $created ) ? $created : new WP_REST_Response( $created, 201 );
+		foreach ( $cards as $index => $card ) {
+			$id = absint( $card['id'] ?? 0 );
+
+			if ( $id && ( ! isset( $existing[ $id ] ) || ! PressPrimer_Flashcards_Capabilities::can_edit_card( $existing[ $id ] ) ) ) {
+				return $this->card_not_found();
+			}
+
+			$error = PressPrimer_Flashcards_Card::check( $card, $id ? $existing[ $id ] : [] );
+
+			if ( $error ) {
+				return $error;
+			}
+
+			if ( ! $id ) {
+				$new[ $index ] = $card;
+			}
+		}
+
+		$ids = PressPrimer_Flashcards_Schema::transaction(
+			function () use ( $deck, $cards, $existing, $new ) {
+				return $this->save_cards( $deck['id'], $cards, $existing, $new );
+			}
+		);
+
+		if ( is_wp_error( $ids ) ) {
+			return $ids;
+		}
+
+		return new WP_REST_Response( $this->for_editor( PressPrimer_Flashcards_Card::get_many( $ids ) ), 201 );
+	}
+
+	/**
+	 * Save checked cards and add them to a deck in the order given
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int     $deck_id  Deck id.
+	 * @param array[] $cards    All cards from the request.
+	 * @param array[] $existing Saved cards among them, by id.
+	 * @param array[] $added    New cards among them, by position.
+	 * @return int[]|WP_Error Card ids in the order given.
+	 */
+	private function save_cards( $deck_id, array $cards, array $existing, array $added ) {
+		$created = $added ? PressPrimer_Flashcards_Card::create_many( $deck_id, $added, false ) : [];
+
+		if ( is_wp_error( $created ) ) {
+			return $created;
+		}
+
+		$ids = $added ? array_combine( array_keys( $added ), array_column( $created, 'id' ) ) : [];
+
+		foreach ( $cards as $index => $card ) {
+			if ( isset( $ids[ $index ] ) ) {
+				continue;
+			}
+
+			$ids[ $index ] = absint( $card['id'] );
+			$fields        = array_intersect_key( $card, array_flip( self::CARD_FIELDS ) );
+
+			if ( $fields ) {
+				$updated = PressPrimer_Flashcards_Card::update( $existing[ $ids[ $index ] ], $fields );
+
+				if ( is_wp_error( $updated ) ) {
+					return $updated;
+				}
+			}
+		}
+
+		ksort( $ids );
+		PressPrimer_Flashcards_Card::attach( $deck_id, $ids );
+
+		return $ids;
+	}
+
+	/**
+	 * Take cards out of a deck; they stay in the library
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request with an `ids` list.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function remove_cards( $request ) {
+		$deck = $this->editable_deck( $request['id'] );
+
+		if ( is_wp_error( $deck ) ) {
+			return $deck;
+		}
+
+		PressPrimer_Flashcards_Card::detach( $deck['id'], wp_parse_id_list( $request['ids'] ?? [] ) );
+
+		return rest_ensure_response( [ 'removed' => true ] );
 	}
 
 	/**
@@ -276,6 +391,60 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	}
 
 	/**
+	 * Find cards in the library
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function get_cards( $request ) {
+		$cards = PressPrimer_Flashcards_Card::query(
+			[
+				'author_id' => PressPrimer_Flashcards_Capabilities::get_author_scope(),
+				'search'    => PressPrimer_Flashcards_Deck::plain_text( sanitize_text_field( (string) $request['search'] ) ),
+				'category'  => absint( $request['category'] ),
+				'tag'       => absint( $request['tag'] ),
+				'deck_id'   => (int) $request['deck'],
+				'page'      => absint( $request['page'] ?? 1 ),
+				'per_page'  => absint( $request['per_page'] ?? 20 ),
+			]
+		);
+
+		$cards['items'] = $this->for_editor( $cards['items'] );
+
+		return rest_ensure_response( $cards );
+	}
+
+	/**
+	 * Create a card in the library
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function create_card( $request ) {
+		$card = PressPrimer_Flashcards_Card::create( $this->present( $request, self::CARD_FIELDS ), get_current_user_id() );
+
+		return is_wp_error( $card ) ? $card : new WP_REST_Response( $this->for_editor( [ $card ] )[0], 201 );
+	}
+
+	/**
+	 * Get a card
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function get_card( $request ) {
+		$card = $this->editable_card( $request['id'] );
+
+		return rest_ensure_response( is_wp_error( $card ) ? $card : $this->for_editor( [ $card ] )[0] );
+	}
+
+	/**
 	 * Update a card
 	 *
 	 * @since 1.0.0
@@ -285,10 +454,9 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 */
 	public function update_card( $request ) {
 		$card = $this->editable_card( $request['id'] );
+		$card = is_wp_error( $card ) ? $card : PressPrimer_Flashcards_Card::update( $card, $this->present( $request, self::CARD_FIELDS ) );
 
-		return rest_ensure_response(
-			is_wp_error( $card ) ? $card : PressPrimer_Flashcards_Card::update( $card, $this->present( $request, [ 'front', 'back', 'tags' ] ) )
-		);
+		return rest_ensure_response( is_wp_error( $card ) ? $card : $this->for_editor( [ $card ] )[0] );
 	}
 
 	/**
@@ -330,7 +498,73 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	}
 
 	/**
-	 * Get a card in a deck the current user can edit
+	 * Categories, in tree order, and tags to choose from
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function get_terms() {
+		$list = static function ( $taxonomy ) {
+			return array_values(
+				array_map(
+					static function ( $term ) {
+						return array_intersect_key( $term, array_flip( [ 'id', 'name', 'path', 'depth', 'parent_id' ] ) );
+					},
+					PressPrimer_Flashcards_Term::get_all( $taxonomy )
+				)
+			);
+		};
+
+		return rest_ensure_response(
+			[
+				'categories' => $list( 'category' ),
+				'tags'       => $list( 'tag' ),
+			]
+		);
+	}
+
+	/**
+	 * Add what the editor needs to know: the decks a card is in, and whether
+	 * the user may change it
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array[] $cards Cards.
+	 * @return array[]
+	 */
+	private function for_editor( array $cards ) {
+		$decks = PressPrimer_Flashcards_Card::get_decks( array_column( $cards, 'id' ) );
+
+		return array_map(
+			static function ( $card ) use ( $decks ) {
+				$mine = array_filter( $decks[ $card['id'] ], [ 'PressPrimer_Flashcards_Capabilities', 'can_edit_deck' ] );
+
+				return array_merge(
+					$card,
+					[
+						'decks'    => count( $decks[ $card['id'] ] ),
+						'in_decks' => array_values(
+							array_map(
+								static function ( $deck ) {
+									return [
+										'id'    => $deck['id'],
+										'title' => $deck['title'],
+									];
+								},
+								$mine
+							)
+						),
+						'editable' => PressPrimer_Flashcards_Capabilities::can_edit_card( $card ),
+					]
+				);
+			},
+			$cards
+		);
+	}
+
+	/**
+	 * Get a card the current user can edit
 	 *
 	 * @since 1.0.0
 	 *
@@ -340,11 +574,18 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	private function editable_card( $id ) {
 		$card = PressPrimer_Flashcards_Card::get( absint( $id ) );
 
-		if ( ! $card || is_wp_error( $this->editable_deck( $card['deck_id'] ) ) ) {
-			return new WP_Error( 'pressprimer_flashcards_not_found', __( 'Card not found.', 'pressprimer-flashcards' ), [ 'status' => 404 ] );
-		}
+		return $card && PressPrimer_Flashcards_Capabilities::can_edit_card( $card ) ? $card : $this->card_not_found();
+	}
 
-		return $card;
+	/**
+	 * The error for a missing card and for one the user can't edit
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return WP_Error
+	 */
+	private function card_not_found() {
+		return new WP_Error( 'pressprimer_flashcards_not_found', __( 'Card not found.', 'pressprimer-flashcards' ), [ 'status' => 404 ] );
 	}
 
 	/**
@@ -374,7 +615,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 		foreach ( $keys as $key ) {
 			$value = $request->get_param( $key );
 
-			if ( is_scalar( $value ) || ( 'tags' === $key && is_array( $value ) ) ) {
+			if ( is_scalar( $value ) || ( in_array( $key, [ 'categories', 'tags' ], true ) && is_array( $value ) ) ) {
 				$fields[ $key ] = $value;
 			}
 		}

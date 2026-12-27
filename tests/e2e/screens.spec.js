@@ -7,6 +7,7 @@ import {
 	noSidewaysScroll,
 	openDeck,
 	rest,
+	save,
 	screen,
 	seed,
 	shot,
@@ -54,7 +55,7 @@ test( 'deck list: search, filter, sort, export and duplicate', async ( {
 		`${ name.toLowerCase().replace( ' ', '-' ) }.csv`
 	);
 	expect( fs.readFileSync( await file.path(), 'utf8' ) ).toMatch(
-		/^\ufefffront,back,tags\r\n"?Term 1/
+		/^\ufefffront,back,explanation,categories,tags\r\n"?Term 1/
 	);
 
 	await rows.first().hover();
@@ -64,7 +65,7 @@ test( 'deck list: search, filter, sort, export and duplicate', async ( {
 		name: `${ name } (Copy)`,
 	} );
 	await copy.click();
-	await field( page, 'Deck title' ).waitFor();
+	await field( page, 'Title' ).waitFor();
 	await expect( field( page, 'Back of card 3' ) ).toContainText(
 		'Meaning 3'
 	);
@@ -95,7 +96,7 @@ test( 'deck list: delete one deck, then several', async ( { as } ) => {
 		.getByRole( 'dialog' )
 		.getByRole( 'button', { name: 'Delete' } )
 		.click();
-	await page.getByText( '1 deck deleted.' ).waitFor();
+	await page.getByText( '1 deck deleted.', { exact: false } ).waitFor();
 
 	await page.goto( screen( 'decks', '&s=bulk' ) );
 	const apply = button( page, 'Apply' ).first();
@@ -110,7 +111,7 @@ test( 'deck list: delete one deck, then several', async ( { as } ) => {
 		.getByRole( 'dialog' )
 		.getByRole( 'button', { name: 'Delete' } )
 		.click();
-	await page.getByText( '2 decks deleted.' ).waitFor();
+	await page.getByText( '2 decks deleted.', { exact: false } ).waitFor();
 	await page.goto( screen( 'decks', '&s=bulk' ) );
 	await page.getByText( 'No decks found.', { exact: false } ).waitFor();
 } );
@@ -233,7 +234,7 @@ test( 'email offer at a milestone, then the review request', async ( {
 		button( page, 'Remind me later' ).click(),
 	] );
 	await page.goto( screen( 'reports' ) );
-	await page.getByText( 'Deck Results' ).waitFor();
+	await page.getByText( 'Results by' ).waitFor();
 	await expect( offer ).toHaveCount( 0 );
 } );
 
@@ -274,15 +275,41 @@ test( 'settings are kept', async ( { as } ) => {
 	} );
 	await page.reload();
 	await count.fill( '7' );
-	await page.locator( 'label', { hasText: /^Midnight$/ } ).click();
 	await shot( page, 'settings', { fullPage: true } );
+	await button( page, 'Appearance' ).click();
+	await page.locator( 'label', { hasText: /^Midnight$/ } ).click();
+	await page
+		.locator( '#pressprimer-flashcards-font' )
+		.click( { force: true } );
+	await page.locator( '.ant-select-item', { hasText: 'Georgia' } ).click();
+	await page
+		.locator( '#pressprimer-flashcards-font-size' )
+		.click( { force: true } );
+	await page
+		.locator( '.ant-select-item:visible', { hasText: /^20 px$/ } )
+		.click();
+	await expect(
+		page.locator( '.pressprimer-flashcards-preview .app' )
+	).toHaveCSS( 'font-family', /Georgia/ );
+	await shot( page, 'appearance', { fullPage: true } );
 	await button( page, 'Save Settings' ).click();
 	await page.getByText( 'Settings saved.' ).waitFor();
 	await page.reload();
 	await expect( count ).toHaveValue( '7' );
+	await button( page, 'Appearance' ).click();
+	expect( await rest( page, '/settings' ) ).toMatchObject( {
+		font: 'georgia',
+		font_size: 20,
+	} );
 	await expect(
 		page.getByRole( 'radio', { name: 'Midnight' } )
 	).toBeChecked();
+
+	// The other tests see the usual look.
+	await rest( page, '/settings', {
+		method: 'POST',
+		data: { default_theme: 'clean', font: '', font_size: 0 },
+	} );
 
 	await button( page, 'Advanced' ).click();
 	await page.getByRole( 'switch' ).click();
@@ -328,8 +355,9 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 
 	await page.getByText( 'Name your deck' ).waitFor();
 	await shot( page, 'tour-2-create' );
-	await field( page, 'What is this deck about?' ).fill( 'Tour deck' );
-	await button( page, 'Create Deck' ).click();
+	await expect( next ).toBeDisabled();
+	await field( page, 'Title' ).fill( 'Tour deck' );
+	await next.click();
 
 	await page.getByText( 'Add a few cards' ).waitFor();
 	await expect( next ).toBeDisabled();
@@ -347,12 +375,6 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 	await page.getByText( 'Pick a look' ).waitFor();
 	await page.locator( 'label', { hasText: /^Riso print$/ } ).click();
 	await shot( page, 'tour-4-theme' );
-	// The tour waits where it was after a reload.
-	await field( page, 'Deck title' ).waitFor();
-	await page.waitForTimeout( 1200 );
-	await page.reload();
-	await page.getByText( 'Pick a look' ).waitFor();
-	await expect( next ).toBeEnabled();
 	await next.click();
 
 	await page.getByText( 'Publish it' ).waitFor();
@@ -362,6 +384,11 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 		.first()
 		.click();
 	await page.locator( '.ant-select-item', { hasText: 'Published' } ).click();
+	await expect( next ).toBeDisabled();
+	await save( page );
+	// The tour waits where it was after a reload.
+	await page.reload();
+	await page.getByText( 'Publish it' ).waitFor();
 	await expect( next ).toBeEnabled();
 	await shot( page, 'tour-5-publish' );
 	await next.click();
@@ -414,4 +441,129 @@ test( 'the tour can be skipped for good', async ( { as } ) => {
 	await openDeck( page, seed.decks.export );
 	await expect( page.getByRole( 'dialog' ) ).toHaveCount( 0 );
 	expect( await rest( page, '/dashboard' ) ).toHaveProperty( 'totals' );
+} );
+
+test( 'card library: write, find, categorize and delete', async ( { as } ) => {
+	const page = await as( 'admin' );
+	const rows = page.locator( '#the-list tr' );
+	const word = `Lonely ${ Date.now() }`;
+
+	await page.goto( screen( 'cards', '&action=new' ) );
+	await page.getByRole( 'heading', { name: 'Create New Card' } ).waitFor();
+	await field( page, 'Front' ).click();
+	await page.keyboard.type( word );
+	await button( page, 'Save Card' ).first().click();
+	await page.getByText( 'A card needs a front and a back.' ).waitFor();
+	await expect( field( page, 'Back' ) ).toBeFocused();
+	await page.keyboard.type( 'By itself' );
+	await page.getByRole( 'combobox', { name: 'Categories' } ).focus();
+	await page.keyboard.type( `${ word } group` );
+	await page.keyboard.press( 'Enter' );
+	await page.keyboard.press( 'Escape' );
+	await shot( page, 'card-editor', { fullPage: true } );
+	await button( page, 'Save Card' ).first().click();
+	await page.getByText( 'Card saved.' ).waitFor();
+	await page.getByRole( 'heading', { name: 'Edit Card' } ).waitFor();
+
+	await page.goto( screen( 'cards' ) );
+	await shot( page, 'cards' );
+	await page.goto( screen( 'cards', `&s=${ encodeURIComponent( word ) }` ) );
+	await expect( rows ).toHaveCount( 1 );
+	await expect( rows.first() ).toContainText( `${ word } group` );
+	await page
+		.getByRole( 'combobox', { name: 'Filter by deck' } )
+		.selectOption( '-1' );
+	await button( page, 'Filter' ).click();
+	await expect( rows.first() ).toContainText( word );
+
+	// A click before the script has loaded still asks first.
+	const list = page.url();
+	await page.goto(
+		await page.evaluate(
+			() => document.querySelector( '[data-delete-card]' ).href
+		)
+	);
+	await page.getByRole( 'heading', { name: 'Delete 1 card?' } ).waitFor();
+	await page.goto( list );
+	await expect( rows.first() ).toContainText( word );
+
+	await rows.first().hover();
+	await rows
+		.first()
+		.getByRole( 'link', { name: 'Delete', exact: true } )
+		.click();
+	await page
+		.getByText( 'This removes them from every deck', { exact: false } )
+		.waitFor();
+	await page
+		.getByRole( 'dialog' )
+		.getByRole( 'button', { name: 'Delete' } )
+		.click();
+	await page.getByText( '1 card deleted.' ).waitFor();
+} );
+
+test( 'categories: add, use, change and delete', async ( { as } ) => {
+	const page = await as( 'admin' );
+	const rows = page.locator( '#the-list tr' );
+	const name = `Group ${ Date.now() }`;
+
+	await page.goto( screen( 'categories' ) );
+	await field( page, 'Name' ).fill( name );
+	await button( page, 'Add New Category' ).click();
+	await page.getByText( 'Category added.' ).waitFor();
+	await field( page, 'Name' ).fill( `${ name } child` );
+	await page
+		.getByRole( 'combobox', { name: 'Parent Category' } )
+		.selectOption( { label: name } );
+	await button( page, 'Add New Category' ).click();
+	await page.getByText( 'Category added.' ).waitFor();
+	await shot( page, 'categories', { fullPage: true } );
+
+	// The same name again is refused, and what was typed stays.
+	await field( page, 'Name' ).fill( name );
+	await button( page, 'Add New Category' ).click();
+	await page.locator( '.notice-error' ).waitFor();
+	await expect( field( page, 'Name' ) ).toHaveValue( name );
+
+	await newDeck( page, name, [ { front: name, back: 'b' } ] );
+	await page.goto( screen( 'cards', `&s=${ encodeURIComponent( name ) }` ) );
+	await page.getByRole( 'checkbox', { name: `Select ${ name }` } ).check();
+	await page
+		.locator( '#bulk-action-selector-top' )
+		.selectOption( { label: `${ name } > ${ name } child` } );
+	await button( page, 'Apply' ).first().click();
+	await page.getByText( '1 card added to the category.' ).waitFor();
+
+	await page.goto(
+		screen( 'categories', `&s=${ encodeURIComponent( name ) }` )
+	);
+	await expect( rows ).toHaveCount( 2 );
+	await expect( rows.last() ).toContainText( '1' );
+	page.once( 'dialog', ( dialog ) => dialog.accept() );
+	await rows.first().hover();
+	await rows
+		.first()
+		.getByRole( 'link', { name: 'Delete', exact: true } )
+		.click();
+	await page.getByText( '1 category deleted.', { exact: false } ).waitFor();
+
+	await page.goto( screen( 'tags' ) );
+	await page.getByRole( 'heading', { name: 'Tags', exact: true } ).waitFor();
+	await page.setViewportSize( { width: 390, height: 844 } );
+	await noSidewaysScroll( page );
+} );
+
+test( 'reports by tag', async ( { as } ) => {
+	const page = await as( 'reporter' );
+
+	await page.goto( screen( 'reports' ) );
+	await page.locator( 'label', { hasText: /^Tags$/ } ).click();
+	const row = page.locator( 'tr.ant-table-row', { hasText: 'organelles' } );
+	// One card, studied by two people who both mastered it.
+	await expect( row ).toContainText( /organelles.*1.*2.*100%.*1/ );
+	await button( page, 'Expand row' ).first().click();
+	await expect( page.locator( '.ant-table-expanded-row' ) ).toContainText(
+		'What does a mitochondrion do?'
+	);
+	await shot( page, 'reports-tags', { fullPage: true } );
 } );
