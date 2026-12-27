@@ -44,10 +44,10 @@ const toRow = ( card ) => ( {
 	problem: '',
 } );
 const isEmpty = ( card ) => ! card.id && ! card.front && ! card.back;
-const focusOn = ( id ) =>
-	window.requestAnimationFrame( () =>
-		document.getElementById( id )?.focus()
-	);
+// At once, so the next letter someone types lands in the right field.
+const focusNow = ( id ) => document.getElementById( id )?.focus();
+// After React has moved or removed a row.
+const focusOn = ( id ) => window.requestAnimationFrame( () => focusNow( id ) );
 
 /**
  * Edit one deck. Everything saves by itself, one request at a time, so cards
@@ -125,7 +125,7 @@ export default function DeckEditor( { deckId, onState } ) {
 	// A new deck is ready to type in.
 	useEffect( () => {
 		if ( loaded && isEmpty( current.current[ 0 ] ) ) {
-			focusOn( fieldId( current.current[ 0 ].key, 'front' ) );
+			focusNow( fieldId( current.current[ 0 ].key, 'front' ) );
 		}
 	}, [ loaded ] );
 
@@ -256,7 +256,7 @@ export default function DeckEditor( { deckId, onState } ) {
 			},
 			save: saveCard,
 			focus: setActive,
-			goTo: ( key, side ) => focusOn( fieldId( key, side ) ),
+			goTo: ( key, side ) => focusNow( fieldId( key, side ) ),
 			goToNext: ( key ) => {
 				// A search may hide the cards in between.
 				const next = current.current
@@ -266,7 +266,7 @@ export default function DeckEditor( { deckId, onState } ) {
 					);
 
 				if ( next ) {
-					focusOn( fieldId( next.key, 'front' ) );
+					focusNow( fieldId( next.key, 'front' ) );
 				}
 			},
 			moveBy: ( key, step ) => {

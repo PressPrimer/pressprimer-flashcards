@@ -75,6 +75,8 @@ function RichField( { id, label, name, value, onChange, onEnter } ) {
 	const field = useRef();
 	const range = useRef( null );
 	const [ url, setUrl ] = useState( null );
+	// A deck can have a thousand fields, so buttons wait until one is used.
+	const [ used, setUsed ] = useState( false );
 
 	useEffect( () => {
 		// Clean on arrival and on every change; the server also cleans it.
@@ -234,34 +236,39 @@ function RichField( { id, label, name, value, onChange, onEnter } ) {
 	);
 
 	return (
-		<div className="pressprimer-flashcards-field">
+		<div
+			className="pressprimer-flashcards-field"
+			onFocus={ () => setUsed( true ) }
+		>
 			<div className="pressprimer-flashcards-field-head">
 				<span>{ label }</span>
-				<div className="pressprimer-flashcards-tools">
-					{ tools().map( ( [ command, title, icon ] ) =>
-						button( command, title, icon, () => {
-							field.current.focus();
-							run( command );
-							changed();
-						} )
-					) }
-					{ button(
-						'link',
-						__( 'Link', 'pressprimer-flashcards' ),
-						<LinkOutlined aria-hidden="true" />,
-						() => {
-							remember();
-							setUrl( '' );
-						}
-					) }
-					{ boot.canUpload &&
-						button(
-							'image',
-							__( 'Image', 'pressprimer-flashcards' ),
-							<PictureOutlined aria-hidden="true" />,
-							addImage
+				{ used && (
+					<div className="pressprimer-flashcards-tools">
+						{ tools().map( ( [ command, title, icon ] ) =>
+							button( command, title, icon, () => {
+								field.current.focus();
+								run( command );
+								changed();
+							} )
 						) }
-				</div>
+						{ button(
+							'link',
+							__( 'Link', 'pressprimer-flashcards' ),
+							<LinkOutlined aria-hidden="true" />,
+							() => {
+								remember();
+								setUrl( '' );
+							}
+						) }
+						{ boot.canUpload &&
+							button(
+								'image',
+								__( 'Image', 'pressprimer-flashcards' ),
+								<PictureOutlined aria-hidden="true" />,
+								addImage
+							) }
+					</div>
+				) }
 			</div>
 			<div
 				ref={ field }
