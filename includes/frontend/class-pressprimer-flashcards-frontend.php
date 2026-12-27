@@ -49,7 +49,6 @@ class PressPrimer_Flashcards_Frontend {
 	public static function get_themes() {
 		return [
 			'clean'    => __( 'Clean', 'pressprimer-flashcards' ),
-			'index'    => __( 'Index card', 'pressprimer-flashcards' ),
 			'midnight' => __( 'Midnight', 'pressprimer-flashcards' ),
 			'chalk'    => __( 'Chalkboard', 'pressprimer-flashcards' ),
 			'bloom'    => __( 'Bloom', 'pressprimer-flashcards' ),

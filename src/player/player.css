@@ -744,34 +744,6 @@ h2:focus:not(:focus-visible),
 	}
 }
 
-/* Theme: Index card. Ruled paper with a red top line. */
-
-[data-theme="index"] {
-	--accent: #1f4e8c;
-	--text: #22262e;
-	--muted: #4f545e;
-	--line: #cfd6de;
-	--card: linear-gradient(#0000 57px, #d9737a 57px 59px, #0000 59px), repeating-linear-gradient(#0000 0 31px, #c4d9ec 31px 32px) 0 59px no-repeat, #fffefa;
-	--panel: #fffefa;
-	--stack: #f3f1e8;
-	--card-border: 1px solid #d6d3c6;
-	--card-radius: 5px;
-	--card-shadow: 0 1px 1px rgba(40, 36, 20, 0.12), 0 10px 22px -12px rgba(40, 36, 20, 0.35);
-	--card-font: "American Typewriter", "Courier Prime", Rockwell, "Roboto Slab", ui-serif, serif;
-	--card-weight: 500;
-	--radius: 6px;
-}
-
-/* Text scrolls below the red line, never over it. */
-[data-theme="index"] .side-label {
-	flex: none;
-	block-size: 59px;
-}
-
-[data-theme="index"] [data-size="long"] .content {
-	line-height: 32px;
-}
-
 /* Theme: Midnight. Dark, for any page. */
 
 [data-theme="midnight"] {

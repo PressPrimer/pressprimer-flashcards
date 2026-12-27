@@ -328,6 +328,7 @@ export default function Player( { deckId, theme, onBack } ) {
 			accent={ deck.accent }
 			role="region"
 			aria-label={ deck.title }
+			data-tint={ card ? cards.indexOf( card ) % 4 : 0 }
 			onKeyDown={ onKeyDown }
 		>
 			{ unsaved.length > 0 && (

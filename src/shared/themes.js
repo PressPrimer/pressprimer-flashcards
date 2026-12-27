@@ -5,7 +5,6 @@ import { __ } from '@wordpress/i18n';
  */
 export const themes = () => [
 	{ value: 'clean', label: __( 'Clean', 'pressprimer-flashcards' ) },
-	{ value: 'index', label: __( 'Index card', 'pressprimer-flashcards' ) },
 	{ value: 'midnight', label: __( 'Midnight', 'pressprimer-flashcards' ) },
 	{ value: 'chalk', label: __( 'Chalkboard', 'pressprimer-flashcards' ) },
 	{ value: 'bloom', label: __( 'Bloom', 'pressprimer-flashcards' ) },
