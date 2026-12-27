@@ -116,7 +116,8 @@ down() {
 # PHP notices in the plugin fail the run too.
 log_is_clean() {
 	[ ! -s "$DIR/debug.log" ] && return 0
-	! grep -F "$SLUG" "$DIR/debug.log"
+	# Not WordPress complaining that it can't reach WordPress.org.
+	! grep -E "plugins/$SLUG/|<code>$SLUG</code>" "$DIR/debug.log"
 }
 
 case "$COMMAND" in

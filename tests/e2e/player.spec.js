@@ -139,6 +139,24 @@ for ( const theme of [
 				await page.waitForTimeout( 100 );
 			}
 			await look( 'long answer' );
+
+			// And to the fourth, whose answer is short.
+			await page.keyboard.press( '3' );
+			await page.waitForTimeout( 400 );
+			await page.keyboard.press( 'Space' );
+			await look( 'short answer' );
+			const [ front, back ] = await page.evaluate( () => {
+				const card = document.querySelector(
+					'.pressprimer-flashcards-player'
+				).shadowRoot;
+				return [ '.front', '.back.side' ].map(
+					( side ) => card.querySelector( side ).offsetWidth
+				);
+			} );
+			expect( back, 'the answer is as wide as the question' ).toBe(
+				front
+			);
+			await shot( page, `player-${ theme }-${ size }-short` );
 		} );
 	}
 }

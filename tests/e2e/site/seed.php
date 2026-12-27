@@ -88,7 +88,7 @@ $decks   = [
 			$cells[0],
 			$osmosis,
 			$card( 'Name the four phases of mitosis, in order.', '<ol><li>Prophase</li><li>Metaphase</li><li>Anaphase</li><li>Telophase</li></ol><p>Many courses add prometaphase between the first two. Cytokinesis, the split of the cytoplasm, usually overlaps with telophase.</p>' ),
-			$card( 'Ribosome', 'Builds proteins from mRNA' ),
+			$card( 'Short for messenger RNA', 'mRNA' ),
 		]
 	),
 ];

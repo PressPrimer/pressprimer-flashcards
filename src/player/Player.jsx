@@ -370,7 +370,7 @@ export default function Player( { deckId, theme, onBack } ) {
 			{ screen === 'start' && (
 				<div className="start">
 					{ onBack && (
-						<button className="quiet back" onClick={ onBack }>
+						<button className="quiet to-list" onClick={ onBack }>
 							{ __( 'All my decks', 'pressprimer-flashcards' ) }
 						</button>
 					) }
