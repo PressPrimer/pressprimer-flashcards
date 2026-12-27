@@ -157,6 +157,38 @@ class PressPrimer_Flashcards_Schema {
 	}
 
 	/**
+	 * Add many rows of whole numbers in a few queries
+	 *
+	 * One query per row is slow when the database is on another server.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string  $name    Short table name.
+	 * @param array[] $rows    Rows with the same columns, column => number.
+	 * @param string  $replace Column to change in rows that exist; by default those stay as they are.
+	 */
+	public static function insert_numbers( $name, array $rows, $replace = '' ) {
+		global $wpdb;
+
+		foreach ( array_chunk( $rows, 500 ) as $chunk ) {
+			$columns = array_keys( $chunk[0] );
+			$fields  = implode( ', ', array_fill( 0, count( $columns ), '%i' ) );
+			$row     = '( ' . implode( ', ', array_fill( 0, count( $columns ), '%d' ) ) . ' )';
+			$sql     = "INSERT IGNORE INTO %i ( {$fields} ) VALUES " . implode( ', ', array_fill( 0, count( $chunk ), $row ) );
+			$values  = array_merge( [ self::table( $name ) ], $columns, ...array_map( 'array_values', $chunk ) );
+
+			if ( $replace ) {
+				$sql     .= ' ON DUPLICATE KEY UPDATE %i = VALUES( %i )';
+				$values[] = $replace;
+				$values[] = $replace;
+			}
+
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Only placeholders are put together above.
+			$wpdb->query( $wpdb->prepare( $sql, $values ) );
+		}
+	}
+
+	/**
 	 * Save several things together: all of them, or none
 	 *
 	 * Also much faster than saving hundreds of rows one at a time.

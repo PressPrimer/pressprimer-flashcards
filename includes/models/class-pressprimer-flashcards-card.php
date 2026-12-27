@@ -267,7 +267,13 @@ class PressPrimer_Flashcards_Card {
 		$error = self::check( $data );
 		$id    = $error ? $error : self::insert( $data, $author_id );
 
-		return is_wp_error( $id ) ? $id : self::get( $id );
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+
+		self::save_terms( $id, $data );
+
+		return self::get( $id );
 	}
 
 	/**
@@ -286,6 +292,7 @@ class PressPrimer_Flashcards_Card {
 	public static function create_many( $deck_id, array $cards, $attach = true ) {
 		$deck = PressPrimer_Flashcards_Deck::get( $deck_id );
 		$ids  = [];
+		$rows = [];
 
 		foreach ( $cards as $card ) {
 			$error = self::check( (array) $card );
@@ -299,13 +306,25 @@ class PressPrimer_Flashcards_Card {
 			$id = self::insert( (array) $card, $deck['author_id'] );
 
 			if ( is_wp_error( $id ) ) {
+				PressPrimer_Flashcards_Schema::insert_numbers( 'card_terms', $rows );
 				self::attach( $deck_id, $ids );
 
 				return $id;
 			}
 
 			$ids[] = $id;
+
+			foreach ( self::get_term_ids( (array) $card ) as $term_ids ) {
+				foreach ( $term_ids as $term_id ) {
+					$rows[] = [
+						'card_id' => $id,
+						'term_id' => $term_id,
+					];
+				}
+			}
 		}
+
+		PressPrimer_Flashcards_Schema::insert_numbers( 'card_terms', $rows );
 
 		if ( $attach ) {
 			self::attach( $deck_id, $ids );
@@ -315,7 +334,7 @@ class PressPrimer_Flashcards_Card {
 	}
 
 	/**
-	 * Write a new card
+	 * Write a new card, without its categories and tags
 	 *
 	 * @since 1.0.0
 	 *
@@ -341,11 +360,7 @@ class PressPrimer_Flashcards_Card {
 			return self::not_saved();
 		}
 
-		$id = $wpdb->insert_id;
-
-		self::save_terms( $id, $data );
-
-		return $id;
+		return $wpdb->insert_id;
 	}
 
 	/**
@@ -388,6 +403,22 @@ class PressPrimer_Flashcards_Card {
 	 * @param array $data Raw fields.
 	 */
 	private static function save_terms( $id, array $data ) {
+		foreach ( self::get_term_ids( $data ) as $taxonomy => $term_ids ) {
+			PressPrimer_Flashcards_Term::set_for_card( $id, $taxonomy, $term_ids );
+		}
+	}
+
+	/**
+	 * Ids of the categories and tags in the input, creating new ones
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array $data Fields, perhaps with categories and tags.
+	 * @return array<string,int[]> Taxonomy => term ids; only what the input has.
+	 */
+	private static function get_term_ids( array $data ) {
+		$ids = [];
+
 		foreach (
 			[
 				'categories' => 'category',
@@ -395,9 +426,11 @@ class PressPrimer_Flashcards_Card {
 			] as $key => $taxonomy
 		) {
 			if ( isset( $data[ $key ] ) ) {
-				PressPrimer_Flashcards_Term::set_for_card( $id, $taxonomy, PressPrimer_Flashcards_Term::resolve( $taxonomy, $data[ $key ] ) );
+				$ids[ $taxonomy ] = PressPrimer_Flashcards_Term::resolve( $taxonomy, $data[ $key ] );
 			}
 		}
+
+		return $ids;
 	}
 
 	/**
@@ -439,9 +472,17 @@ class PressPrimer_Flashcards_Card {
 		$table    = PressPrimer_Flashcards_Schema::table( 'deck_cards' );
 		$position = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(position) FROM %i WHERE deck_id = %d', $table, $deck_id ) );
 
+		$rows = [];
+
 		foreach ( $ids as $id ) {
-			$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i ( deck_id, card_id, position ) VALUES ( %d, %d, %d )', $table, $deck_id, $id, ++$position ) );
+			$rows[] = [
+				'deck_id'  => $deck_id,
+				'card_id'  => $id,
+				'position' => ++$position,
+			];
 		}
+
+		PressPrimer_Flashcards_Schema::insert_numbers( 'deck_cards', $rows );
 
 		PressPrimer_Flashcards_Deck::refresh_card_count( $deck_id );
 	}
@@ -457,13 +498,12 @@ class PressPrimer_Flashcards_Card {
 	public static function detach( $deck_id, array $ids ) {
 		global $wpdb;
 
-		foreach ( $ids as $id ) {
-			$wpdb->delete(
-				PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
-				[
-					'deck_id' => $deck_id,
-					'card_id' => $id,
-				]
+		foreach ( array_chunk( $ids, 500 ) as $chunk ) {
+			$wpdb->query(
+				$wpdb->prepare(
+					'DELETE FROM %i WHERE deck_id = %d AND card_id IN ( ' . implode( ', ', array_fill( 0, count( $chunk ), '%d' ) ) . ' )',
+					array_merge( [ PressPrimer_Flashcards_Schema::table( 'deck_cards' ), $deck_id ], $chunk )
+				)
 			);
 		}
 
@@ -482,8 +522,6 @@ class PressPrimer_Flashcards_Card {
 	 * @param int[] $ids     Card ids in the wanted order.
 	 */
 	public static function reorder( $deck_id, array $ids ) {
-		global $wpdb;
-
 		$current = self::get_ids( $deck_id );
 		$listed  = array_values( array_intersect( array_unique( array_map( 'absint', $ids ) ), $current ) );
 		$ordered = array_merge( $listed, array_diff( $current, $listed ) );
@@ -492,18 +530,19 @@ class PressPrimer_Flashcards_Card {
 			return;
 		}
 
+		$rows = [];
+
+		foreach ( $ordered as $index => $id ) {
+			$rows[] = [
+				'deck_id'  => $deck_id,
+				'card_id'  => $id,
+				'position' => $index + 1,
+			];
+		}
+
 		PressPrimer_Flashcards_Schema::transaction(
-			static function () use ( $wpdb, $deck_id, $ordered ) {
-				foreach ( $ordered as $index => $id ) {
-					$wpdb->update(
-						PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
-						[ 'position' => $index + 1 ],
-						[
-							'deck_id' => $deck_id,
-							'card_id' => $id,
-						]
-					);
-				}
+			static function () use ( $rows ) {
+				PressPrimer_Flashcards_Schema::insert_numbers( 'deck_cards', $rows, 'position' );
 			}
 		);
 	}

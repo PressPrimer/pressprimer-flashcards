@@ -293,12 +293,14 @@ $check( 'the editor knows the other decks', [ 2, [ 'Report deck', 'Second deck' 
 $check( 'one bad card stops the whole save', [ 400, 3 ], [ $call( 'POST', "/decks/{$second}/cards", [ 'cards' => [ [ 'front' => 'Fine', 'back' => 'Fine' ], [ 'front' => 'No back' ] ] ], $teacher )[0], PressPrimer_Flashcards_Deck::get( $second )['card_count'] ] );
 
 // A full batch, as from a large CSV file, and its order reversed.
-$start = microtime( true );
 $bulk  = $call( 'POST', '/decks', [ 'title' => 'Bulk' ], $teacher )[1]['id'];
+$start = $wpdb->num_queries;
 $many  = array_column( $call( 'POST', "/decks/{$bulk}/cards", [ 'cards' => array_map( static function ( $number ) { return [ 'front' => "Q{$number}", 'back' => 'A', 'tags' => [ 'bulk', 'more' ] ]; }, range( 1, 500 ) ) ], $teacher )[1], 'id' );
 $call( 'PUT', "/decks/{$bulk}/order", [ 'ids' => array_reverse( $many ) ], $teacher );
+$used = $wpdb->num_queries - $start;
+$check( '500 cards take about one query each, for databases on another server', true, $used < 600 );
 $check( '500 cards at once', [ 500, array_reverse( $many ) ], [ count( $many ), array_column( PressPrimer_Flashcards_Card::get_by_deck( $bulk ), 'id' ) ] );
-printf( "500 cards saved and reordered in %.1f seconds\n", microtime( true ) - $start );
+$check( 'their tags are saved too', [ 'bulk', 'more' ], PressPrimer_Flashcards_Card::get( $many[499] )['tags'] );
 $undone = PressPrimer_Flashcards_Schema::transaction(
 	static function () use ( $bulk, $many ) {
 		PressPrimer_Flashcards_Card::detach( $bulk, $many );
