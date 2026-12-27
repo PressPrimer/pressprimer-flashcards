@@ -161,6 +161,17 @@ class PressPrimer_Flashcards_Privacy {
 			);
 		}
 
+		$signup = 1 === absint( $page ) ? get_user_meta( $user->ID, PressPrimer_Flashcards_Email_Optin::META_CONSENT, true ) : '';
+
+		if ( is_array( $signup ) ) {
+			$data[] = self::export_item(
+				'pressprimer-flashcards-signup',
+				__( 'PressPrimer email signup', 'pressprimer-flashcards' ),
+				'signup',
+				[ __( 'Signed up (UTC)', 'pressprimer-flashcards' ) => gmdate( 'Y-m-d H:i:s', absint( $signup['timestamp'] ?? 0 ) ) ]
+			);
+		}
+
 		return [
 			'data' => $data,
 			'done' => count( $cards ) < self::BATCH_SIZE && count( $days ) < self::BATCH_SIZE,
@@ -178,10 +189,16 @@ class PressPrimer_Flashcards_Privacy {
 	 * @return array
 	 */
 	public static function erase( $email ) {
-		$user = get_user_by( 'email', $email );
+		$user    = get_user_by( 'email', $email );
+		$removed = false;
+
+		if ( $user ) {
+			$removed = PressPrimer_Flashcards_Progress::delete_for_user( $user->ID ) > 0;
+			$removed = delete_user_meta( $user->ID, PressPrimer_Flashcards_Email_Optin::META_CONSENT ) || $removed;
+		}
 
 		return [
-			'items_removed'  => $user && PressPrimer_Flashcards_Progress::delete_for_user( $user->ID ) > 0,
+			'items_removed'  => $removed,
 			'items_retained' => false,
 			'messages'       => [],
 			'done'           => true,

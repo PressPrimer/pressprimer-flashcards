@@ -23,10 +23,9 @@ import {
 import AddManyModal from './AddManyModal';
 import CardPreview from './CardPreview';
 import CardRow, { fieldId } from './CardRow';
-import { BATCH, api } from './api';
+import { BATCH, api, boot, shortcode } from './api';
 import { downloadCsv } from './csv';
-import { shortcode } from './DeckList';
-import { statuses } from './StatusTag';
+import { statuses } from './statuses';
 import { toPlain } from './text';
 import ThemePicker from './ThemePicker';
 
@@ -55,10 +54,10 @@ const focusOn = ( id ) =>
  * reach the server in the order they were written.
  *
  * @param {Object}   props
- * @param {number}   props.deckId Deck id.
- * @param {Function} props.onBack Return to the list.
+ * @param {number}   props.deckId  Deck id.
+ * @param {Function} props.onState Told what is saved: id, title, cards, status.
  */
-export default function DeckEditor( { deckId, onBack } ) {
+export default function DeckEditor( { deckId, onState } ) {
 	const [ deck, setDeck ] = useState( null );
 	const [ failed, setFailed ] = useState( '' );
 	const [ cards, setCardState ] = useState( [] );
@@ -421,17 +420,31 @@ export default function DeckEditor( { deckId, onBack } ) {
 
 		return () => {
 			window.removeEventListener( 'beforeunload', warn );
-			// Leaving for the list keeps the page open, so this still finishes.
-			saveDeck();
 		};
-	}, [ saveDeck ] );
+	}, [] );
+
+	const savedCards = cards.filter( ( { id } ) => id ).length;
+	const settled = loaded && jobs === 0 && ! deckProblem;
+
+	useEffect( () => {
+		if ( settled ) {
+			onState( {
+				id: deckId,
+				title: deck.title,
+				cards: savedCards,
+				status: Object.keys( changes.current ).length
+					? ''
+					: deck.status,
+			} );
+		}
+	}, [ settled, savedCards, deckId, deck, onState ] );
 
 	if ( failed ) {
 		return (
 			<div className="pressprimer-flashcards-panel" role="alert">
 				<p>{ failed }</p>
-				<Button onClick={ onBack }>
-					{ __( 'All decks', 'pressprimer-flashcards' ) }
+				<Button href={ boot.urls.decks }>
+					{ __( 'All Decks', 'pressprimer-flashcards' ) }
 				</Button>
 			</div>
 		);
@@ -445,8 +458,17 @@ export default function DeckEditor( { deckId, onBack } ) {
 		);
 	}
 
-	const leave = () => {
-		const problem = written.find( ( card ) => card.version !== card.saved );
+	const leave = async () => {
+		saveDeck();
+		// Saves can queue more saves, such as a card's place in the deck.
+		for ( let waited; waited !== chain.current;  ) {
+			waited = chain.current;
+			await waited;
+		}
+
+		const problem = current.current.find(
+			( card ) => ! isEmpty( card ) && card.version !== card.saved
+		);
 
 		if ( ! deck.title.trim() ) {
 			message.error(
@@ -464,8 +486,8 @@ export default function DeckEditor( { deckId, onBack } ) {
 				)
 			);
 			focusOn( fieldId( problem.key, problem.front ? 'back' : 'front' ) );
-		} else {
-			onBack();
+		} else if ( ! Object.keys( changes.current ).length ) {
+			window.location.assign( boot.urls.decks );
 		}
 	};
 
@@ -502,7 +524,7 @@ export default function DeckEditor( { deckId, onBack } ) {
 					icon={ <ArrowLeftOutlined aria-hidden="true" /> }
 					onClick={ leave }
 				>
-					{ __( 'All decks', 'pressprimer-flashcards' ) }
+					{ __( 'All Decks', 'pressprimer-flashcards' ) }
 				</Button>
 				<span role="status" data-busy={ busy || undefined }>
 					{ state() }
@@ -575,7 +597,7 @@ export default function DeckEditor( { deckId, onBack } ) {
 						icon={ <ImportOutlined aria-hidden="true" /> }
 						onClick={ () => setAddingMany( true ) }
 					>
-						{ __( 'Add many cards', 'pressprimer-flashcards' ) }
+						{ __( 'Add Many Cards', 'pressprimer-flashcards' ) }
 					</Button>
 					<Button
 						icon={ <DownloadOutlined aria-hidden="true" /> }
@@ -615,7 +637,10 @@ export default function DeckEditor( { deckId, onBack } ) {
 			</main>
 
 			<aside>
-				<div className="pressprimer-flashcards-panel">
+				<div
+					className="pressprimer-flashcards-panel"
+					id="pressprimer-flashcards-details"
+				>
 					<label htmlFor="pressprimer-flashcards-status">
 						{ __( 'Status', 'pressprimer-flashcards' ) }
 					</label>
@@ -655,19 +680,19 @@ export default function DeckEditor( { deckId, onBack } ) {
 					</Typography.Text>
 				</div>
 
-				<div className="pressprimer-flashcards-panel">
+				<div
+					className="pressprimer-flashcards-panel"
+					id="pressprimer-flashcards-look"
+				>
 					<CardPreview
-						theme={
-							deck.theme ||
-							window.pressprimer_flashcards_admin.theme
-						}
+						theme={ deck.theme || boot.theme }
 						accent={ deck.accent }
 						card={ preview }
 						tint={ Math.max( 0, cards.indexOf( sample ) ) % 4 }
 					/>
 					<ThemePicker
 						value={ deck.theme }
-						fallback={ window.pressprimer_flashcards_admin.theme }
+						fallback={ boot.theme }
 						onChange={ ( theme ) => changeDeck( { theme } ) }
 					/>
 					<div className="pressprimer-flashcards-inline">

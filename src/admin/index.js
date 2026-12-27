@@ -1,54 +1,56 @@
 /**
- * Admin app: deck list, deck editor and settings.
+ * Admin app: dashboard, deck list actions, deck editor, reports and settings.
  */
-import { createRoot, useEffect, useState } from '@wordpress/element';
+import { createRoot, useState } from '@wordpress/element';
 import { isRTL } from '@wordpress/i18n';
 import { ConfigProvider, message } from 'antd';
+import Dashboard from './Dashboard';
 import DeckEditor from './DeckEditor';
-import DeckList from './DeckList';
+import DeckListActions from './DeckListActions';
+import NewDeck from './NewDeck';
+import Reports from './Reports';
 import Settings from './Settings';
+import Tour from './Tour';
+import { boot, deckUrl } from './api';
 import './admin.css';
-
-const { screen } = window.pressprimer_flashcards_admin || {};
 
 message.config( { top: 50, duration: 5, maxCount: 3 } );
 
 const deckInUrl = () =>
 	Number( new URLSearchParams( window.location.search ).get( 'deck' ) ) || 0;
 
-function Decks() {
+function App() {
 	const [ deckId, setDeckId ] = useState( deckInUrl );
+	const [ deck, setDeck ] = useState( null );
+	const [ tourStep, setTourStep ] = useState( boot.tourStep );
 
-	useEffect( () => {
-		const sync = () => setDeckId( deckInUrl() );
-
-		window.addEventListener( 'popstate', sync );
-
-		return () => window.removeEventListener( 'popstate', sync );
-	}, [] );
-
-	const open = ( id ) => {
-		const url = new URL( window.location.href );
-
-		if ( id ) {
-			url.searchParams.set( 'deck', id );
-		} else {
-			url.searchParams.delete( 'deck' );
-		}
-
-		window.history.pushState( {}, '', url );
-		window.scrollTo( 0, 0 );
-		setDeckId( id );
+	const screens = {
+		dashboard: () => (
+			<Dashboard tourStep={ tourStep } onTour={ setTourStep } />
+		),
+		decks: () => <DeckListActions />,
+		editor: () =>
+			deckId ? (
+				<DeckEditor deckId={ deckId } onState={ setDeck } />
+			) : (
+				<NewDeck
+					onCreated={ ( id ) => {
+						window.history.replaceState( {}, '', deckUrl( id ) );
+						setDeckId( id );
+					} }
+				/>
+			),
+		reports: () => <Reports />,
+		settings: () => <Settings />,
 	};
 
-	return deckId ? (
-		<DeckEditor
-			key={ deckId }
-			deckId={ deckId }
-			onBack={ () => open( 0 ) }
-		/>
-	) : (
-		<DeckList onOpen={ open } />
+	return (
+		<>
+			{ screens[ boot.screen ]() }
+			{ tourStep !== 'done' && (
+				<Tour step={ tourStep } onStep={ setTourStep } deck={ deck } />
+			) }
+		</>
 	);
 }
 
@@ -58,12 +60,9 @@ if ( root ) {
 	createRoot( root ).render(
 		<ConfigProvider
 			direction={ isRTL() ? 'rtl' : 'ltr' }
-			theme={ {
-				token: { colorPrimary: '#2271b1', colorLink: '#2271b1' },
-			} }
 			popupMatchSelectWidth={ false }
 		>
-			{ screen === 'settings' ? <Settings /> : <Decks /> }
+			<App />
 		</ConfigProvider>
 	);
 }

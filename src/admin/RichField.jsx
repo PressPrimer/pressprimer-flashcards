@@ -10,6 +10,7 @@ import {
 	UnderlineOutlined,
 	UnorderedListOutlined,
 } from '@ant-design/icons';
+import { boot } from './api';
 import { cleanHtml, fromImport, isBlank } from './text';
 
 const run = ( command, value ) => document.execCommand( command, false, value );
@@ -253,7 +254,7 @@ function RichField( { id, label, name, value, onChange, onEnter } ) {
 							setUrl( '' );
 						}
 					) }
-					{ window.pressprimer_flashcards_admin.canUpload &&
+					{ boot.canUpload &&
 						button(
 							'image',
 							__( 'Image', 'pressprimer-flashcards' ),

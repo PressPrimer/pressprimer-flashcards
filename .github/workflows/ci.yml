@@ -174,3 +174,57 @@ jobs:
 
       - name: Run JavaScript tests
         run: npm run test:js
+
+  wordpress:
+    name: ${{ matrix.suite }} (PHP ${{ matrix.php-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: integration, php-version: '7.4' }
+          - { suite: integration, php-version: '8.4' }
+          - { suite: e2e, php-version: '8.4' }
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: mysqli, gd
+          tools: wp-cli
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Build assets
+        run: npm ci && npm run build
+
+      - name: Install browsers
+        if: matrix.suite == 'e2e'
+        run: npx playwright install --with-deps chromium webkit firefox
+
+      - name: Run tests on a throwaway WordPress
+        run: npm run test:${{ matrix.suite }}
+
+      - name: Keep the report
+        if: failure() && matrix.suite == 'e2e'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

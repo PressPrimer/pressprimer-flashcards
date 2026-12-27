@@ -104,14 +104,6 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 			]
 		);
 
-		cache_users( array_column( $decks['items'], 'author_id' ) );
-
-		foreach ( $decks['items'] as &$deck ) {
-			$author          = get_userdata( $deck['author_id'] );
-			$deck['author']  = $author ? $author->display_name : '';
-			$deck['updated'] = wp_date( get_option( 'date_format' ), strtotime( $deck['updated_at'] . ' UTC' ) );
-		}
-
 		return rest_ensure_response( $decks );
 	}
 

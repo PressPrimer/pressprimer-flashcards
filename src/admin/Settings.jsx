@@ -1,10 +1,16 @@
 import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Alert, Button, InputNumber, Switch, message } from 'antd';
-import { SettingOutlined, ToolOutlined } from '@ant-design/icons';
-import { api } from './api';
+import {
+	InfoCircleOutlined,
+	SaveOutlined,
+	SettingOutlined,
+	ToolOutlined,
+} from '@ant-design/icons';
+import { api, boot } from './api';
 import CardPreview from './CardPreview';
 import PageHeader from './PageHeader';
+import StatusTab from './StatusTab';
 import ThemePicker from './ThemePicker';
 
 /**
@@ -12,7 +18,7 @@ import ThemePicker from './ThemePicker';
  */
 export default function Settings() {
 	const [ settings, setSettings ] = useState( () =>
-		JSON.parse( window.pressprimer_flashcards_admin.settings )
+		JSON.parse( boot.settings )
 	);
 	const [ tab, setTab ] = useState( 'general' );
 	const [ changed, setChanged ] = useState( false );
@@ -59,6 +65,11 @@ export default function Settings() {
 			<SettingOutlined key="i" aria-hidden="true" />,
 		],
 		[
+			'status',
+			__( 'Status', 'pressprimer-flashcards' ),
+			<InfoCircleOutlined key="i" aria-hidden="true" />,
+		],
+		[
 			'advanced',
 			__( 'Advanced', 'pressprimer-flashcards' ),
 			<ToolOutlined key="i" aria-hidden="true" />,
@@ -68,11 +79,12 @@ export default function Settings() {
 	return (
 		<>
 			<PageHeader
-				title={ __( 'Flashcards settings', 'pressprimer-flashcards' ) }
+				title={ __( 'Flashcards Settings', 'pressprimer-flashcards' ) }
 				text={ __(
 					'Set the defaults for every deck and choose what happens to your data.',
 					'pressprimer-flashcards'
 				) }
+				image="construction-mascot.png"
 			/>
 			<div className="pressprimer-flashcards-settings">
 				<nav>
@@ -92,7 +104,7 @@ export default function Settings() {
 					{ tab === 'general' && (
 						<>
 							<h3>
-								{ __( 'New cards', 'pressprimer-flashcards' ) }
+								{ __( 'New Cards', 'pressprimer-flashcards' ) }
 							</h3>
 							<label htmlFor="pressprimer-flashcards-new-cards">
 								{ __(
@@ -120,7 +132,7 @@ export default function Settings() {
 							</p>
 							<h3>
 								{ __(
-									'Default theme',
+									'Default Theme',
 									'pressprimer-flashcards'
 								) }
 							</h3>
@@ -155,10 +167,14 @@ export default function Settings() {
 							</div>
 						</>
 					) }
+					{ tab === 'status' && <StatusTab /> }
 					{ tab === 'advanced' && (
 						<>
 							<h3>
-								{ __( 'Uninstall', 'pressprimer-flashcards' ) }
+								{ __(
+									'Danger Zone',
+									'pressprimer-flashcards'
+								) }
 							</h3>
 							<div className="pressprimer-flashcards-inline">
 								<Switch
@@ -197,15 +213,23 @@ export default function Settings() {
 							) }
 						</>
 					) }
-					<Button
-						type="primary"
-						size="large"
-						disabled={ ! changed }
-						loading={ saving }
-						onClick={ save }
-					>
-						{ __( 'Save settings', 'pressprimer-flashcards' ) }
-					</Button>
+					{ tab !== 'status' && (
+						<footer>
+							<Button
+								type="primary"
+								size="large"
+								icon={ <SaveOutlined aria-hidden="true" /> }
+								disabled={ ! changed }
+								loading={ saving }
+								onClick={ save }
+							>
+								{ __(
+									'Save Settings',
+									'pressprimer-flashcards'
+								) }
+							</Button>
+						</footer>
+					) }
 				</div>
 			</div>
 		</>

@@ -60,6 +60,8 @@ class PressPrimer_Flashcards_Deck {
 	 *     @type int    $author_id Only this author's decks. Default 0 (any).
 	 *     @type string $status    Only this state. Default '' (any).
 	 *     @type string $search    Text in the title. Default ''.
+	 *     @type string $orderby   title, status, card_count or updated_at (default).
+	 *     @type string $order     asc or desc. Default desc.
 	 *     @type int    $page      Page number. Default 1.
 	 *     @type int    $per_page  Decks per page, 1 to 100. Default 20.
 	 * }
@@ -74,13 +76,16 @@ class PressPrimer_Flashcards_Deck {
 		$like     = '%' . $wpdb->esc_like( $search ) . '%';
 		$per_page = min( 100, max( 1, absint( $args['per_page'] ?? 20 ) ) );
 		$page     = max( 1, absint( $args['page'] ?? 1 ) );
+		$orderby  = in_array( $args['orderby'] ?? '', [ 'title', 'status', 'card_count' ], true ) ? $args['orderby'] : 'updated_at';
+		$order    = 'asc' === ( $args['order'] ?? '' ) ? 'ASC' : 'DESC';
 		$table    = PressPrimer_Flashcards_Schema::table( 'decks' );
 
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $order is one of two fixed words.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM %i
 				WHERE ( 0 = %d OR author_id = %d ) AND ( '' = %s OR status = %s ) AND ( '' = %s OR title LIKE %s )
-				ORDER BY updated_at DESC, id DESC LIMIT %d OFFSET %d",
+				ORDER BY %i {$order}, id DESC LIMIT %d OFFSET %d",
 				$table,
 				$author,
 				$author,
@@ -88,11 +93,13 @@ class PressPrimer_Flashcards_Deck {
 				$status,
 				$search,
 				$like,
+				$orderby,
 				$per_page,
 				( $page - 1 ) * $per_page
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		$total = $wpdb->get_var(
 			$wpdb->prepare(
@@ -253,6 +260,44 @@ class PressPrimer_Flashcards_Deck {
 		}
 
 		return $clean;
+	}
+
+	/**
+	 * Copy a deck and its cards as a draft
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array $deck      Deck to copy.
+	 * @param int   $author_id Author of the copy.
+	 * @return array|WP_Error The new deck.
+	 */
+	public static function duplicate( array $deck, $author_id ) {
+		/* translators: %s: deck title */
+		$title = sprintf( __( '%s (Copy)', 'pressprimer-flashcards' ), mb_substr( $deck['title'], 0, 180 ) );
+		$copy  = self::create(
+			array_merge(
+				$deck,
+				[
+					'title'  => $title,
+					'status' => 'draft',
+				]
+			),
+			$author_id
+		);
+		$cards = PressPrimer_Flashcards_Card::get_by_deck( $deck['id'] );
+
+		if ( is_wp_error( $copy ) || ! $cards ) {
+			return $copy;
+		}
+
+		$created = PressPrimer_Flashcards_Card::create_many( $copy['id'], $cards );
+
+		if ( is_wp_error( $created ) ) {
+			self::delete( $copy['id'] );
+			return $created;
+		}
+
+		return self::get( $copy['id'] );
 	}
 
 	/**

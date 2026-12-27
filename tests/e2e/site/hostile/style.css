@@ -1,0 +1,35 @@
+/*
+Theme Name: Hostile
+Description: A theme with rude styles, to prove the flashcards don't inherit them.
+*/
+body {
+	margin: 0;
+	padding: 24px 16px;
+	color: #333;
+	font: 17px/1.7 Georgia, serif;
+}
+
+main {
+	max-width: 760px;
+	margin: auto;
+}
+
+button {
+	width: 100% !important;
+	border-radius: 0 !important;
+	background: red !important;
+	text-transform: uppercase !important;
+}
+
+h2 {
+	color: lime !important;
+	font-size: 60px !important;
+}
+
+p {
+	margin: 40px !important;
+}
+
+* {
+	box-sizing: content-box;
+}

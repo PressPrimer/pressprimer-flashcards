@@ -4,7 +4,7 @@
  *
  * Writes and deletes data, so run it on a throwaway site only:
  *
- *     PRESSPRIMER_FLASHCARDS_THROWAWAY_SITE=1 wp eval-file tests/integration/run.php
+ *     npm run test:integration
  *
  * @package PressPrimer_Flashcards
  * @subpackage Tests
@@ -171,8 +171,6 @@ $check( 'default theme used when a deck has none', 'riso', $call( 'GET', "/study
 $call( 'POST', '/settings', [ 'remove_data_on_uninstall' => true ], $admin );
 $check( 'uninstall option readable by uninstall.php', 1, (int) get_option( 'pressprimer_flashcards_remove_data_on_uninstall' ) );
 $call( 'POST', '/settings', [ 'remove_data_on_uninstall' => false ], $admin );
-$listed = $call( 'GET', '/decks', [], $admin )[1]['items'][0];
-$check( 'list shows author', get_userdata( $teacher )->display_name, $listed['author'] );
 
 // Plain text fields keep a less-than sign as typed.
 $math = $call( 'POST', '/decks', [ 'title' => 'pH < 7 & "x" <script>x</script>', 'description' => 'a < b' ], $teacher )[1];
@@ -181,6 +179,80 @@ $check( 'search finds it', 1, $call( 'GET', '/decks', [ 'search' => 'pH < 7' ], 
 $tagged = $call( 'POST', "/decks/{$math['id']}/cards", [ 'cards' => [ [ 'front' => 'a', 'back' => 'b', 'tags' => [ 'x < y' ] ] ] ], $teacher )[1];
 $check( 'less-than kept in tags', [ 'x < y' ], $tagged[0]['tags'] );
 $call( 'DELETE', "/decks/{$math['id']}", [], $teacher );
+
+// Reports: 2 learners and 3 cards, so 6 possible; 2 are mastered.
+$progress = PressPrimer_Flashcards_Schema::table( 'progress' );
+$pupil    = $user( 'subscriber' );
+$report   = $call( 'POST', '/decks', [ 'title' => 'Report deck', 'status' => 'published' ], $teacher )[1]['id'];
+$made     = $call( 'POST', "/decks/{$report}/cards", [ 'cards' => [ [ 'front' => 'One<br>more', 'back' => '1' ], [ 'front' => '<img src="https://example.com/a.png">', 'back' => '2' ], [ 'front' => 'Three', 'back' => '3' ] ] ], $teacher )[1];
+$study    = static function ( $who, $card, $interval, $lapses ) use ( $wpdb, $progress, $report, $made ) {
+	$wpdb->insert( $progress, [ 'user_id' => $who, 'deck_id' => $report, 'card_id' => $made[ $card ]['id'], 'ease' => 2.5, 'interval_days' => $interval, 'repetitions' => 1, 'lapses' => $lapses, 'due_on' => '2027-01-01', 'reviewed_at' => '2026-12-01 00:00:00' ] );
+};
+$others = PressPrimer_Flashcards_Reports::get_totals( $teacher );
+$study( $pupil, 0, 21, 2 );
+$study( $pupil, 1, 20, 4 );
+$study( $admin, 0, 90, 1 );
+$row = $call( 'GET', '/reports/decks', [ 'search' => 'Report deck' ], $teacher )[1];
+$check( 'deck report', [ 'id' => $report, 'title' => 'Report deck', 'status' => 'published', 'cards' => 3, 'learners' => 2, 'mastery' => 33, 'forgotten' => 7 ], $row['items'][0] );
+$check( 'report count', 1, $row['total'] );
+$check( 'totals include it', $others['learners'] + 2, PressPrimer_Flashcards_Reports::get_totals( $teacher )['learners'] );
+$hard = $call( 'GET', "/reports/decks/{$report}/cards", [], $teacher )[1];
+$check( 'hardest cards', [ [ '(image)', 4, 1 ], [ 'One more', 3, 2 ] ], array_map( static function ( $card ) { return [ $card['front'], $card['forgotten'], $card['learners'] ]; }, $hard ) );
+$stranger = $user( 'subscriber' );
+( new WP_User( $stranger ) )->add_cap( PressPrimer_Flashcards_Capabilities::MANAGE_OWN );
+$check( 'other teachers see none of it', [ 0, [], 404 ], [ $call( 'GET', '/reports/decks', [], $stranger )[1]['total'], $call( 'GET', '/dashboard', [], $stranger )[1]['cards'], $call( 'GET', "/reports/decks/{$report}/cards", [], $stranger )[0] ] );
+$check( 'learners get no reports', [ 403, 403, 403 ], [ $call( 'GET', '/dashboard', [], $pupil )[0], $call( 'GET', '/reports/decks', [], $pupil )[0], $call( 'GET', "/reports/decks/{$report}/cards", [], $pupil )[0] ] );
+foreach ( PressPrimer_Flashcards_Reports::SORTS as $sort ) {
+	$values = array_column( $call( 'GET', '/reports/decks', [ 'orderby' => $sort, 'order' => 'asc' ], $admin )[1]['items'], $sort );
+	$sorted = $values;
+	sort( $sorted, SORT_FLAG_CASE | SORT_NATURAL );
+	$check( "sorted by {$sort}", $sorted, $values );
+}
+$check( 'unknown sort ignored', 200, $call( 'GET', '/reports/decks', [ 'orderby' => 'id; DROP TABLE x', 'order' => 'x' ], $admin )[0] );
+
+// Copying a deck.
+$copy = PressPrimer_Flashcards_Deck::duplicate( PressPrimer_Flashcards_Deck::get( $report ), $stranger );
+$check( 'copy', [ 'Report deck (Copy)', 'draft', $stranger, 3 ], [ $copy['title'], $copy['status'], $copy['author_id'], $copy['card_count'] ] );
+$check( 'copy has the cards', array_column( PressPrimer_Flashcards_Card::get_by_deck( $report ), 'front' ), array_column( PressPrimer_Flashcards_Card::get_by_deck( $copy['id'] ), 'front' ) );
+$call( 'DELETE', "/decks/{$copy['id']}", [], $stranger );
+$call( 'DELETE', "/decks/{$report}", [], $teacher );
+
+// Status.
+$status = $call( 'GET', '/status', [], $admin );
+$check( 'status', [ 200, false, 6 ], [ $status[0], $status[1]['missing_tables'], count( $status[1]['sections'] ) ] );
+$check( 'status is private', [ 403, 403 ], [ $call( 'GET', '/status', [], $teacher )[0], $call( 'POST', '/status/repair', [], $teacher )[0] ] );
+
+// Setup tour.
+$check( 'tour starts at the beginning', 'welcome', $call( 'POST', '/onboarding', [ 'step' => 'nonsense' ], $teacher )[1]['step'] );
+$check( 'tour keeps its place', 'cards', $call( 'POST', '/onboarding', [ 'step' => 'cards' ], $teacher )[1]['step'] );
+$check( 'learners have no tour', 403, $call( 'POST', '/onboarding', [ 'step' => 'cards' ], $pupil )[0] );
+
+// Email signup. The test site records requests to signup.invalid instead of sending them.
+$optin  = static function ( $params, $who ) use ( $call ) {
+	return $call( 'POST', '/email-optin', $params + [ 'source' => 'dashboard-card' ], $who );
+};
+$signup = [ 'decision' => 'opt_in', 'email' => 'someone@example.com' ];
+$check( 'only administrators are asked', [ true, false ], [ PressPrimer_Flashcards_Email_Optin::is_eligible( $admin, 'wizard' ), PressPrimer_Flashcards_Email_Optin::is_eligible( $teacher, 'wizard' ) ] );
+$check( 'only administrators can sign up', 403, $optin( $signup, $teacher )[0] );
+$check( 'bad requests', [ 400, 400, 400 ], [ $optin( [ 'decision' => 'opt_in', 'email' => 'nope' ], $admin )[0], $optin( [ 'email' => 'a@example.com' ], $admin )[0], $optin( [ 'source' => 'x' ] + $signup, $admin )[0] ] );
+$optin( [ 'decision' => 'dismiss' ], $admin );
+$check( 'closing one form keeps the other', [ false, true ], [ PressPrimer_Flashcards_Email_Optin::is_eligible( $admin, 'dashboard-card' ), PressPrimer_Flashcards_Email_Optin::is_eligible( $admin, 'wizard' ) ] );
+$check( 'nothing sent so far', false, get_option( 'tests_signups' ) );
+$optin( $signup, $admin );
+$optin( [ 'email' => 'second@example.com' ] + $signup, $admin );
+$check( 'sent once, with nothing else', [ [ 'https://signup.invalid/', [ 'email' => 'someone@example.com', 'source' => 'dashboard-card' ], false ] ], get_option( 'tests_signups' ) );
+$check( 'never asked again', false, PressPrimer_Flashcards_Email_Optin::is_eligible( $admin, 'wizard' ) );
+$check( 'the address is not stored', false, strpos( wp_json_encode( get_user_meta( $admin ) ), 'someone@example.com' ) );
+$check( 'signup is exported', 'pressprimer-flashcards-signup', end( PressPrimer_Flashcards_Privacy::export( get_userdata( $admin )->user_email )['data'] )['group_id'] );
+$off = static function () {
+	return '';
+};
+PressPrimer_Flashcards_Privacy::erase( get_userdata( $admin )->user_email );
+$check( 'signup is erased', '', get_user_meta( $admin, PressPrimer_Flashcards_Email_Optin::META_CONSENT, true ) );
+add_filter( 'pressprimer_flashcards_email_intake_url', $off );
+$check( 'no address, no form', [ false, 400 ], [ PressPrimer_Flashcards_Email_Optin::is_eligible( $pupil, 'wizard' ), $optin( $signup, $admin )[0] ] );
+remove_filter( 'pressprimer_flashcards_email_intake_url', $off );
+delete_option( 'tests_signups' );
 
 // Privacy.
 $email  = get_userdata( $learner )->user_email;
@@ -198,6 +270,11 @@ $call( 'DELETE', "/cards/{$ids[1]}", [], $teacher );
 $check( 'card deleted', 2, PressPrimer_Flashcards_Deck::get( $id )['card_count'] );
 $check( 'deck deleted', 200, $call( 'DELETE', "/decks/{$id}", [], $teacher )[0] );
 $check( 'its cards are gone', [], PressPrimer_Flashcards_Card::get_by_deck( $id ) );
+
+// The Status tab finds and creates a missing table.
+$wpdb->query( $wpdb->prepare( 'DROP TABLE %i', PressPrimer_Flashcards_Schema::table( 'study_days' ) ) );
+$check( 'missing table noticed', true, $call( 'GET', '/status', [], $admin )[1]['missing_tables'] );
+$check( 'missing table created', false, $call( 'POST', '/status/repair', [], $admin )[1]['missing_tables'] );
 
 // A dropped table comes back once the daily check runs.
 $wpdb->query( $wpdb->prepare( 'DROP TABLE %i', PressPrimer_Flashcards_Schema::table( 'cards' ) ) );

@@ -22,7 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 class PressPrimer_Flashcards_Admin {
 
 	const HANDLE        = 'pressprimer-flashcards-admin';
-	const DECKS_PAGE    = 'pressprimer-flashcards';
+	const MAIN_PAGE     = 'pressprimer-flashcards';
+	const DECKS_PAGE    = 'pressprimer-flashcards-decks';
+	const REPORTS_PAGE  = 'pressprimer-flashcards-reports';
 	const SETTINGS_PAGE = 'pressprimer-flashcards-settings';
 
 	/**
@@ -55,33 +57,181 @@ class PressPrimer_Flashcards_Admin {
 			? PressPrimer_Flashcards_Capabilities::MANAGE_ALL
 			: PressPrimer_Flashcards_Capabilities::MANAGE_OWN;
 
+		$name = __( 'Flashcards', 'pressprimer-flashcards' );
 		$hook = add_menu_page(
-			__( 'Flashcards', 'pressprimer-flashcards' ),
-			__( 'Flashcards', 'pressprimer-flashcards' ),
+			$name,
+			$name,
 			$author_cap,
-			self::DECKS_PAGE,
+			self::MAIN_PAGE,
 			[ $this, 'render' ],
 			$this->get_menu_icon(),
 			33 // Below PressPrimer Quiz (30), Assignment (31) and Certificate (32).
 		);
 
-		$this->screens[ $hook ] = 'decks';
+		$this->screens[ $hook ] = 'dashboard';
 
 		// The first submenu replaces the repeated top-level link.
-		add_submenu_page( self::DECKS_PAGE, __( 'Decks', 'pressprimer-flashcards' ), __( 'Decks', 'pressprimer-flashcards' ), $author_cap, self::DECKS_PAGE, [ $this, 'render' ] );
+		$pages = [
+			'dashboard' => [ self::MAIN_PAGE, __( 'Dashboard', 'pressprimer-flashcards' ), $author_cap ],
+			'decks'     => [ self::DECKS_PAGE, __( 'Decks', 'pressprimer-flashcards' ), $author_cap ],
+			'reports'   => [ self::REPORTS_PAGE, __( 'Reports', 'pressprimer-flashcards' ), $author_cap ],
+			'settings'  => [ self::SETTINGS_PAGE, __( 'Settings', 'pressprimer-flashcards' ), PressPrimer_Flashcards_Capabilities::MANAGE_SETTINGS ],
+		];
 
-		$hook = add_submenu_page(
-			self::DECKS_PAGE,
-			__( 'Flashcards Settings', 'pressprimer-flashcards' ),
-			__( 'Settings', 'pressprimer-flashcards' ),
-			PressPrimer_Flashcards_Capabilities::MANAGE_SETTINGS,
-			self::SETTINGS_PAGE,
-			[ $this, 'render' ]
-		);
+		foreach ( $pages as $screen => list( $slug, $label, $capability ) ) {
+			$hook = add_submenu_page( self::MAIN_PAGE, $label, $label, $capability, $slug, [ $this, 'decks' === $screen ? 'render_decks' : 'render' ] );
 
-		if ( $hook ) {
-			$this->screens[ $hook ] = 'settings';
+			if ( $hook ) {
+				$this->screens[ $hook ] = $screen;
+
+				if ( 'decks' === $screen ) {
+					add_action( 'load-' . $hook, [ $this, 'handle_deck_actions' ] );
+				}
+			}
 		}
+	}
+
+	/**
+	 * Address of a deck's editor
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $deck_id Deck id; 0 for a new deck.
+	 * @return string
+	 */
+	public static function get_deck_url( $deck_id = 0 ) {
+		return admin_url( 'admin.php?page=' . self::DECKS_PAGE . ( $deck_id ? '&action=edit&deck=' . absint( $deck_id ) : '&action=new' ) );
+	}
+
+	/**
+	 * The action in the address, such as edit
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return string
+	 */
+	private function get_action() {
+		// Filtering must never run a bulk action left selected in the menu.
+		if ( ! empty( $_REQUEST['filter_action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only checks for presence.
+			return '';
+		}
+
+		foreach ( [ 'action', 'action2' ] as $key ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Changes check their own nonce.
+			$action = isset( $_REQUEST[ $key ] ) ? sanitize_key( wp_unslash( $_REQUEST[ $key ] ) ) : '';
+
+			if ( ! in_array( $action, [ '', '-1' ], true ) ) {
+				return $action;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Duplicate or delete decks from the list, then return to it
+	 *
+	 * @since 1.0.0
+	 */
+	public function handle_deck_actions() {
+		$action = $this->get_action();
+
+		if ( ! in_array( $action, [ 'duplicate', 'delete' ], true ) ) {
+			return;
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Checked below, once the kind of request is known.
+		$deck_id = isset( $_REQUEST['deck'] ) ? absint( $_REQUEST['deck'] ) : 0;
+		$ids     = isset( $_REQUEST['decks'] ) ? array_map( 'absint', (array) wp_unslash( $_REQUEST['decks'] ) ) : [];
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		if ( $deck_id ) {
+			check_admin_referer( 'pressprimer_flashcards_' . $action . '_' . $deck_id );
+			$ids = [ $deck_id ];
+		} else {
+			check_admin_referer( 'bulk-decks' );
+		}
+
+		$done = 0;
+
+		foreach ( $ids as $id ) {
+			$deck = PressPrimer_Flashcards_Deck::get( $id );
+
+			if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_edit_deck( $deck ) ) {
+				continue;
+			}
+
+			if ( 'delete' === $action ) {
+				PressPrimer_Flashcards_Deck::delete( $id );
+				++$done;
+			} elseif ( ! is_wp_error( PressPrimer_Flashcards_Deck::duplicate( $deck, get_current_user_id() ) ) ) {
+				++$done;
+			}
+		}
+
+		wp_safe_redirect(
+			add_query_arg(
+				[
+					'page'  => self::DECKS_PAGE,
+					'done'  => $action,
+					'count' => $done,
+				],
+				admin_url( 'admin.php' )
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Print the deck list, or the container for the editor
+	 *
+	 * @since 1.0.0
+	 */
+	public function render_decks() {
+		if ( in_array( $this->get_action(), [ 'new', 'edit' ], true ) ) {
+			$this->render();
+			return;
+		}
+
+		$table = new PressPrimer_Flashcards_Decks_List_Table();
+		$table->prepare_items();
+
+		echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__( 'Decks', 'pressprimer-flashcards' ) . '</h1> <a href="' . esc_url( self::get_deck_url() ) . '" class="page-title-action">' . esc_html__( 'Add New', 'pressprimer-flashcards' ) . '</a><hr class="wp-header-end">';
+		$this->render_deck_notice();
+		echo '<form method="get" id="pressprimer-flashcards-decks"><input type="hidden" name="page" value="' . esc_attr( self::DECKS_PAGE ) . '">';
+		$table->search_box( __( 'Search Decks', 'pressprimer-flashcards' ), 'pressprimer-flashcards-decks' );
+		$table->display();
+		echo '</form><div id="pressprimer-flashcards-admin"></div></div>';
+	}
+
+	/**
+	 * Say what the last action did
+	 *
+	 * @since 1.0.0
+	 */
+	private function render_deck_notice() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only chooses a message.
+		$done  = isset( $_GET['done'] ) ? sanitize_key( wp_unslash( $_GET['done'] ) ) : '';
+		$count = isset( $_GET['count'] ) ? absint( $_GET['count'] ) : 0;
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		if ( ! $count || ! in_array( $done, [ 'delete', 'duplicate' ], true ) ) {
+			return;
+		}
+
+		$text = 'delete' === $done
+			/* translators: %s: number of decks */
+			? _n( '%s deck deleted.', '%s decks deleted.', $count, 'pressprimer-flashcards' )
+			/* translators: %s: number of decks */
+			: _n( '%s deck duplicated. The copy is a draft.', '%s decks duplicated. The copies are drafts.', $count, 'pressprimer-flashcards' );
+
+		wp_admin_notice(
+			esc_html( sprintf( $text, number_format_i18n( $count ) ) ),
+			[
+				'type'        => 'success',
+				'dismissible' => true,
+			]
+		);
 	}
 
 	/**
@@ -110,8 +260,14 @@ class PressPrimer_Flashcards_Admin {
 
 		$asset      = require $asset_file;
 		$can_upload = current_user_can( 'upload_files' );
+		$screen     = $this->screens[ $hook ];
+		$user_id    = get_current_user_id();
 
-		if ( 'decks' === $this->screens[ $hook ] && $can_upload ) {
+		if ( 'decks' === $screen ) {
+			$screen = in_array( $this->get_action(), [ 'new', 'edit' ], true ) ? 'editor' : 'decks';
+		}
+
+		if ( 'editor' === $screen && $can_upload ) {
 			wp_enqueue_media();
 		}
 
@@ -127,12 +283,24 @@ class PressPrimer_Flashcards_Admin {
 			self::HANDLE,
 			'pressprimer_flashcards_admin',
 			[
-				'screen'      => $this->screens[ $hook ],
+				'screen'      => $screen,
 				'canUpload'   => $can_upload ? '1' : '',
-				'showAuthors' => current_user_can( PressPrimer_Flashcards_Capabilities::MANAGE_ALL ) ? '1' : '',
 				'theme'       => PressPrimer_Flashcards_Settings::get( 'default_theme' ),
 				'settings'    => current_user_can( PressPrimer_Flashcards_Capabilities::MANAGE_SETTINGS ) ? wp_json_encode( PressPrimer_Flashcards_Settings::all() ) : '',
-				'mascot'      => PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/images/construction-mascot.png',
+				'images'      => PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/images/',
+				'urls'        => [
+					'dashboard' => admin_url( 'admin.php?page=' . self::MAIN_PAGE ),
+					'decks'     => admin_url( 'admin.php?page=' . self::DECKS_PAGE ),
+					'newDeck'   => self::get_deck_url(),
+					'reports'   => admin_url( 'admin.php?page=' . self::REPORTS_PAGE ),
+					'settings'  => admin_url( 'admin.php?page=' . self::SETTINGS_PAGE ),
+				],
+				'tourStep'    => PressPrimer_Flashcards_Onboarding::get_step(),
+				'canAddPages' => current_user_can( 'publish_pages' ) ? '1' : '',
+				'askEmail'    => [
+					'wizard'         => PressPrimer_Flashcards_Email_Optin::is_eligible( $user_id, 'wizard' ) ? '1' : '',
+					'dashboard-card' => PressPrimer_Flashcards_Email_Optin::is_eligible( $user_id, 'dashboard-card' ) ? '1' : '',
+				],
 			]
 		);
 	}

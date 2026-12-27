@@ -7,59 +7,299 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	min-height: 130px;
 	margin-bottom: 24px;
-	padding: 12px 24px 12px 32px;
+	padding: 12px 20px 12px 32px;
 	border-radius: 12px;
 	background: #334155;
 	color: #fff;
 }
 
 .pressprimer-flashcards-header h2 {
-	margin: 0 0 8px;
+	margin: 0 0 12px;
 	color: #fff;
 	font-size: 28px;
 	line-height: 1.2;
 }
 
 .pressprimer-flashcards-header p {
-	margin: 0 0 16px;
+	margin: 0;
 	color: #dbe1ea;
-	font-size: 15px;
+	font-size: 16px;
+}
+
+.pressprimer-flashcards-header img {
+	height: 130px;
+}
+
+.pressprimer-flashcards-header--brand {
+	flex-direction: column;
+	padding: 32px;
+}
+
+.pressprimer-flashcards-header--brand img {
+	width: 100%;
+	max-width: 500px;
+	height: auto;
+	margin-bottom: 12px;
+}
+
+.pressprimer-flashcards-header--brand p {
+	font-size: 18px;
+	text-align: center;
 }
 
 .pressprimer-flashcards-panel {
 	margin-bottom: 20px;
 	padding: 20px;
-	border-radius: 8px;
+	border-radius: 12px;
 	background: #fff;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
-.pressprimer-flashcards-filters {
+.pressprimer-flashcards-panel h3,
+.pressprimer-flashcards-panel > h2 {
+	margin: 0 0 16px;
+	font-size: 16px;
+}
+
+.pressprimer-flashcards-panel-head {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 12px;
-	margin-bottom: 16px;
+	justify-content: space-between;
 }
 
-.pressprimer-flashcards-filters .ant-input-search {
-	max-width: 320px;
+.pressprimer-flashcards-panel-head .ant-input-search {
+	width: 260px;
 }
 
-.pressprimer-flashcards-filters .ant-select {
-	min-width: 150px;
+/* Dashboard and reports */
+
+.pressprimer-flashcards-columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 372px;
+	gap: 0 16px;
+	align-items: start;
 }
 
-.pressprimer-flashcards-deck-link.ant-btn {
-	height: auto;
-	max-width: 420px;
+.pressprimer-flashcards-totals {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+	margin-bottom: 20px;
+}
+
+.pressprimer-flashcards-reports-totals .pressprimer-flashcards-totals {
+	grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.pressprimer-flashcards-totals > div {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	padding: 20px;
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.pressprimer-flashcards-totals i {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	border-radius: 12px;
+	background: #e6f7ff;
+	color: #1890ff;
+}
+
+.pressprimer-flashcards-totals .anticon {
+	color: #1890ff;
+}
+
+.pressprimer-flashcards-totals svg {
+	width: 24px;
+	height: 24px;
+}
+
+.pressprimer-flashcards-columns--top {
+	align-items: stretch;
+}
+
+.pressprimer-flashcards-totals p {
+	margin: 0;
+}
+
+.pressprimer-flashcards-totals strong {
+	display: block;
+	color: #1d2327;
+	font-size: 28px;
+	line-height: 1.2;
+}
+
+.pressprimer-flashcards-totals span {
+	color: #646970;
+	font-size: 13px;
+}
+
+.pressprimer-flashcards-quick {
+	display: grid;
+	gap: 10px;
+}
+
+.pressprimer-flashcards-quick .ant-btn {
+	justify-content: flex-start;
+	height: 40px;
+}
+
+.pressprimer-flashcards-hard {
+	margin: 0;
 	padding: 0;
-	font-weight: 600;
-	text-align: start;
-	white-space: normal;
+	list-style: none;
 }
 
-.pressprimer-flashcards-actions,
+.pressprimer-flashcards-hard li {
+	margin: 0;
+	padding: 10px 0;
+	border-top: 1px solid #f0f0f1;
+	overflow-wrap: anywhere;
+}
+
+.pressprimer-flashcards-hard li:first-child {
+	padding-top: 0;
+	border-top: 0;
+}
+
+.pressprimer-flashcards-hard a {
+	text-decoration: none;
+}
+
+.pressprimer-flashcards-hard span {
+	display: block;
+	color: #646970;
+	font-size: 13px;
+}
+
+/* Email signup */
+
+.pressprimer-flashcards-email-card {
+	position: relative;
+}
+
+.pressprimer-flashcards-email-card > .ant-btn {
+	position: absolute;
+	top: 12px;
+	inset-inline-end: 12px;
+}
+
+.pressprimer-flashcards-email h3 {
+	margin: 0 24px 8px 0;
+	font-size: 16px;
+}
+
+.pressprimer-flashcards-email p {
+	margin: 0;
+	font-size: 13px;
+}
+
+.pressprimer-flashcards-email-done {
+	margin: 0;
+	color: #0a7040;
+}
+
+/* Setup tour */
+
+.pressprimer-flashcards-tour .ant-modal-content {
+	padding: 40px 48px 28px;
+	border-radius: 16px;
+	text-align: center;
+}
+
+.pressprimer-flashcards-tour .ant-modal-body {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	align-items: center;
+}
+
+.pressprimer-flashcards-tour .ant-modal-body > img {
+	max-width: 100%;
+	height: 130px;
+}
+
+.pressprimer-flashcards-tour .ant-modal-body > img[src$=".svg"] {
+	height: 75px;
+	margin-bottom: 14px;
+}
+
+.pressprimer-flashcards-tour h2 {
+	margin: 0;
+	font-size: 26px;
+	line-height: 1.25;
+}
+
+.pressprimer-flashcards-tour .ant-modal-body > p {
+	margin: 0 0 8px;
+	color: #50575e;
+	font-size: 16px;
+	line-height: 1.6;
+}
+
+.pressprimer-flashcards-tour .pressprimer-flashcards-email {
+	padding: 18px 20px;
+	border-radius: 12px;
+	background: #fafafa;
+}
+
+.pressprimer-flashcards-tour .pressprimer-flashcards-email h3 {
+	margin: 0 0 8px;
+}
+
+/* Status */
+
+.pressprimer-flashcards-copybar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 24px;
+	padding: 12px 16px;
+	border: 1px solid #c5d9ed;
+	border-radius: 6px;
+	background: #f0f6fc;
+	color: #2271b1;
+}
+
+.pressprimer-flashcards-status-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+	gap: 8px 32px;
+}
+
+.pressprimer-flashcards-status-grid table {
+	width: 100%;
+	margin-bottom: 20px;
+	border-collapse: collapse;
+}
+
+.pressprimer-flashcards-status-grid th,
+.pressprimer-flashcards-status-grid td {
+	padding: 11px 16px;
+	border-bottom: 1px solid #f0f0f0;
+	font-size: 13px;
+	text-align: start;
+	overflow-wrap: anywhere;
+}
+
+.pressprimer-flashcards-status-grid th {
+	width: 45%;
+	background: #fafafa;
+	font-weight: 500;
+}
+
 .pressprimer-flashcards-inline {
 	display: flex;
 	gap: 10px;
@@ -493,8 +733,18 @@ input[type="text"].pressprimer-flashcards-tags:focus {
 }
 
 .pressprimer-flashcards-settings h3 {
-	margin: 0 0 12px;
-	font-size: 16px;
+	margin: 0 0 14px;
+	padding-bottom: 12px;
+	border-bottom: 1px solid #f0f0f0;
+	font-size: 18px;
+}
+
+.pressprimer-flashcards-settings footer {
+	margin: 32px -24px -24px;
+	padding: 16px 24px;
+	border-top: 1px solid #f0f0f0;
+	background: #fafafa;
+	text-align: end;
 }
 
 .pressprimer-flashcards-settings p {
@@ -508,10 +758,6 @@ input[type="text"].pressprimer-flashcards-tags:focus {
 	margin: 0;
 }
 
-.pressprimer-flashcards-settings > div > .ant-btn {
-	margin-top: 24px;
-}
-
 .pressprimer-flashcards-default-theme {
 	display: grid;
 	grid-template-columns: minmax(0, 340px) minmax(0, 380px);
@@ -520,6 +766,10 @@ input[type="text"].pressprimer-flashcards-tags:focus {
 }
 
 @media (max-width: 1100px) {
+	.pressprimer-flashcards-columns {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	.pressprimer-flashcards-editor {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -535,7 +785,7 @@ input[type="text"].pressprimer-flashcards-tags:focus {
 		margin-right: 10px;
 	}
 
-	.pressprimer-flashcards-header img {
+	.pressprimer-flashcards-header:not(.pressprimer-flashcards-header--brand) img {
 		display: none;
 	}
 
@@ -553,4 +803,33 @@ input[type="text"].pressprimer-flashcards-tags:focus {
 		width: auto;
 		padding: 0;
 	}
+}
+
+/* Status labels in the deck list */
+
+.pressprimer-flashcards-status {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 4px;
+	background: #f0f0f1;
+	color: #50575e;
+	font-size: 12px;
+}
+
+.pressprimer-flashcards-status--published {
+	background: #edfaef;
+	color: #00660f;
+}
+
+.pressprimer-flashcards-status--private {
+	background: #f3edfb;
+	color: #5b2a91;
+}
+
+.wp-list-table .column-card_count {
+	width: 80px;
+}
+
+.wp-list-table .column-shortcode {
+	width: 24%;
 }

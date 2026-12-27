@@ -1,5 +1,4 @@
 import { __ } from '@wordpress/i18n';
-import { Tag } from 'antd';
 
 export const statuses = () => [
 	{
@@ -27,13 +26,3 @@ export const statuses = () => [
 		),
 	},
 ];
-
-const COLORS = { published: 'green', private: 'purple' };
-
-export default function StatusTag( { status } ) {
-	return (
-		<Tag color={ COLORS[ status ] }>
-			{ statuses().find( ( { value } ) => value === status )?.label }
-		</Tag>
-	);
-}

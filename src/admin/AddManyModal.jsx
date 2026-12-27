@@ -119,7 +119,7 @@ export default function AddManyModal( { existing, onAdd, onClose } ) {
 		<Modal
 			open
 			width={ 760 }
-			title={ __( 'Add many cards', 'pressprimer-flashcards' ) }
+			title={ __( 'Add Many Cards', 'pressprimer-flashcards' ) }
 			okText={
 				cards.length
 					? sprintf(

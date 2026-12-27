@@ -52,3 +52,10 @@ function wp_remote_get() {
 function wp_remote_post() {
 	throw new RuntimeException( 'Outside HTTP is blocked in tests.' );
 }
+
+if ( ! class_exists( 'WP_List_Table' ) ) {
+	/**
+	 * Stand-in for the parent of the deck list, so its file can load
+	 */
+	class WP_List_Table {} // phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
+}

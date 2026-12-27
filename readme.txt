@@ -19,6 +19,18 @@ Flashcards with spaced practice. Build decks and let learners review each card w
 1. Upload the plugin files to `/wp-content/plugins/pressprimer-flashcards/`, or install through the WordPress plugins screen
 2. Activate the plugin through the 'Plugins' screen in WordPress
 
+== External Services ==
+
+The plugin can offer administrators an optional free email course. It connects to pressprimer.com only when someone types an email address into the signup form and submits it.
+
+* **When:** only when the form is submitted. Nothing is ever sent automatically: no telemetry, no activation pings, no information about your site.
+* **What data:** the email address that was typed, and the name of the screen the form was on.
+* **Unsubscribing:** every email has an unsubscribe link.
+* **Terms of Service:** https://pressprimer.com/terms-conditions/
+* **Privacy Policy:** https://pressprimer.com/privacy-policy/
+
+Closing the form is remembered on your own site, and it isn't shown again.
+
 == Credits ==
 
 * Fredoka, by The Fredoka Project Authors, SIL Open Font License 1.1
