@@ -109,6 +109,35 @@ test( 'write cards with the keyboard @browsers', async ( { as }, info ) => {
 	}
 } );
 
+test( 'click and type while the text editor is still loading', async ( {
+	as,
+} ) => {
+	const page = await as( 'admin' );
+	const id = await newDeck( page, 'Slow', 3 );
+
+	await page.route(
+		/tinymce\/(themes|plugins|skins|langs)/,
+		async ( route ) => {
+			await new Promise( ( resolve ) => setTimeout( resolve, 400 ) );
+			await route.continue().catch( () => {} );
+		}
+	);
+	await openDeck( page, id );
+
+	for ( const number of [ 1, 3, 2 ] ) {
+		await field( page, `Front of card ${ number }` ).click();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.type( '!' );
+	}
+
+	await tool( page, 'Bold' ).waitFor();
+	await page.keyboard.type( '?' );
+	await save( page );
+	expect(
+		( await cardsOf( page, id ) ).map( ( { front } ) => front )
+	).toEqual( [ 'Term 1!', 'Term 2!?', 'Term 3!' ] );
+} );
+
 test( 'pictures, links, theme and preview', async ( { as } ) => {
 	const page = await as( 'admin' );
 	const id = await newDeck( page, 'Look', cells );
@@ -172,6 +201,7 @@ test( 'pictures, links, theme and preview', async ( { as } ) => {
 } );
 
 test( 'paste a list and import a large CSV', async ( { as } ) => {
+	test.setTimeout( 120000 );
 	const page = await as( 'admin' );
 	const id = await newDeck( page, 'Many', 3 );
 
@@ -213,7 +243,9 @@ test( 'paste a list and import a large CSV', async ( { as } ) => {
 		} );
 	await button( page, 'Add 1101 cards' ).click( { timeout: 20000 } );
 	await page.getByText( '1101 cards added.', { exact: false } ).waitFor();
-	await save( page );
+	// Three requests with up to 500 cards each. The integration tests check
+	// that these stay cheap; a slow test machine only needs patience.
+	await save( page, 45000 );
 
 	const cards = await cardsOf( page, id );
 	expect( cards ).toHaveLength( 1106 );

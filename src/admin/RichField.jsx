@@ -194,6 +194,9 @@ function RichField( { id, label, name, value, live, onChange, onEnter } ) {
 				},
 				setup: ( created ) => {
 					instance = created;
+					// TinyMCE reacts to clicks before it knows its own field,
+					// fails, and then never remembers the cursor again.
+					created.bodyElement = element;
 
 					created.addButton( 'flashcards_image', {
 						icon: 'image',

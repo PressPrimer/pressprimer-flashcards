@@ -62,6 +62,18 @@ const spots = () => ( {
 	},
 } );
 
+// One at a time, so a slow request can't overwrite the step after it.
+let queue = Promise.resolve();
+
+// Losing the place in the tour is not worth an error message.
+function saveStep( step ) {
+	queue = queue.then( () =>
+		api( '/onboarding', 'POST', { step } ).catch( () => {} )
+	);
+
+	return queue;
+}
+
 /**
  * The setup tour: the user builds, publishes and places a real deck. Each
  * step only shows on the screen it belongs to, so leaving is always fine.
@@ -81,10 +93,7 @@ export default function Tour( { step, onStep, deck } ) {
 		( next ) => {
 			onStep( next );
 
-			// Losing the place in the tour is not worth an error message.
-			return api( '/onboarding', 'POST', { step: next } ).catch(
-				() => {}
-			);
+			return saveStep( next );
 		},
 		[ onStep ]
 	);
@@ -153,9 +162,7 @@ export default function Tour( { step, onStep, deck } ) {
 					onClick={ async () => {
 						setWorking( true );
 						// Save first: the next page reads the step.
-						await api( '/onboarding', 'POST', {
-							step: 'create',
-						} ).catch( () => {} );
+						await saveStep( 'create' );
 						window.location.assign( boot.urls.newDeck );
 					} }
 				>

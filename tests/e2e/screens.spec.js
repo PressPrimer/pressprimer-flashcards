@@ -370,6 +370,19 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 	// The tour must not cover the next card.
 	await field( page, 'Front of card 2' ).click();
 	await shot( page, 'tour-3-cards' );
+	// A slow request must not overwrite the step saved after it.
+	const step = ( request ) => request.postDataJSON()?.step;
+	const stored = page.waitForResponse(
+		( response ) =>
+			response.url().includes( 'onboarding' ) &&
+			step( response.request() ) === 'publish'
+	);
+	await page.route( /onboarding/, async ( route ) => {
+		if ( step( route.request() ) === 'theme' ) {
+			await new Promise( ( resolve ) => setTimeout( resolve, 1500 ) );
+		}
+		await route.continue();
+	} );
 	await next.click();
 
 	await page.getByText( 'Pick a look' ).waitFor();
@@ -386,6 +399,8 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 	await page.locator( '.ant-select-item', { hasText: 'Published' } ).click();
 	await expect( next ).toBeDisabled();
 	await save( page );
+	await stored;
+	await page.waitForTimeout( 500 );
 	// The tour waits where it was after a reload.
 	await page.reload();
 	await page.getByText( 'Publish it' ).waitFor();

@@ -31,7 +31,9 @@ export const test = base.extend( {
 			}
 
 			const page = await context.newPage();
-			page.on( 'pageerror', ( e ) => problems.push( e.message ) );
+			page.on( 'pageerror', ( e ) =>
+				problems.push( e.stack || e.message )
+			);
 			page.on( 'console', ( message ) => {
 				if ( ! quiet && message.type() === 'error' ) {
 					problems.push( message.text() );
@@ -118,11 +120,12 @@ export const openDeck = async ( page, id ) => {
 /**
  * Saves the open deck. Setting the order is the last request.
  *
- * @param {Object} page Page.
+ * @param {Object} page    Page.
+ * @param {number} timeout Milliseconds to wait, when it saves a lot.
  */
-export const save = async ( page ) => {
+export const save = async ( page, timeout ) => {
 	await Promise.all( [
-		page.waitForResponse( /[/F]order(&|\?|$)/ ),
+		page.waitForResponse( /[/F]order(&|\?|$)/, { timeout } ),
 		button( page, 'Save Deck' ).first().click(),
 	] );
 	await expect( page.locator( '.ant-btn-loading' ) ).toHaveCount( 0 );
