@@ -184,12 +184,11 @@ class PressPrimer_Flashcards_Reports {
 		$search   = trim( (string) ( $args['search'] ?? '' ) );
 		$like     = '%' . $wpdb->esc_like( $search ) . '%';
 		$orderby  = in_array( $args['orderby'] ?? '', self::SORTS, true ) ? $args['orderby'] : 'learners';
-		$order    = 'asc' === ( $args['order'] ?? '' ) ? 'ASC' : 'DESC';
+		$is_asc   = 'asc' === ( $args['order'] ?? '' ) ? 1 : 0;
 		$per_page = min( 100, max( 1, absint( $args['per_page'] ?? 20 ) ) );
 		$page     = max( 1, absint( $args['page'] ?? 1 ) );
 		$decks    = PressPrimer_Flashcards_Schema::table( 'decks' );
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $order is one of two fixed words.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT d.id, d.title, d.status, d.card_count AS cards, COALESCE( l.learners, 0 ) AS learners,
@@ -203,7 +202,7 @@ class PressPrimer_Flashcards_Reports {
 					GROUP BY s.deck_id
 				) r ON r.deck_id = d.id
 				WHERE ( 0 = %d OR d.author_id = %d ) AND ( '' = %s OR d.title LIKE %s )
-				ORDER BY %i {$order}, d.id DESC LIMIT %d OFFSET %d",
+				ORDER BY IF( %d, %i, NULL ) ASC, IF( %d, NULL, %i ) DESC, d.id DESC LIMIT %d OFFSET %d",
 				$decks,
 				PressPrimer_Flashcards_Schema::table( 'study_days' ),
 				PressPrimer_Flashcards_Scheduler::MASTERED_DAYS,
@@ -214,13 +213,15 @@ class PressPrimer_Flashcards_Reports {
 				$author,
 				$search,
 				$like,
+				$is_asc,
+				$orderby,
+				$is_asc,
 				$orderby,
 				$per_page,
 				( $page - 1 ) * $per_page
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		$total = $wpdb->get_var(
 			$wpdb->prepare(
@@ -282,7 +283,7 @@ class PressPrimer_Flashcards_Reports {
 		$search   = trim( (string) ( $args['search'] ?? '' ) );
 		$like     = '%' . $wpdb->esc_like( $search ) . '%';
 		$orderby  = in_array( $args['orderby'] ?? '', self::TERM_SORTS, true ) ? $args['orderby'] : 'learners';
-		$order    = 'asc' === ( $args['order'] ?? '' ) ? 'ASC' : 'DESC';
+		$is_asc   = 'asc' === ( $args['order'] ?? '' ) ? 1 : 0;
 		$per_page = min( 100, max( 1, absint( $args['per_page'] ?? 20 ) ) );
 		$page     = max( 1, absint( $args['page'] ?? 1 ) );
 		$tables   = [
@@ -292,20 +293,22 @@ class PressPrimer_Flashcards_Reports {
 		];
 		$filters  = [ $taxonomy, $author, $author, $search, $like ];
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $order is one of two fixed words; the values are in one list.
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- The values are in one list.
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT t.id, t.name, COUNT( DISTINCT c.id ) AS cards, COUNT( DISTINCT p.user_id ) AS learners,
+				"SELECT * FROM (
+					SELECT t.id, t.name, COUNT( DISTINCT c.id ) AS cards, COUNT( DISTINCT p.user_id ) AS learners,
 					COALESCE( SUM( p.interval_days >= %d ) / NULLIF( COUNT( p.id ), 0 ), 0 ) AS mastery, COALESCE( SUM( p.lapses ), 0 ) AS forgotten
 				FROM %i t INNER JOIN %i ct ON ct.term_id = t.id INNER JOIN %i c ON c.id = ct.card_id LEFT JOIN %i p ON p.card_id = c.id
 				WHERE t.taxonomy = %s AND ( 0 = %d OR c.author_id = %d ) AND ( '' = %s OR t.name LIKE %s )
-				GROUP BY t.id, t.name ORDER BY %i {$order}, t.id DESC LIMIT %d OFFSET %d",
+				GROUP BY t.id, t.name
+				) r ORDER BY IF( %d, %i, NULL ) ASC, IF( %d, NULL, %i ) DESC, r.id DESC LIMIT %d OFFSET %d",
 				array_merge(
 					[ PressPrimer_Flashcards_Scheduler::MASTERED_DAYS ],
 					$tables,
 					[ PressPrimer_Flashcards_Schema::table( 'progress' ) ],
 					$filters,
-					[ $orderby, $per_page, ( $page - 1 ) * $per_page ]
+					[ $is_asc, $orderby, $is_asc, $orderby, $per_page, ( $page - 1 ) * $per_page ]
 				)
 			),
 			ARRAY_A
@@ -317,7 +320,7 @@ class PressPrimer_Flashcards_Reports {
 				array_merge( $tables, $filters )
 			)
 		);
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		return [
 			'items' => array_map(

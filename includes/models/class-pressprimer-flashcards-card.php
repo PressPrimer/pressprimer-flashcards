@@ -161,55 +161,67 @@ class PressPrimer_Flashcards_Card {
 		$search   = trim( esc_html( (string) ( $args['search'] ?? '' ) ) );
 		$per_page = min( 100, max( 1, absint( $args['per_page'] ?? 20 ) ) );
 		$page     = max( 1, absint( $args['page'] ?? 1 ) );
-		$order    = 'asc' === ( $args['order'] ?? '' ) ? 'ASC' : 'DESC';
+		$is_asc   = 'asc' === ( $args['order'] ?? '' ) ? 1 : 0;
 		$orderby  = in_array( $args['orderby'] ?? '', [ 'front', 'decks' ], true ) ? $args['orderby'] : 'updated_at';
-		$where    = [ '1 = 1' ];
-		$values   = [];
-
-		if ( $author ) {
-			$where[]  = 'c.author_id = %d';
-			$values[] = $author;
-		}
-
-		if ( '' !== $search ) {
-			$like    = '%' . $wpdb->esc_like( $search ) . '%';
-			$where[] = '( c.front LIKE %s OR c.back LIKE %s OR c.explanation LIKE %s )';
-			array_push( $values, $like, $like, $like );
-		}
-
-		if ( $deck_id > 0 ) {
-			$where[] = 'EXISTS ( SELECT 1 FROM %i dc WHERE dc.card_id = c.id AND dc.deck_id = %d )';
-			array_push( $values, $deck_cards, $deck_id );
-		} elseif ( $deck_id < 0 ) {
-			$where[]  = 'NOT EXISTS ( SELECT 1 FROM %i dc WHERE dc.card_id = c.id )';
-			$values[] = $deck_cards;
-		}
+		$like     = '%' . $wpdb->esc_like( $search ) . '%';
+		$branches = [];
 
 		foreach ( [ 'category', 'tag' ] as $taxonomy ) {
 			$term_id = absint( $args[ $taxonomy ] ?? 0 );
 
-			if ( $term_id ) {
-				// A deleted term matches nothing.
-				$branch  = PressPrimer_Flashcards_Term::get_branch( $term_id );
-				$branch  = $branch ? $branch : [ 0 ];
-				$where[] = 'EXISTS ( SELECT 1 FROM %i ct WHERE ct.card_id = c.id AND ct.term_id IN ( ' . implode( ', ', array_fill( 0, count( $branch ), '%d' ) ) . ' ) )';
-				$values  = array_merge( $values, [ $card_terms ], $branch );
-			}
+			// '' is any term. A deleted term is 0, which matches nothing.
+			$branches[] = $term_id ? implode( ',', PressPrimer_Flashcards_Term::get_branch( $term_id ) + [ 0 ] ) : '';
 		}
 
-		$where = implode( ' AND ', $where );
+		// A deck id of -1 finds the cards that are in no deck.
+		$filters = [
+			$author,
+			$author,
+			$search,
+			$like,
+			$like,
+			$like,
+			$deck_id,
+			$deck_cards,
+			$deck_id,
+			$deck_id,
+			$deck_cards,
+			$branches[0],
+			$card_terms,
+			$branches[0],
+			$branches[1],
+			$card_terms,
+			$branches[1],
+		];
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- $where holds only placeholders, and $order is one of two fixed words.
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- The values are in one list.
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT c.*, ( SELECT COUNT(*) FROM %i n WHERE n.card_id = c.id ) AS decks FROM %i c
-				WHERE {$where} ORDER BY %i {$order}, c.id DESC LIMIT %d OFFSET %d",
-				array_merge( [ $deck_cards, $cards ], $values, [ $orderby, $per_page, ( $page - 1 ) * $per_page ] )
+				WHERE ( 0 = %d OR c.author_id = %d )
+					AND ( '' = %s OR c.front LIKE %s OR c.back LIKE %s OR c.explanation LIKE %s )
+					AND ( 0 >= %d OR EXISTS ( SELECT 1 FROM %i dc WHERE dc.card_id = c.id AND dc.deck_id = %d ) )
+					AND ( 0 <= %d OR NOT EXISTS ( SELECT 1 FROM %i dc WHERE dc.card_id = c.id ) )
+					AND ( '' = %s OR EXISTS ( SELECT 1 FROM %i ct WHERE ct.card_id = c.id AND FIND_IN_SET( ct.term_id, %s ) ) )
+					AND ( '' = %s OR EXISTS ( SELECT 1 FROM %i ct WHERE ct.card_id = c.id AND FIND_IN_SET( ct.term_id, %s ) ) )
+				ORDER BY IF( %d, %i, NULL ) ASC, IF( %d, NULL, %i ) DESC, c.id DESC LIMIT %d OFFSET %d",
+				array_merge( [ $deck_cards, $cards ], $filters, [ $is_asc, $orderby, $is_asc, $orderby, $per_page, ( $page - 1 ) * $per_page ] )
 			),
 			ARRAY_A
 		);
-		$total = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i c WHERE {$where}", array_merge( [ $cards ], $values ) ) );
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
+		$total = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM %i c
+				WHERE ( 0 = %d OR c.author_id = %d )
+					AND ( '' = %s OR c.front LIKE %s OR c.back LIKE %s OR c.explanation LIKE %s )
+					AND ( 0 >= %d OR EXISTS ( SELECT 1 FROM %i dc WHERE dc.card_id = c.id AND dc.deck_id = %d ) )
+					AND ( 0 <= %d OR NOT EXISTS ( SELECT 1 FROM %i dc WHERE dc.card_id = c.id ) )
+					AND ( '' = %s OR EXISTS ( SELECT 1 FROM %i ct WHERE ct.card_id = c.id AND FIND_IN_SET( ct.term_id, %s ) ) )
+					AND ( '' = %s OR EXISTS ( SELECT 1 FROM %i ct WHERE ct.card_id = c.id AND FIND_IN_SET( ct.term_id, %s ) ) )",
+				array_merge( [ $cards ], $filters )
+			)
+		);
+		// phpcs:enable WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		return [
 			'items' => self::hydrate( (array) $rows ),

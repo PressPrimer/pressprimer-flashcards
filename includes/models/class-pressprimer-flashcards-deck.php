@@ -77,15 +77,14 @@ class PressPrimer_Flashcards_Deck {
 		$per_page = min( 100, max( 1, absint( $args['per_page'] ?? 20 ) ) );
 		$page     = max( 1, absint( $args['page'] ?? 1 ) );
 		$orderby  = in_array( $args['orderby'] ?? '', [ 'title', 'status', 'card_count' ], true ) ? $args['orderby'] : 'updated_at';
-		$order    = 'asc' === ( $args['order'] ?? '' ) ? 'ASC' : 'DESC';
+		$is_asc   = 'asc' === ( $args['order'] ?? '' ) ? 1 : 0;
 		$table    = PressPrimer_Flashcards_Schema::table( 'decks' );
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $order is one of two fixed words.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM %i
 				WHERE ( 0 = %d OR author_id = %d ) AND ( '' = %s OR status = %s ) AND ( '' = %s OR title LIKE %s )
-				ORDER BY %i {$order}, id DESC LIMIT %d OFFSET %d",
+				ORDER BY IF( %d, %i, NULL ) ASC, IF( %d, NULL, %i ) DESC, id DESC LIMIT %d OFFSET %d",
 				$table,
 				$author,
 				$author,
@@ -93,13 +92,15 @@ class PressPrimer_Flashcards_Deck {
 				$status,
 				$search,
 				$like,
+				$is_asc,
+				$orderby,
+				$is_asc,
 				$orderby,
 				$per_page,
 				( $page - 1 ) * $per_page
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		$total = $wpdb->get_var(
 			$wpdb->prepare(
