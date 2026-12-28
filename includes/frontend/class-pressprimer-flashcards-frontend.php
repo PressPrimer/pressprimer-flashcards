@@ -111,14 +111,15 @@ class PressPrimer_Flashcards_Frontend {
 		$asset      = file_exists( $asset_file ) ? require $asset_file : [ 'version' => PRESSPRIMER_FLASHCARDS_VERSION ];
 
 		return [
-			'root'     => esc_url_raw( rest_url( PressPrimer_Flashcards_REST_Decks_Controller::NAMESPACE_V1 ) ),
-			'nonce'    => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
-			'nonceUrl' => admin_url( 'admin-ajax.php?action=rest-nonce' ),
-			'cssUrl'   => add_query_arg( 'ver', $asset['version'], PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'build/player.css' ),
-			'assets'   => PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/',
-			'look'     => PressPrimer_Flashcards_Settings::get_look(),
-			'version'  => PRESSPRIMER_FLASHCARDS_VERSION,
-			'siteId'   => get_current_blog_id(),
+			'root'        => esc_url_raw( rest_url( PressPrimer_Flashcards_REST_Decks_Controller::NAMESPACE_V1 ) ),
+			'nonce'       => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
+			'nonceUrl'    => admin_url( 'admin-ajax.php?action=rest-nonce' ),
+			'cssUrl'      => add_query_arg( 'ver', $asset['version'], PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'build/player.css' ),
+			'assets'      => PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/',
+			'look'        => PressPrimer_Flashcards_Settings::get_look(),
+			'celebration' => PressPrimer_Flashcards_Settings::get( 'celebration' ),
+			'version'     => PRESSPRIMER_FLASHCARDS_VERSION,
+			'siteId'      => get_current_blog_id(),
 
 			/**
 			 * Filters how many new cards one study session introduces.
@@ -127,7 +128,7 @@ class PressPrimer_Flashcards_Frontend {
 			 *
 			 * @param int $limit Number of new cards. Default from the settings.
 			 */
-			'newCards' => max( 1, absint( apply_filters( 'pressprimer_flashcards_new_cards_per_session', PressPrimer_Flashcards_Settings::get( 'new_cards_per_session' ) ) ) ),
+			'newCards'    => max( 1, absint( apply_filters( 'pressprimer_flashcards_new_cards_per_session', PressPrimer_Flashcards_Settings::get( 'new_cards_per_session' ) ) ) ),
 		];
 	}
 

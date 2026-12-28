@@ -188,7 +188,7 @@ $check( 'block matches shortcode', true, false !== strpos( do_blocks( "<!-- wp:p
 $no_labels = [ 'missed' => '', 'got' => '', 'again' => '', 'hard' => '', 'good' => '', 'easy' => '' ];
 $check( 'teacher cannot read settings', 403, $call( 'GET', '/settings', [], $teacher )[0] );
 $check( 'teacher cannot save settings', 403, $call( 'POST', '/settings', [ 'new_cards_per_session' => 5 ], $teacher )[0] );
-$check( 'settings cleaned', [ 'default_theme' => 'clean', 'accent' => '', 'font' => '', 'font_size' => 0, 'study_mode' => 'cards', 'button_labels' => [ 'missed' => 'No', 'got' => '' ] + $no_labels, 'new_cards_per_session' => 200, 'ai_provider' => 'openai', 'ai_model_openai' => '', 'ai_model_anthropic' => '', 'ai_user_limit_enabled' => false, 'ai_user_limit' => 1, 'remove_data_on_uninstall' => false ], $call( 'POST', '/settings', [ 'default_theme' => 'nope', 'accent' => 'red;x', 'font' => 'Comic', 'font_size' => 99, 'study_mode' => 'x', 'button_labels' => [ 'missed' => ' <b>No</b> ', 'got' => [ 1 ], 'junk' => 'x' ], 'new_cards_per_session' => 9999, 'remove_data_on_uninstall' => 'false', 'ai_provider' => 'x', 'ai_model_openai' => '<b>', 'ai_user_limit' => 0, 'junk' => 1 ], $admin )[1] );
+$check( 'settings cleaned', [ 'default_theme' => 'clean', 'accent' => '', 'font' => '', 'font_size' => 0, 'celebration' => 'confetti', 'study_mode' => 'cards', 'button_labels' => [ 'missed' => 'No', 'got' => '' ] + $no_labels, 'new_cards_per_session' => 200, 'ai_provider' => 'openai', 'ai_model_openai' => '', 'ai_model_anthropic' => '', 'ai_user_limit_enabled' => false, 'ai_user_limit' => 1, 'remove_data_on_uninstall' => false ], $call( 'POST', '/settings', [ 'default_theme' => 'nope', 'accent' => 'red;x', 'font' => 'Comic', 'font_size' => 99, 'celebration' => 'x', 'study_mode' => 'x', 'button_labels' => [ 'missed' => ' <b>No</b> ', 'got' => [ 1 ], 'junk' => 'x' ], 'new_cards_per_session' => 9999, 'remove_data_on_uninstall' => 'false', 'ai_provider' => 'x', 'ai_model_openai' => '<b>', 'ai_user_limit' => 0, 'junk' => 1 ], $admin )[1] );
 update_option( 'pressprimer_flashcards_study_mode', 'spaced' );
 $check( 'unknown setting not stored', false, get_option( 'pressprimer_flashcards_junk' ) );
 $call( 'POST', '/settings', [ 'default_theme' => 'riso' ], $admin );
@@ -444,6 +444,26 @@ $check( 'status is private', [ 403, 403 ], [ $call( 'GET', '/status', [], $teach
 $check( 'tour starts at the beginning', 'welcome', $call( 'POST', '/onboarding', [ 'step' => 'nonsense' ], $teacher )[1]['step'] );
 $check( 'tour keeps its place', 'cards', $call( 'POST', '/onboarding', [ 'step' => 'cards' ], $teacher )[1]['step'] );
 $check( 'learners have no tour', 403, $call( 'POST', '/onboarding', [ 'step' => 'cards' ], $pupil )[0] );
+
+// To the tour after the first activation, once and only for that user.
+wp_set_current_user( $admin );
+$plan = static function () use ( $admin ) {
+	set_transient( PressPrimer_Flashcards_Onboarding::REDIRECT, $admin, 60 );
+};
+PressPrimer_Flashcards_Activator::activate();
+$check( 'no redirect after activating from the command line', '', PressPrimer_Flashcards_Onboarding::take_redirect() );
+$plan();
+wp_set_current_user( $teacher );
+$check( 'nor for someone else', '', PressPrimer_Flashcards_Onboarding::take_redirect() );
+wp_set_current_user( $admin );
+$check( 'to the dashboard, once', [ admin_url( 'admin.php?page=pressprimer-flashcards' ), '' ], [ PressPrimer_Flashcards_Onboarding::take_redirect(), PressPrimer_Flashcards_Onboarding::take_redirect() ] );
+$plan();
+$_GET['activate-multi'] = 'true';
+$check( 'not after activating several plugins', '', PressPrimer_Flashcards_Onboarding::take_redirect() );
+unset( $_GET['activate-multi'] );
+$check( 'and not later either', '', PressPrimer_Flashcards_Onboarding::take_redirect() );
+$check( 'animation at the end', [ 'balloons', 'balloons' ], [ $call( 'POST', '/settings', [ 'celebration' => 'balloons' ], $admin )[1]['celebration'], PressPrimer_Flashcards_Frontend::get_script_config()['celebration'] ] );
+$call( 'POST', '/settings', [ 'celebration' => 'confetti' ], $admin );
 
 // Email signup. The test site records requests to signup.invalid instead of sending them.
 $optin  = static function ( $params, $who ) use ( $call ) {

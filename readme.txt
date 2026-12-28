@@ -22,7 +22,7 @@ Teachers, course creators and training teams use flashcards for vocabulary, defi
 * **Right or wrong** – Choose Got it or Missed it, see the score, and go over the missed cards.
 * **Spaced repetition** – Rate each card Again, Hard, Good or Easy. Cards that are hard come back soon, and cards you know wait longer. Each learner has their own schedule.
 
-Choose one for the whole site, or a different one for any deck. Learners can shuffle the cards and swap sides, study by keyboard, touch or swipe, and go full screen. No account is needed.
+Choose one for the whole site, or a different one for any deck. Set a deck to shuffle or to show the back first. Learners study by keyboard, touch or swipe, and can go full screen. No account is needed.
 
 = Flashcards for LearnDash, Tutor LMS, LifterLMS and LearnPress =
 
@@ -30,7 +30,7 @@ Choose a deck in the lesson's settings and it appears in the lesson. Finishing a
 
 = Make a deck in minutes =
 
-* Type a front, press Enter, type a back, press Enter, and you are on the next card
+* Type a front and a back, and the next empty card is already waiting. Images and long text shrink to fit the card
 * Images, lists, links, formatted text and LaTeX math on both sides, with an optional explanation under the answer
 * Import flashcards from CSV, an Anki text export, or text copied from a Quizlet export
 * Export decks as CSV, JSON or XML, and import them on another site
@@ -40,7 +40,7 @@ Choose a deck in the lesson's settings and it appears in the lesson. Finishing a
 
 = Eight themes that fit your site =
 
-Clean, Midnight, Atelier, Studio, Chalkboard, Selvedge Menagerie, Bold and Riso print. Set your own accent color, font and text size, and give any deck a look of its own. Your WordPress theme can't break the cards, and the cards can't break your theme.
+Clean, Midnight, Atelier, Studio, Chalkboard, Selvedge Menagerie, Bold and Riso print. Set your own accent color, font, text size and end-of-deck animation, and give any deck a look of its own. Your WordPress theme can't break the cards, and the cards can't break your theme.
 
 = See what learners remember =
 
@@ -84,7 +84,7 @@ Yes, as text. In Anki, export your notes as plain text and import that file. In 
 
 = Is it good for learning vocabulary and languages? =
 
-Yes. Put the word on one side and the translation on the other. Learners can swap sides to practice in both directions, and spaced repetition brings back the words they forget. There is no audio.
+Yes. Put the word on one side and the translation on the other. To practice in both directions, copy the deck and turn on Swap sides in the copy. Spaced repetition brings back the words learners forget. There is no audio.
 
 = Do learners need an account? =
 

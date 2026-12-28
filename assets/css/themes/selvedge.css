@@ -722,7 +722,7 @@
 	font-weight: 500;
 }
 
-[data-theme="selvedge"] .confetti i {
+[data-theme="selvedge"] .confetti[data-kind="confetti"] i {
 	border-radius: 0;
 	transform: rotate(45deg);
 }

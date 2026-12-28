@@ -32,6 +32,7 @@ class PressPrimer_Flashcards_Settings {
 		'accent'                   => '',
 		'font'                     => '',
 		'font_size'                => 0,
+		'celebration'              => 'confetti',
 		'study_mode'               => 'cards',
 		'button_labels'            => [],
 		'new_cards_per_session'    => 20,
@@ -52,6 +53,14 @@ class PressPrimer_Flashcards_Settings {
 	 * @var int[]
 	 */
 	const FONT_SIZES = [ 14, 15, 16, 17, 18, 20 ];
+
+	/**
+	 * Animations for the end of a deck
+	 *
+	 * @since 1.0.0
+	 * @var string[]
+	 */
+	const CELEBRATIONS = [ 'confetti', 'balloons', 'fireworks', 'none' ];
 
 	/**
 	 * Fonts to choose from, the same as in PressPrimer Quiz
@@ -184,6 +193,9 @@ class PressPrimer_Flashcards_Settings {
 			case 'font_size':
 				$size = absint( is_scalar( $value ) ? $value : 0 );
 				return in_array( $size, self::FONT_SIZES, true ) ? $size : 0;
+
+			case 'celebration':
+				return in_array( $value, self::CELEBRATIONS, true ) ? $value : self::DEFAULTS[ $key ];
 
 			case 'study_mode':
 				return in_array( $value, PressPrimer_Flashcards_Deck::STUDY_MODES, true ) ? $value : self::DEFAULTS[ $key ];

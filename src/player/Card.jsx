@@ -6,6 +6,7 @@ import {
 } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { renderMath } from '../shared/math';
+import { fitCard } from './fit';
 
 const SWIPE_DISTANCE = 90;
 
@@ -32,6 +33,30 @@ function sizeOf( html ) {
 }
 
 /**
+ * Links leave the card open: they go to a new tab, and say so to screen
+ * readers.
+ *
+ * @param {Element} element Card text.
+ */
+function openLinksInNewTab( element ) {
+	element.querySelectorAll( 'a[href]' ).forEach( ( link ) => {
+		link.target = '_blank';
+		link.rel = 'noopener';
+
+		if ( ! link.querySelector( '.unseen' ) ) {
+			const note = link.ownerDocument.createElement( 'span' );
+
+			note.className = 'unseen';
+			note.textContent = ` ${ __(
+				'(opens in a new tab)',
+				'pressprimer-flashcards'
+			) }`;
+			link.append( note );
+		}
+	} );
+}
+
+/**
  * Formatted text with its math drawn.
  *
  * @param {Object} props
@@ -41,7 +66,11 @@ function sizeOf( html ) {
 function Html( { html, className } ) {
 	const element = useRef();
 
-	useLayoutEffect( () => renderMath( element.current ), [ html ] );
+	useLayoutEffect( () => {
+		openLinksInNewTab( element.current );
+
+		return renderMath( element.current );
+	}, [ html ] );
 
 	return (
 		<div
@@ -53,29 +82,40 @@ function Html( { html, className } ) {
 }
 
 /**
- * What a side holds. When it is longer than the card, the keyboard has to be
- * able to reach it to scroll; not every browser does that by itself.
+ * What a side holds, sized to fit the card. When it is still longer, the
+ * keyboard has to be able to reach it to scroll; not every browser does that by
+ * itself.
  *
  * @param {Object} props
  * @param {string} props.label    Name for screen readers.
+ * @param {string} props.content  Its HTML, to notice changes.
  * @param {Object} props.children Content.
  */
-function Scroll( { label, children } ) {
+function Scroll( { label, content, children } ) {
 	const element = useRef();
 	const [ scrolls, setScrolls ] = useState( false );
 
-	useEffect( () => {
+	useLayoutEffect( () => {
 		const box = element.current;
-		const observer = new window.ResizeObserver( () =>
-			setScrolls( box.scrollHeight > box.clientHeight + 1 )
-		);
+		const { defaultView: view } = box.ownerDocument;
+		const fit = () => setScrolls( ! fitCard( box ) );
+		let frame;
+		// Images, fonts and math can arrive later, and the card can change size.
+		const observer = new view.ResizeObserver( () => {
+			view.cancelAnimationFrame( frame );
+			frame = view.requestAnimationFrame( fit );
+		} );
 
+		fit();
 		[ box, ...box.children ].forEach( ( item ) =>
 			observer.observe( item )
 		);
 
-		return () => observer.disconnect();
-	}, [] );
+		return () => {
+			view.cancelAnimationFrame( frame );
+			observer.disconnect();
+		};
+	}, [ content ] );
 
 	return (
 		<div
@@ -188,7 +228,7 @@ export default function Card( {
 				<span className="side-label" aria-hidden="true">
 					{ label }
 				</span>
-				<Scroll label={ label }>
+				<Scroll label={ label } content={ html + extra }>
 					<Html className="content" html={ html } />
 					{ extra && (
 						<div className="explanation">

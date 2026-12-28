@@ -5,6 +5,7 @@ import {
 	ApiOutlined,
 	BgColorsOutlined,
 	InfoCircleOutlined,
+	PlayCircleOutlined,
 	SaveOutlined,
 	SettingOutlined,
 	ToolOutlined,
@@ -39,6 +40,7 @@ export default function Settings() {
 	);
 	const [ changed, setChanged ] = useState( false );
 	const [ saving, setSaving ] = useState( false );
+	const [ plays, setPlays ] = useState( 0 );
 
 	useEffect( () => {
 		const warn = ( event ) => {
@@ -360,7 +362,7 @@ export default function Settings() {
 											'pressprimer-flashcards'
 										) }
 										text={ __(
-											'Larger text helps on phones and for younger learners. Long answers scroll inside the card.',
+											'Larger text helps on phones and for younger learners. Images and long text get smaller to fit the card, and very long answers scroll.',
 											'pressprimer-flashcards'
 										) }
 									>
@@ -414,9 +416,85 @@ export default function Settings() {
 											'pressprimer-flashcards'
 										) }
 									</p>
+									<WithHelp
+										about={ __(
+											'End-of-deck animation',
+											'pressprimer-flashcards'
+										) }
+										text={ __(
+											'Plays once when a learner finishes a deck or a review session. People whose device is set to reduce motion never see it.',
+											'pressprimer-flashcards'
+										) }
+									>
+										<label htmlFor="pressprimer-flashcards-celebration">
+											{ __(
+												'End-of-deck animation',
+												'pressprimer-flashcards'
+											) }
+										</label>
+									</WithHelp>
+									<Select
+										id="pressprimer-flashcards-celebration"
+										value={ settings.celebration }
+										options={ [
+											{
+												value: 'confetti',
+												label: __(
+													'Confetti',
+													'pressprimer-flashcards'
+												),
+											},
+											{
+												value: 'balloons',
+												label: __(
+													'Balloons',
+													'pressprimer-flashcards'
+												),
+											},
+											{
+												value: 'fireworks',
+												label: __(
+													'Fireworks',
+													'pressprimer-flashcards'
+												),
+											},
+											{
+												value: 'none',
+												label: __(
+													'None',
+													'pressprimer-flashcards'
+												),
+											},
+										] }
+										onChange={ ( celebration ) => {
+											change( { celebration } );
+											setPlays( plays + 1 );
+										} }
+									/>
+									{ settings.celebration !== 'none' && (
+										<Button
+											icon={
+												<PlayCircleOutlined aria-hidden="true" />
+											}
+											onClick={ () =>
+												setPlays( plays + 1 )
+											}
+										>
+											{ __(
+												'Play Animation',
+												'pressprimer-flashcards'
+											) }
+										</Button>
+									) }
 								</div>
 								<CardPreview
 									theme={ settings.default_theme }
+									celebration={
+										plays > 0 && {
+											kind: settings.celebration,
+											plays,
+										}
+									}
 									look={ {
 										accent: settings.accent,
 										font: JSON.parse( boot.fonts )[

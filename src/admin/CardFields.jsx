@@ -5,6 +5,12 @@ import { PlusOutlined } from '@ant-design/icons';
 import RichField from './RichField';
 import TermSelect from './TermSelect';
 
+// The keys that move to the next field.
+export const nextKeys = () =>
+	/Mac|iPhone|iPad/.test( window.navigator.platform )
+		? '⌘ + Enter'
+		: 'Ctrl + Enter';
+
 export const fieldId = ( key, side ) =>
 	`pressprimer-flashcards-${ key }-${ side }`;
 
@@ -17,8 +23,8 @@ export const fieldId = ( key, side ) =>
  * @param {boolean}  props.live    Whether to start the text editors.
  * @param {Object}   props.terms   Categories and tags to choose from.
  * @param {Function} props.onEdit  Called with changed fields.
- * @param {Function} props.onFront Enter on the front.
- * @param {Function} props.onBack  Enter on the back.
+ * @param {Function} props.onFront Ctrl+Enter on the front.
+ * @param {Function} props.onBack  Ctrl+Enter on the back.
  */
 export default function CardFields( {
 	card,
@@ -69,7 +75,7 @@ export default function CardFields( {
 				value={ card.front }
 				live={ live }
 				onChange={ ( front ) => onEdit( { front } ) }
-				onEnter={ onFront }
+				onNext={ onFront }
 			/>
 			<RichField
 				id={ fieldId( key, 'back' ) }
@@ -87,7 +93,7 @@ export default function CardFields( {
 				value={ card.back }
 				live={ live }
 				onChange={ ( back ) => onEdit( { back } ) }
-				onEnter={ onBack }
+				onNext={ onBack }
 			/>
 			{ explaining ? (
 				<div className="pressprimer-flashcards-wide">

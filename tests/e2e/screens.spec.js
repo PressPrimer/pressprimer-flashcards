@@ -296,6 +296,12 @@ test( 'settings are kept', async ( { as } ) => {
 	await expect(
 		page.locator( '.pressprimer-flashcards-preview .app' )
 	).toHaveCSS( 'font-family', /Georgia/ );
+	await page.getByText( 'Default Theme' ).waitFor();
+	await page
+		.locator( '#pressprimer-flashcards-celebration' )
+		.click( { force: true } );
+	await page.locator( '.ant-select-item', { hasText: 'Balloons' } ).click();
+	await button( page, 'Play Animation' ).waitFor();
 	await shot( page, 'appearance', { fullPage: true } );
 	await button( page, 'Save Settings' ).click();
 	await page.getByText( 'Settings saved.' ).waitFor();
@@ -305,6 +311,7 @@ test( 'settings are kept', async ( { as } ) => {
 	expect( await rest( page, '/settings' ) ).toMatchObject( {
 		font: 'georgia',
 		font_size: 20,
+		celebration: 'balloons',
 	} );
 	await expect(
 		page.getByRole( 'radio', { name: 'Midnight' } )
@@ -313,7 +320,12 @@ test( 'settings are kept', async ( { as } ) => {
 	// The other tests see the usual look.
 	await rest( page, '/settings', {
 		method: 'POST',
-		data: { default_theme: 'clean', font: '', font_size: 0 },
+		data: {
+			default_theme: 'clean',
+			font: '',
+			font_size: 0,
+			celebration: 'confetti',
+		},
 	} );
 
 	await button( page, 'Advanced' ).click();
@@ -429,6 +441,23 @@ test( 'an AI key is added and removed', async ( { as } ) => {
 		ai_model_openai: 'gpt-6-luna',
 	} );
 	expect( await page.content() ).not.toContain( 'sk-tests-0123' );
+
+	// A model the provider has stopped offering.
+	await page.route( /ai(\/|%2F)models/, ( route ) =>
+		route.fulfill( { json: [ { id: 'gpt-7', label: 'gpt-7' } ] } )
+	);
+	await button( page, 'Refresh' ).click();
+	await page.getByText( 'Model list updated.' ).waitFor();
+	await page
+		.getByText( 'gpt-6-luna is no longer offered to your account.', {
+			exact: false,
+		} )
+		.waitFor();
+	await page.unroute( /ai(\/|%2F)models/ );
+	await button( page, 'Refresh' ).click();
+	await expect(
+		page.getByText( 'is no longer offered', { exact: false } )
+	).toHaveCount( 0 );
 	await page.setViewportSize( { width: 390, height: 844 } );
 	await noSidewaysScroll( page );
 	await page.setViewportSize( { width: 1360, height: 900 } );
@@ -466,9 +495,10 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 	// Quiet: the browser logs the mistyped email address as an error.
 	const page = await as( 'newcomer', { quiet: true } );
 	const next = button( page, 'Next' );
+	const tour = page.locator( '.pressprimer-flashcards-spot' );
 
 	await page.goto( screen( '', '&tests_reset=welcome' ) );
-	await page.getByText( 'Let’s build your first deck' ).waitFor();
+	await page.getByText( 'Let’s build your first flashcard deck' ).waitFor();
 	await shot( page, 'tour-1-welcome' );
 	await button( page, 'Let’s Go!' ).click();
 
@@ -482,12 +512,30 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 	await expect( next ).toBeDisabled();
 	await field( page, 'Front of card 1' ).click();
 	await page.keyboard.type( 'Bonjour' );
-	await page.keyboard.press( 'Enter' );
+	await field( page, 'Back of card 1' ).click();
 	await page.keyboard.type( 'Hello' );
-	await page.keyboard.press( 'Enter' );
 	await expect( next ).toBeEnabled();
-	// The tour must not cover the next card.
+	// The box stays in sight and beside the fields, however long the text gets.
+	const fields = page.locator( '#pressprimer-flashcards-cardlist' );
+	const seen = async () => {
+		const box = await tour.boundingBox();
+		const list = await fields.boundingBox();
+
+		expect( box.y ).toBeGreaterThan( 32 );
+		expect( box.y + box.height ).toBeLessThanOrEqual( 900 );
+		expect( box.x ).toBeGreaterThan( list.x + list.width );
+		expect( box.x + box.width ).toBeLessThanOrEqual( 1360 );
+	};
+	await seen();
+	for ( let line = 0; line < 14; line++ ) {
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( `And line ${ line }` );
+	}
+	await seen();
+	await shot( page, 'tour-3-typing' );
 	await field( page, 'Front of card 2' ).click();
+	await seen();
+	await button( page, 'Next' ).click( { trial: true } );
 	await shot( page, 'tour-3-cards' );
 	// A slow request must not overwrite the step saved after it.
 	const step = ( request ) => request.postDataJSON()?.step;
@@ -510,6 +558,8 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 	await next.click();
 
 	await page.getByText( 'Publish it' ).waitFor();
+	await expect( tour ).toBeInViewport( { ratio: 1 } );
+	await expect( button( page, 'Save Deck' ).first() ).toBeInViewport();
 	await expect( next ).toBeDisabled();
 	await page
 		.locator( '#pressprimer-flashcards-details .ant-select' )
@@ -531,7 +581,18 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 	const link = page.getByRole( 'link', { name: 'View the Page' } );
 	await link.waitFor();
 	await shot( page, 'tour-6-page' );
+	// WordPress makes links blue, which can't be read on a blue button.
+	await expect( link ).toHaveCSS( 'color', 'rgb(255, 255, 255)' );
+	await link.hover();
+	await expect( link ).toHaveCSS( 'color', 'rgb(255, 255, 255)' );
 	const url = await link.getAttribute( 'href' );
+	const [ opened ] = await Promise.all( [
+		page.waitForEvent( 'popup' ),
+		link.click(),
+	] );
+	await opened.close();
+	await expect( button( page, 'Continue' ) ).toHaveClass( /ant-btn-primary/ );
+	await shot( page, 'tour-6-back' );
 	await button( page, 'Continue' ).click();
 
 	await page.getByText( 'You’re all set!' ).waitFor();
@@ -555,11 +616,37 @@ test( 'setup tour builds a real deck and page', async ( { as } ) => {
 	// Signed up once, so never asked again.
 	await expect( field( page, 'Email address' ) ).toHaveCount( 0 );
 	await button( page, 'Watch Onboarding Tour' ).click();
-	await page.getByText( 'Let’s build your first deck' ).waitFor();
+	await page.getByText( 'Let’s build your first flashcard deck' ).waitFor();
 
 	await page.goto( url );
 	await button( page, 'Start review' ).click();
 	await page.getByText( 'Bonjour' ).waitFor();
+} );
+
+test( 'the tour on a small screen', async ( { as } ) => {
+	const page = await as( 'skipper', {
+		viewport: { width: 700, height: 760 },
+	} );
+
+	await page.goto( screen( '', '&tests_reset=welcome' ) );
+	await shot( page, 'tour-small-1' );
+	await button( page, 'Let’s Go!' ).click();
+	await field( page, 'Title' ).fill( 'Small' );
+	await button( page, 'Next' ).click();
+	await field( page, 'Back of card 1' ).click();
+	await page.keyboard.type( 'Text' );
+	await shot( page, 'tour-small-3' );
+
+	const tour = page.locator( '.pressprimer-flashcards-spot' );
+	await expect( tour ).toBeInViewport( { ratio: 1 } );
+	// The box is below the field in use, not over it.
+	await expect
+		.poll( async () => {
+			const box = await tour.boundingBox();
+			const used = await field( page, 'Back of card 1' ).boundingBox();
+			return box.y - used.y - used.height;
+		} )
+		.toBeGreaterThan( 0 );
 } );
 
 test( 'the tour can be skipped for good', async ( { as } ) => {

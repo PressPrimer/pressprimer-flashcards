@@ -1,4 +1,4 @@
-import { useEffect, useState } from '@wordpress/element';
+import { useCallback, useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	Alert,
@@ -18,6 +18,7 @@ import {
 	CheckCircleOutlined,
 	DeleteOutlined,
 	LockOutlined,
+	ReloadOutlined,
 	WarningOutlined,
 } from '@ant-design/icons';
 import { api } from './api';
@@ -202,23 +203,35 @@ function Model( { provider, value, onChange } ) {
 	const [ models, setModels ] = useState( null );
 	const [ problem, setProblem ] = useState( '' );
 
-	useEffect( () => {
-		api( `/ai/models?provider=${ provider.id }` ).then(
-			setModels,
+	const load = useCallback( () => {
+		setModels( null );
+		setProblem( '' );
+
+		return api( `/ai/models?provider=${ provider.id }` ).then(
+			( found ) => {
+				setModels( found );
+				return true;
+			},
 			( error ) => {
 				setModels( [] );
 				setProblem( error.message );
 			}
 		);
-	}, [ provider.id, provider.key ] );
+	}, [ provider.id ] );
+
+	useEffect( () => {
+		load();
+	}, [ load, provider.key ] );
 
 	const list = ( models || [] ).map( ( { id, label } ) => ( {
 		value: id,
 		label,
 	} ) );
 
+	const isGone = value && ! list.some( ( model ) => model.value === value );
+
 	// Keep showing a choice that is no longer in the list.
-	if ( value && ! list.some( ( model ) => model.value === value ) ) {
+	if ( isGone ) {
 		list.push( { value, label: value } );
 	}
 
@@ -235,32 +248,67 @@ function Model( { provider, value, onChange } ) {
 					{ __( 'Model', 'pressprimer-flashcards' ) }
 				</label>
 			</WithHelp>
-			<Select
-				id="pressprimer-flashcards-model"
-				className="pressprimer-flashcards-model"
-				showSearch
-				optionFilterProp="label"
-				loading={ ! models }
-				value={ value }
-				options={ [
-					{
-						value: '',
-						label: sprintf(
-							/* translators: %s: name of an AI model */
-							__( 'Recommended (%s)', 'pressprimer-flashcards' ),
-							provider.default.label
-						),
-					},
-					...list,
-				] }
-				onChange={ onChange }
-			/>
+			<div className="pressprimer-flashcards-inline">
+				<Select
+					id="pressprimer-flashcards-model"
+					className="pressprimer-flashcards-model"
+					showSearch
+					optionFilterProp="label"
+					loading={ ! models }
+					value={ value }
+					options={ [
+						{
+							value: '',
+							label: sprintf(
+								/* translators: %s: name of an AI model */
+								__(
+									'Recommended (%s)',
+									'pressprimer-flashcards'
+								),
+								provider.default.label
+							),
+						},
+						...list,
+					] }
+					onChange={ onChange }
+				/>
+				<Button
+					icon={ <ReloadOutlined aria-hidden="true" /> }
+					loading={ ! models }
+					onClick={ async () => {
+						if ( await load() ) {
+							message.success(
+								__(
+									'Model list updated.',
+									'pressprimer-flashcards'
+								)
+							);
+						}
+					} }
+				>
+					{ __( 'Refresh', 'pressprimer-flashcards' ) }
+				</Button>
+			</div>
 			<p>
 				{ __(
-					'Recommended is a good balance of quality and cost, and moves to a newer model with plugin updates.',
+					'Recommended is a good balance of quality and cost, and moves to a newer model with plugin updates. The list comes from your AI account each time you open these settings.',
 					'pressprimer-flashcards'
 				) }
 			</p>
+			{ isGone && models?.length > 0 && (
+				<Alert
+					type="warning"
+					showIcon
+					message={ sprintf(
+						/* translators: %s: name of an AI model */
+						__(
+							'%s is no longer offered to your account. Choose another model, or Recommended, and save.',
+							'pressprimer-flashcards'
+						),
+						value
+					) }
+				/>
+			) }
 			{ problem && (
 				<Alert
 					type="warning"

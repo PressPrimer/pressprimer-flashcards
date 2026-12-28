@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
-import { Button, Modal, Tour as Spotlight, message } from 'antd';
+import { Button, Modal, message } from 'antd';
+import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { api, boot, shortcode } from './api';
 import EmailAsk from './EmailAsk';
+import Spot from './Spot';
 
 const STEPS = [
 	'welcome',
@@ -20,43 +22,46 @@ const STEPS = [
  */
 const spots = () => ( {
 	create: {
-		target: '#pressprimer-flashcards-basics',
+		targets: [ '#pressprimer-flashcards-basics' ],
 		title: __( 'Name your deck', 'pressprimer-flashcards' ),
 		text: __(
 			'Type a title, such as the subject or chapter. You can add a description too.',
 			'pressprimer-flashcards'
 		),
-		placement: 'bottom',
+		side: 'end',
 		ready: ( deck ) => deck.title !== '',
 	},
 	cards: {
-		target: '#pressprimer-flashcards-cardlist',
+		targets: [ '#pressprimer-flashcards-cardlist' ],
 		title: __( 'Add a few cards', 'pressprimer-flashcards' ),
 		text: __(
-			'Type a question on the front and press Enter. Type the answer on the back and press Enter again for the next card. Add at least one card to continue.',
+			'Type a question on the front and the answer on the back. An empty card is always waiting below for the next one. Add at least one card to continue.',
 			'pressprimer-flashcards'
 		),
-		placement: 'top',
+		side: 'end',
 		ready: ( deck ) => deck.cards > 0,
 	},
 	theme: {
-		target: '#pressprimer-flashcards-look',
+		targets: [ '#pressprimer-flashcards-look' ],
 		title: __( 'Pick a look', 'pressprimer-flashcards' ),
 		text: __(
 			'Choose a theme. The preview is the real card, so click it to flip it.',
 			'pressprimer-flashcards'
 		),
-		placement: 'left',
+		side: 'start',
 		ready: () => true,
 	},
 	publish: {
-		target: '#pressprimer-flashcards-details',
+		targets: [
+			'#pressprimer-flashcards-details',
+			'.pressprimer-flashcards-editor-header .ant-btn-primary',
+		],
 		title: __( 'Publish it', 'pressprimer-flashcards' ),
 		text: __(
-			'Change the status to Published so that learners can study the deck, then click Save Deck.',
+			'Change the status to Published so that learners can study the deck. Then click Save Deck at the top of the page.',
 			'pressprimer-flashcards'
 		),
-		placement: 'left',
+		side: 'start',
 		ready: ( deck ) =>
 			deck.id > 0 && deck.saved && deck.status === 'published',
 	},
@@ -75,6 +80,39 @@ function saveStep( step ) {
 }
 
 /**
+ * How far the tour is.
+ *
+ * @param {Object} props
+ * @param {string} props.step Current step.
+ */
+function Dots( { step } ) {
+	const current = STEPS.indexOf( step );
+
+	return (
+		<span
+			className="pressprimer-flashcards-dots"
+			role="img"
+			aria-label={ sprintf(
+				/* translators: 1: number so far, 2: total number */
+				__( 'Step %1$d of %2$d', 'pressprimer-flashcards' ),
+				current + 1,
+				STEPS.length
+			) }
+		>
+			{ STEPS.map( ( name, index ) => (
+				<i
+					key={ name }
+					data-state={
+						( index === current && 'current' ) ||
+						( index < current ? 'done' : undefined )
+					}
+				/>
+			) ) }
+		</span>
+	);
+}
+
+/**
  * The setup tour: the user builds, publishes and places a real deck. Each
  * step only shows on the screen it belongs to, so leaving is always fine.
  *
@@ -86,8 +124,10 @@ function saveStep( step ) {
 export default function Tour( { step, onStep, deck } ) {
 	const [ page, setPage ] = useState( null );
 	const [ working, setWorking ] = useState( false );
+	// They opened the page, so Continue comes next.
+	const [ viewed, setViewed ] = useState( false );
 	const spot = spots()[ step ];
-	const [ target, setTarget ] = useState( null );
+	const [ found, setFound ] = useState( false );
 
 	const go = useCallback(
 		( next ) => {
@@ -100,34 +140,10 @@ export default function Tour( { step, onStep, deck } ) {
 
 	// The screens draw themselves after loading, so look for the target
 	// whenever the deck or step changes.
-	const selector = spot?.target;
+	const selector = spot?.targets[ 0 ];
 	useEffect( () => {
-		setTarget( selector ? document.querySelector( selector ) : null );
+		setFound( Boolean( selector && document.querySelector( selector ) ) );
 	}, [ selector, deck ] );
-
-	// The spotlight only measures again when the window changes size, but the
-	// list of cards grows while the user types.
-	useEffect( () => {
-		if ( ! target ) {
-			return;
-		}
-
-		const observer = new window.ResizeObserver( () =>
-			window.dispatchEvent( new window.Event( 'resize' ) )
-		);
-
-		observer.observe( target );
-
-		return () => observer.disconnect();
-	}, [ target ] );
-
-	const place = ( current ) =>
-		sprintf(
-			/* translators: 1: number so far, 2: total number */
-			__( '%1$d of %2$d', 'pressprimer-flashcards' ),
-			STEPS.indexOf( current ) + 1,
-			STEPS.length
-		);
 
 	if ( step === 'welcome' ) {
 		return (
@@ -139,13 +155,15 @@ export default function Tour( { step, onStep, deck } ) {
 				className="pressprimer-flashcards-tour"
 				onCancel={ () => go( 'done' ) }
 			>
-				<img
-					src={ `${ boot.images }PressPrimer-Logo.svg` }
-					alt="PressPrimer"
-				/>
+				<div className="pressprimer-flashcards-tour-hero">
+					<img
+						src={ `${ boot.images }PressPrimer-Logo.svg` }
+						alt="PressPrimer"
+					/>
+				</div>
 				<h2>
 					{ __(
-						'Let’s build your first deck',
+						'Let’s build your first flashcard deck',
 						'pressprimer-flashcards'
 					) }
 				</h2>
@@ -168,7 +186,7 @@ export default function Tour( { step, onStep, deck } ) {
 				>
 					{ __( 'Let’s Go!', 'pressprimer-flashcards' ) }
 				</Button>
-				<Button type="text" onClick={ () => go( 'done' ) }>
+				<Button type="link" onClick={ () => go( 'done' ) }>
 					{ __( 'Skip Tour', 'pressprimer-flashcards' ) }
 				</Button>
 			</Modal>
@@ -209,7 +227,9 @@ export default function Tour( { step, onStep, deck } ) {
 				className="pressprimer-flashcards-tour"
 				onCancel={ () => go( 'done' ) }
 			>
-				<img src={ `${ boot.images }mascot-waving.png` } alt="" />
+				<div className="pressprimer-flashcards-tour-hero">
+					<img src={ `${ boot.images }mascot-waving.png` } alt="" />
+				</div>
 				<h2>
 					{ page
 						? __( 'Your deck is live', 'pressprimer-flashcards' )
@@ -240,10 +260,11 @@ export default function Tour( { step, onStep, deck } ) {
 				</p>
 				{ page && (
 					<Button
-						type="primary"
+						type={ viewed ? 'default' : 'primary' }
 						size="large"
 						href={ page.link }
 						target="_blank"
+						onClick={ () => setViewed( true ) }
 					>
 						{ __( 'View the Page', 'pressprimer-flashcards' ) }
 					</Button>
@@ -258,12 +279,20 @@ export default function Tour( { step, onStep, deck } ) {
 						{ __( 'Create the Page', 'pressprimer-flashcards' ) }
 					</Button>
 				) }
-				<Button type="text" onClick={ () => go( 'complete' ) }>
+				<Button
+					type={
+						viewed || ( ! page && ! boot.canAddPages )
+							? 'primary'
+							: 'default'
+					}
+					size="large"
+					onClick={ () => go( 'complete' ) }
+				>
 					{ page || ! boot.canAddPages
 						? __( 'Continue', 'pressprimer-flashcards' )
 						: __( 'Do This Later', 'pressprimer-flashcards' ) }
 				</Button>
-				<small>{ place( step ) }</small>
+				<Dots step={ step } />
 			</Modal>
 		);
 	}
@@ -278,10 +307,12 @@ export default function Tour( { step, onStep, deck } ) {
 				className="pressprimer-flashcards-tour"
 				onCancel={ () => go( 'done' ) }
 			>
-				<img
-					src={ `${ boot.images }mascot-celebrating-confetti.png` }
-					alt=""
-				/>
+				<div className="pressprimer-flashcards-tour-hero">
+					<img
+						src={ `${ boot.images }mascot-celebrating-confetti.png` }
+						alt=""
+					/>
+				</div>
 				<h2>{ __( 'You’re all set!', 'pressprimer-flashcards' ) }</h2>
 				<p>
 					{ __(
@@ -301,51 +332,42 @@ export default function Tour( { step, onStep, deck } ) {
 		);
 	}
 
-	if ( ! spot || ! target ) {
+	if ( ! spot || ! found ) {
 		return null;
 	}
 
 	const index = STEPS.indexOf( step );
 
 	return (
-		<Spotlight
-			open
-			// Below Ant Design's own windows and menus, which must stay usable.
-			zIndex={ 900 }
-			onClose={ () => go( 'done' ) }
-			steps={ [
-				{
-					title: spot.title,
-					description: spot.text,
-					target: () => target,
-					placement: spot.placement,
-					// The button to click is outside the lit part.
-					mask: step !== 'publish',
-				},
-			] }
-			actionsRender={ () => (
-				<>
-					<small className="pressprimer-flashcards-muted">
-						{ place( step ) }
-					</small>
-					{ index > 1 && (
-						<Button
-							size="small"
-							onClick={ () => go( STEPS[ index - 1 ] ) }
-						>
-							{ __( 'Back', 'pressprimer-flashcards' ) }
-						</Button>
-					) }
-					<Button
-						size="small"
-						type="primary"
-						disabled={ ! deck || ! spot.ready( deck ) }
-						onClick={ () => go( STEPS[ index + 1 ] ) }
-					>
-						{ __( 'Next', 'pressprimer-flashcards' ) }
-					</Button>
-				</>
-			) }
-		/>
+		<Spot { ...spot } onClose={ () => go( 'done' ) }>
+			<Button
+				type="text"
+				size="small"
+				disabled={ index < 2 }
+				icon={
+					isRTL() ? (
+						<RightOutlined aria-hidden="true" />
+					) : (
+						<LeftOutlined aria-hidden="true" />
+					)
+				}
+				onClick={ () => go( STEPS[ index - 1 ] ) }
+			>
+				{ __( 'Back', 'pressprimer-flashcards' ) }
+			</Button>
+			<Dots step={ step } />
+			<Button
+				type="primary"
+				disabled={ ! deck || ! spot.ready( deck ) }
+				onClick={ () => go( STEPS[ index + 1 ] ) }
+			>
+				{ __( 'Next', 'pressprimer-flashcards' ) }
+				{ isRTL() ? (
+					<LeftOutlined aria-hidden="true" />
+				) : (
+					<RightOutlined aria-hidden="true" />
+				) }
+			</Button>
+		</Spot>
 	);
 }

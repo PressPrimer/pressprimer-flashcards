@@ -121,19 +121,10 @@ function chooseImage( editor ) {
  * @param {boolean}  props.live     Whether to start TinyMCE. A deck can have a
  *                                  thousand cards, so only the one in use has it.
  * @param {Function} props.onChange Called with clean HTML.
- * @param {Function} props.onEnter  Move to the next field. Without it, Enter
- *                                  starts a new line, as Shift+Enter always does.
+ * @param {Function} props.onNext   Move to the next field, with Ctrl+Enter or
+ *                                  Command+Enter.
  */
-function RichField( {
-	id,
-	label,
-	help,
-	name,
-	value,
-	live,
-	onChange,
-	onEnter,
-} ) {
+function RichField( { id, label, help, name, value, live, onChange, onNext } ) {
 	const field = useRef();
 	const editor = useRef( null );
 	const last = useRef( null );
@@ -162,7 +153,7 @@ function RichField( {
 
 	const handlers = useRef();
 
-	handlers.current = { changed, onEnter };
+	handlers.current = { changed, onNext };
 
 	useEffect( () => {
 		if ( ! live ) {
@@ -258,32 +249,14 @@ function RichField( {
 							return;
 						}
 
-						// TinyMCE would start a paragraph.
-						if ( event.shiftKey ) {
+						if ( event.ctrlKey || event.metaKey ) {
+							event.preventDefault();
+							handlers.current.onNext?.();
+						} else if ( event.shiftKey ) {
+							// TinyMCE would start a paragraph.
 							event.preventDefault();
 							created.execCommand( 'InsertLineBreak' );
-							return;
 						}
-
-						if ( ! handlers.current.onEnter ) {
-							return;
-						}
-
-						// In a list, Enter adds an item.
-						if (
-							! event.ctrlKey &&
-							! event.metaKey &&
-							created.dom.getParent(
-								created.selection.getNode(),
-								'li',
-								element
-							)
-						) {
-							return;
-						}
-
-						event.preventDefault();
-						handlers.current.onEnter();
 					} );
 					created.on(
 						'input change keyup undo redo ExecCommand',
@@ -309,14 +282,21 @@ function RichField( {
 	const onKeyDown = ( event ) => {
 		// Until TinyMCE is ready.
 		if (
-			! editor.current &&
-			event.key === 'Enter' &&
-			! event.shiftKey &&
-			! event.nativeEvent.isComposing &&
-			onEnter
+			editor.current ||
+			event.key !== 'Enter' ||
+			event.nativeEvent.isComposing
+		) {
+			return;
+		}
+
+		if ( event.ctrlKey || event.metaKey ) {
+			event.preventDefault();
+			onNext?.();
+		} else if (
+			// Browsers would start a paragraph.
+			event.target.ownerDocument.execCommand( 'insertLineBreak' )
 		) {
 			event.preventDefault();
-			onEnter();
 		}
 	};
 

@@ -281,6 +281,7 @@ test( 'shuffle, swapped sides and own button texts @browsers', async ( {
 	const id = await newDeck( admin, `Options ${ Date.now() }`, 12, {
 		status: 'published',
 		study_mode: 'check',
+		shuffle: true,
 		swap_sides: true,
 		button_labels: { missed: 'Not yet', got: 'Easy one' },
 	} );
@@ -300,33 +301,26 @@ test( 'shuffle, swapped sides and own button texts @browsers', async ( {
 		id
 	);
 	const page = await as( '' );
-	const shuffle = button( page, 'Shuffle' );
-	const swap = button( page, 'Swap sides' );
 	const question = page.getByRole( 'group', { name: /^Question/ } );
 
 	await page.goto( link );
-	// As the author set them.
-	await expect( shuffle ).toHaveAttribute( 'aria-pressed', 'false' );
-	await expect( swap ).toHaveAttribute( 'aria-pressed', 'true' );
+	await button( page, 'Start' ).waitFor();
+	// The author decides, so there is nothing to change here.
+	await expect( button( page, 'Shuffle' ) ).toHaveCount( 0 );
+	await expect( button( page, 'Swap sides' ) ).toHaveCount( 0 );
 	await shot( page, 'options' );
 	await button( page, 'Start' ).click();
-	await expect( question ).toContainText( 'Meaning 1' );
+	await expect( question ).toContainText( 'Meaning' );
 	await button( page, 'Show answer' ).click();
 	await expect(
 		page.getByRole( 'group', { name: /^Answer/ } )
-	).toContainText( 'Term 1' );
+	).toContainText( 'Term' );
 	await button( page, 'Easy one' ).waitFor();
 	await shot( page, 'options-buttons' );
 	await button( page, 'Not yet' ).click();
 	await page.waitForTimeout( 450 );
 	await button( page, 'End' ).click();
 
-	// The learner's own choice stays on this device.
-	await swap.click();
-	await shuffle.click();
-	await page.reload();
-	await expect( shuffle ).toHaveAttribute( 'aria-pressed', 'true' );
-	await expect( swap ).toHaveAttribute( 'aria-pressed', 'false' );
 	await button( page, 'Browse cards' ).click();
 	const seen = [];
 	for ( let i = 0; i < 12; i++ ) {
@@ -339,7 +333,10 @@ test( 'shuffle, swapped sides and own button texts @browsers', async ( {
 		);
 		await page.keyboard.press( 'ArrowRight' );
 	}
-	const terms = Array.from( { length: 12 }, ( _, i ) => `Term ${ i + 1 }` );
+	const terms = Array.from(
+		{ length: 12 },
+		( _, i ) => `Meaning ${ i + 1 }`
+	);
 	expect( [ ...seen ].sort() ).toEqual( [ ...terms ].sort() );
 	expect( seen ).not.toEqual( terms );
 } );
@@ -635,4 +632,141 @@ test( 'choose a deck in the block editor', async ( { as } ) => {
 					.attributes.decks
 		)
 	).toEqual( [ seed.decks.study ] );
+} );
+
+/**
+ * Publishes a deck on a page of its own.
+ *
+ * @param {Object}   admin An administrator's page.
+ * @param {string}   title Title.
+ * @param {Object[]} cards Cards.
+ * @return {Promise<string>} Address.
+ */
+const publish = async ( admin, title, cards ) => {
+	const id = await newDeck( admin, title, cards, {
+		status: 'published',
+		study_mode: 'cards',
+	} );
+
+	return admin.evaluate(
+		( deck ) =>
+			window.wp
+				.apiFetch( {
+					path: '/wp/v2/pages',
+					method: 'POST',
+					data: {
+						title: 'Deck',
+						status: 'publish',
+						content: `[pressprimer_flashcards_deck id="${ deck }"]`,
+					},
+				} )
+				.then( ( page ) => page.link ),
+		id
+	);
+};
+
+test( 'images and long text get smaller instead of scrolling @browsers', async ( {
+	as,
+} ) => {
+	const admin = await as( 'admin' );
+	const image =
+		'<img src="/wp-content/plugins/pressprimer-flashcards/assets/images/reports-mascot.png" alt="Mascot" width="1200" height="1200">';
+	const words = ( count ) =>
+		'Seven words that fill up a card. '.repeat( count );
+	const link = await publish( admin, `Fit ${ Date.now() }`, [
+		{ front: `${ image }<br>What does this picture show?`, back: 'Short' },
+		{ front: words( 14 ), back: 'Text' },
+		{ front: words( 60 ), back: 'Too long' },
+	] );
+	const page = await as( '' );
+	const box = page.locator( '.front .scroll' );
+	const size = () =>
+		page
+			.locator( '.front .content' )
+			.evaluate( ( text ) =>
+				parseFloat( window.getComputedStyle( text ).fontSize )
+			);
+	const scrolls = () =>
+		box.evaluate( ( item ) => item.scrollHeight > item.clientHeight + 1 );
+
+	await page.goto( link );
+	await button( page, 'Start' ).click();
+	const picture = page.locator( '.front img' );
+	await expect
+		.poll( () => picture.evaluate( ( item ) => item.naturalWidth ) )
+		.toBeGreaterThan( 0 );
+	await expect.poll( scrolls ).toBe( false );
+	expect( ( await picture.boundingBox() ).height ).toBeGreaterThan( 119 );
+	await shot( page, 'fit-image' );
+
+	await page.keyboard.press( 'ArrowRight' );
+	await expect( box ).toContainText( 'Seven words' );
+	await expect.poll( scrolls ).toBe( false );
+	expect( await size() ).toBeGreaterThanOrEqual( 15 );
+	await shot( page, 'fit-text' );
+
+	// Too long for any readable size: the usual size, and it scrolls.
+	await page.keyboard.press( 'ArrowRight' );
+	await expect.poll( scrolls ).toBe( true );
+	await expect( box ).toHaveAttribute( 'tabindex', '0' );
+	expect( await size() ).toBeGreaterThanOrEqual( 18 );
+	await shot( page, 'fit-scroll' );
+} );
+
+test( 'links on cards open in a new tab', async ( { as } ) => {
+	const admin = await as( 'admin' );
+	const link = await publish( admin, `Links ${ Date.now() }`, [
+		{ front: '<a href="/?s=more">Read more</a>', back: 'Done' },
+	] );
+	const page = await as( '' );
+
+	await page.goto( link );
+	await button( page, 'Start' ).click();
+	const [ opened ] = await Promise.all( [
+		page.waitForEvent( 'popup' ),
+		page
+			.getByRole( 'link', { name: 'Read more (opens in a new tab)' } )
+			.click(),
+	] );
+	expect( opened.url() ).toContain( 's=more' );
+	// The card is still there, and not flipped.
+	await page.getByRole( 'group', { name: /^Question/ } ).waitFor();
+} );
+
+test( 'the animation at the end is the one in the settings', async ( {
+	as,
+} ) => {
+	const admin = await as( 'admin' );
+	const link = await publish( admin, `End ${ Date.now() }`, [
+		{ front: 'One', back: 'Two' },
+	] );
+
+	for ( const kind of [ 'balloons', 'fireworks', 'none', 'confetti' ] ) {
+		const page = await as( '' );
+
+		// Only in this browser: the other tests share the site.
+		await page.addInitScript( ( value ) => {
+			let settings;
+			Object.defineProperty( window, 'pressprimer_flashcards_player', {
+				get: () => settings,
+				set: ( data ) => {
+					settings = { ...data, celebration: value };
+				},
+			} );
+		}, kind );
+		await page.goto( link );
+		await button( page, 'Start' ).click();
+		await button( page, 'Finish' ).click();
+		await page.getByText( 'Deck complete' ).waitFor();
+		await expect( page.locator( '.confetti' ) ).toHaveCount(
+			kind === 'none' ? 0 : 1
+		);
+		if ( kind !== 'none' ) {
+			await expect( page.locator( '.confetti' ) ).toHaveAttribute(
+				'data-kind',
+				kind
+			);
+		}
+		await shot( page, `end-${ kind }` );
+	}
 } );

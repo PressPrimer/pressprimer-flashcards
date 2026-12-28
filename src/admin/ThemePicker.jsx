@@ -29,7 +29,11 @@ export default function ThemePicker( { value, fallback, onChange } ) {
 
 	return (
 		<fieldset className="pressprimer-flashcards-themes">
-			<legend>{ __( 'Theme', 'pressprimer-flashcards' ) }</legend>
+			<legend>
+				{ usual
+					? __( 'Theme', 'pressprimer-flashcards' )
+					: __( 'Default Theme', 'pressprimer-flashcards' ) }
+			</legend>
 			{ options.map( ( theme ) => (
 				<label
 					key={ theme.value }

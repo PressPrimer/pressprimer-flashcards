@@ -1,12 +1,13 @@
 import { createRoot, useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import Card from '../player/Card';
+import Celebration from '../player/Celebration';
 import Frame from '../player/Frame';
 import { mountPoint } from '../player/mount';
 
 const { cssUrl } = window.pressprimer_flashcards_player || {};
 
-function Preview( { theme, accent, look, card, tint } ) {
+function Preview( { theme, accent, look, card, tint, celebration } ) {
 	const [ flipped, setFlipped ] = useState( false );
 
 	return (
@@ -24,6 +25,12 @@ function Preview( { theme, accent, look, card, tint } ) {
 						position=""
 						onFlip={ () => setFlipped( ! flipped ) }
 					/>
+					{ celebration && (
+						<Celebration
+							key={ celebration.plays }
+							kind={ celebration.kind }
+						/>
+					) }
 				</div>
 				<div className="controls">
 					<button
@@ -42,7 +49,8 @@ function Preview( { theme, accent, look, card, tint } ) {
 /**
  * The card as learners see it, drawn by the player's own components.
  *
- * @param {Object} props Theme, accent, look, card and tint.
+ * @param {Object} props Theme, accent, look, card, tint, and the
+ *                       celebration to play: its kind and how often it played.
  */
 export default function CardPreview( props ) {
 	const host = useRef();

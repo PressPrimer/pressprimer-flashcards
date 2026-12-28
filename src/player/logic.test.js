@@ -9,13 +9,7 @@ import { addDays, localToday, streakLength, waitLabel } from './dates';
 import { check, initialState } from '../shared/scheduler';
 import { buildUrl } from './api';
 import { textOn } from './color';
-import {
-	forgetDeck,
-	readOptions,
-	readStore,
-	saveCard,
-	saveOptions,
-} from './guest-store';
+import { forgetDeck, readStore, saveCard } from './guest-store';
 
 const cards = [ 1, 2, 3, 4, 5 ].map( ( id ) => ( { id } ) );
 const progress = {
@@ -131,14 +125,6 @@ describe( 'helpers', () => {
 		expect( textOn( '#ffee00' ) ).toBe( '#000000' );
 		expect( textOn( '#1e1b4b' ) ).toBe( '#ffffff' );
 		expect( textOn( '#fff' ) ).toBe( '#000000' );
-	} );
-
-	it( 'remembers options for each deck', () => {
-		saveOptions( 1, 7, { shuffle: true } );
-		saveOptions( 1, 8, { swap: false } );
-		expect( readOptions( 1, 7 ) ).toEqual( { shuffle: true } );
-		expect( readOptions( 1, 8 ) ).toEqual( { swap: false } );
-		expect( readOptions( 2, 7 ) ).toEqual( {} );
 	} );
 
 	it( 'saves guest progress and survives damaged storage', () => {

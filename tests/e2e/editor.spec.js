@@ -32,7 +32,7 @@ test( 'write cards with the keyboard @browsers', async ( { as }, info ) => {
 	// Typing starts before the text editor has loaded, and nothing is lost.
 	await field( page, 'Front of card 1' ).focus();
 	await page.keyboard.type( 'x < 3 & y', { delay: 4 } );
-	// Enter moves on at once: a fast typist's next letter must not land in
+	// Ctrl+Enter moves on at once: a fast typist's next letter must not land in
 	// the old field.
 	expect(
 		await field( page, 'Front of card 1' ).evaluate( ( front ) => {
@@ -40,6 +40,7 @@ test( 'write cards with the keyboard @browsers', async ( { as }, info ) => {
 				new window.KeyboardEvent( 'keydown', {
 					key: 'Enter',
 					keyCode: 13,
+					ctrlKey: true,
 					bubbles: true,
 					cancelable: true,
 				} )
@@ -50,15 +51,22 @@ test( 'write cards with the keyboard @browsers', async ( { as }, info ) => {
 		} )
 	).toBe( 'Back of card 1' );
 	await page.keyboard.type( 'line one' );
-	await page.keyboard.press( 'Shift+Enter' );
-	await page.keyboard.type( 'line two' );
+	// Enter only starts a new line, whether the text editor is ready or not.
 	await page.keyboard.press( 'Enter' );
+	await page.keyboard.type( 'line two' );
+	await expect( field( page, 'Back of card 1' ) ).toBeFocused();
+	await tool( page, /^Bold/ ).waitFor();
+	await page.keyboard.press( 'Enter' );
+	await page.keyboard.type( 'line three' );
+	await page.keyboard.press( 'Shift+Enter' );
+	await page.keyboard.type( 'line four' );
+	await page.keyboard.press( 'Control+Enter' );
 	await expect( field( page, 'Front of card 2' ) ).toBeFocused();
 
 	await page.keyboard.type( 'bold ' );
 	await tool( page, /^Bold/ ).click();
 	await page.keyboard.type( 'word' );
-	await page.keyboard.press( 'Enter' );
+	await page.keyboard.press( 'Control+Enter' );
 	await expect( field( page, 'Back of card 2' ) ).toBeFocused();
 	await tool( page, /^Bullet/ ).click();
 	await page.keyboard.type( 'one' );
@@ -74,7 +82,9 @@ test( 'write cards with the keyboard @browsers', async ( { as }, info ) => {
 	const cards = await cardsOf( page, id );
 	expect( cards ).toHaveLength( 2 );
 	expect( cards[ 0 ].front ).toBe( 'x &lt; 3 &amp; y' );
-	expect( cards[ 0 ].back ).toMatch( /^line one<br ?\/?>line two$/ );
+	expect( cards[ 0 ].back ).toMatch(
+		/^line one<br ?\/?>line two<br ?\/?>line three<br ?\/?>line four$/
+	);
 	expect( cards[ 1 ].front ).toMatch(
 		/^bold (&nbsp;)?<(b|strong)>word<\/\2>$/
 	);
@@ -476,7 +486,7 @@ test( 'create a deck, collapse cards and resize a field', async ( { as } ) => {
 	await page.keyboard.type( 'Brand new' );
 	await field( page, 'Front of card 1' ).click();
 	await page.keyboard.type( 'One' );
-	await page.keyboard.press( 'Enter' );
+	await page.keyboard.press( 'Control+Enter' );
 	await page.keyboard.type( 'Uno' );
 	await button( page, 'Add explanation to card 1' ).click();
 	await expect( field( page, 'Explanation for card 1' ) ).toBeFocused();

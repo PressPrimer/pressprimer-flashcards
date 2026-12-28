@@ -240,7 +240,7 @@ function Results( { group, onGroup, onTotals } ) {
 	const count = { align: 'end' };
 
 	return (
-		<div className="pressprimer-flashcards-panel">
+		<div className="pressprimer-flashcards-panel pressprimer-flashcards-table-panel">
 			<div className="pressprimer-flashcards-panel-head">
 				<div className="pressprimer-flashcards-inline">
 					<h3>{ __( 'Results by', 'pressprimer-flashcards' ) }</h3>
@@ -281,6 +281,7 @@ function Results( { group, onGroup, onTotals } ) {
 			) : (
 				<Table
 					rowKey="id"
+					size="middle"
 					loading={ loading }
 					dataSource={ data?.items || [] }
 					scroll={ { x: 'max-content' } }

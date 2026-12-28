@@ -26,7 +26,7 @@ import {
 import AddManyModal from './AddManyModal';
 import AiModal from './AiModal';
 import ButtonLabels from './ButtonLabels';
-import { fieldId } from './CardFields';
+import { fieldId, nextKeys } from './CardFields';
 import CardPreview from './CardPreview';
 import CardRow from './CardRow';
 import EditorHeader, { EditorButtons } from './EditorHeader';
@@ -706,9 +706,13 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 					) }
 					<div className="pressprimer-flashcards-hint">
 						<span>
-							{ __(
-								'Press Enter to go to the back, and Enter again for the next card. Shift+Enter starts a new line.',
-								'pressprimer-flashcards'
+							{ sprintf(
+								/* translators: %s: keys, such as Ctrl + Enter */
+								__(
+									'Enter starts a new line. %s goes from the front to the back, then to the next card.',
+									'pressprimer-flashcards'
+								),
+								nextKeys()
 							) }
 						</span>
 						{ written.length > 1 && (
@@ -852,7 +856,7 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 							'shuffle',
 							__( 'Shuffle cards', 'pressprimer-flashcards' ),
 							__(
-								'Shows the cards in a new random order each time. Learners can turn this on or off on the start screen.',
+								'Shows the cards in a new random order each time, for every learner.',
 								'pressprimer-flashcards'
 							),
 						],
@@ -860,7 +864,7 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 							'swap_sides',
 							__( 'Swap sides', 'pressprimer-flashcards' ),
 							__(
-								'Shows the back first and asks for the front, for example the meaning before the word. Learners can turn this on or off on the start screen.',
+								'Shows the back first and asks for the front, for example the meaning before the word. This applies to every learner. To practice both ways, copy the deck and turn this on in the copy.',
 								'pressprimer-flashcards'
 							),
 						],

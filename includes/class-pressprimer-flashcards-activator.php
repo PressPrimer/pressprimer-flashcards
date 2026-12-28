@@ -33,7 +33,14 @@ class PressPrimer_Flashcards_Activator {
 			return;
 		}
 
+		// Activation writes the version, so look first.
+		$is_new = false === get_option( 'pressprimer_flashcards_version' );
+
 		self::activate_single_site();
+
+		if ( $is_new ) {
+			PressPrimer_Flashcards_Onboarding::plan_redirect();
+		}
 	}
 
 	/**

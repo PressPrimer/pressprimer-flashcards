@@ -1,16 +1,9 @@
 import { useEffect, useRef } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import Celebration from './Celebration';
 import Ring from './Ring';
+import config from './api';
 import { nextReviewLabel } from './dates';
-import { prefersReducedMotion } from './motion';
-
-const CONFETTI = Array.from( { length: 36 }, ( unused, index ) => ( {
-	'--x': `${ ( index * 47 ) % 100 }%`,
-	'--drift': `${ ( ( index * 31 ) % 90 ) - 45 }px`,
-	'--spin': `${ 240 + ( ( index * 83 ) % 480 ) }deg`,
-	'--delay': `${ ( ( index * 13 ) % 40 ) * 10 }ms`,
-	'--hue': index % 4,
-} ) );
 
 /**
  * End of a review session.
@@ -60,17 +53,7 @@ export default function Finish( {
 
 	return (
 		<div className="finish">
-			{ ! prefersReducedMotion() && (
-				<div className="confetti" aria-hidden="true">
-					{ CONFETTI.map( ( style, index ) => (
-						<i
-							key={ index }
-							style={ style }
-							data-hue={ index % 4 }
-						/>
-					) ) }
-				</div>
-			) }
+			<Celebration kind={ config.celebration } />
 			{ spaced && (
 				<Ring
 					caption

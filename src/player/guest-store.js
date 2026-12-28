@@ -95,35 +95,3 @@ export function forgetDeck( siteId, deckId ) {
 	delete store.decks[ deckId ];
 	writeStore( siteId, store );
 }
-
-// How someone likes to study a deck, logged in or not:
-// { deckId: { shuffle, swap } }. Only on this device.
-const optionsKey = ( siteId ) => `${ storageKey( siteId ) }_options`;
-
-const readAllOptions = ( siteId ) => {
-	try {
-		return (
-			JSON.parse( window.localStorage.getItem( optionsKey( siteId ) ) ) ||
-			{}
-		);
-	} catch ( error ) {
-		return {};
-	}
-};
-
-export const readOptions = ( siteId, deckId ) =>
-	readAllOptions( siteId )[ deckId ] || {};
-
-export function saveOptions( siteId, deckId, options ) {
-	try {
-		window.localStorage.setItem(
-			optionsKey( siteId ),
-			JSON.stringify( {
-				...readAllOptions( siteId ),
-				[ deckId ]: options,
-			} )
-		);
-	} catch ( error ) {
-		// Storage can be blocked. The choice lasts until the page closes.
-	}
-}

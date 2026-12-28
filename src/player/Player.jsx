@@ -13,14 +13,7 @@ import {
 	streakLength,
 	waitLabel,
 } from './dates';
-import {
-	cardProgress,
-	forgetDeck,
-	readOptions,
-	readStore,
-	saveCard,
-	saveOptions,
-} from './guest-store';
+import { cardProgress, forgetDeck, readStore, saveCard } from './guest-store';
 import { prefersReducedMotion } from './motion';
 import {
 	advanceQueue,
@@ -83,31 +76,6 @@ function feedbackFor( days, before ) {
 	);
 }
 
-/**
- * A button that turns something on or off.
- *
- * @param {Object}   props
- * @param {boolean}  props.on       Whether it is on.
- * @param {string}   props.icon     SVG path.
- * @param {Element}  props.children Label.
- * @param {Function} props.onChange Called with the new state.
- */
-function Option( { on, icon, children, onChange } ) {
-	return (
-		<button
-			className="quiet option"
-			aria-pressed={ on }
-			onClick={ () => onChange( ! on ) }
-		>
-			<svg viewBox="0 0 20 20" aria-hidden="true">
-				<path d={ icon } />
-			</svg>
-			{ children }
-			<i aria-hidden="true" />
-		</button>
-	);
-}
-
 const missedLabel = ( count ) =>
 	sprintf(
 		/* translators: %d: number of cards */
@@ -149,10 +117,6 @@ export default function Player( {
 	const [ index, setIndex ] = useState( 0 );
 	// Card ids in the order they are browsed.
 	const [ order, setOrder ] = useState( [] );
-	// Shuffle and swap, when the learner chose them.
-	const [ options, setOptions ] = useState( () =>
-		readOptions( config.siteId, deckId )
-	);
 	const [ turn, setTurn ] = useState( 0 );
 	const [ flipped, setFlipped ] = useState( false );
 	const [ leaving, setLeaving ] = useState( '' );
@@ -269,15 +233,9 @@ export default function Player( {
 	}
 
 	const { cards, today, study_mode: mode } = deck;
-	const shuffle = options.shuffle ?? deck.shuffle;
-	const swap = options.swap ?? deck.swap_sides;
+	// The author decides these; learners can't change them.
+	const { shuffle, swap_sides: swap } = deck;
 	const arrange = ( ids ) => ( shuffle ? shuffled( ids ) : ids );
-	const choose = ( values ) => {
-		const next = { ...options, ...values };
-
-		setOptions( next );
-		saveOptions( config.siteId, deckId, next );
-	};
 	const counts = deckCounts( cards, progress, today );
 	const checking = screen === 'check';
 	// Both have a queue and ask something after the answer.
@@ -790,41 +748,6 @@ export default function Player( {
 									</p>
 								) }
 							{ lessonNote }
-							<div
-								className="options"
-								role="group"
-								aria-label={ __(
-									'Options',
-									'pressprimer-flashcards'
-								) }
-							>
-								{ cards.length > 1 && (
-									<Option
-										on={ shuffle }
-										icon="M2 6h3.5l8 9H18m-3-3 3 3-3 3M2 15h3.5l2-2.3M11 8.3 13.5 6H18m-3-3 3 3-3 3"
-										onChange={ ( on ) =>
-											choose( { shuffle: on } )
-										}
-									>
-										{ __(
-											'Shuffle',
-											'pressprimer-flashcards'
-										) }
-									</Option>
-								) }
-								<Option
-									on={ swap }
-									icon="M3 7h13m-4-4 4 4-4 4M17 14H4m4-4-4 4 4 4"
-									onChange={ ( on ) =>
-										choose( { swap: on } )
-									}
-								>
-									{ __(
-										'Swap sides',
-										'pressprimer-flashcards'
-									) }
-								</Option>
-							</div>
 							<div className="actions">
 								{ mode !== 'spaced' && (
 									<button

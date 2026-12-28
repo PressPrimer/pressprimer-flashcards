@@ -13,7 +13,8 @@ There are no limits on decks, cards or learners. It works on its own and with Le
 **Study**
 
 - Three modes, for the whole site or per deck: cards only, right or wrong with a score, and spaced repetition based on SM-2
-- Shuffle, swap sides, keyboard, touch and swipe, and full screen
+- Keyboard, touch and swipe, and full screen; the author can have a deck shuffled or show its back first
+- Images and long text shrink to fit the card
 - No account needed: visitors' progress stays in their browser, and they can add it to an account later
 
 **Create**

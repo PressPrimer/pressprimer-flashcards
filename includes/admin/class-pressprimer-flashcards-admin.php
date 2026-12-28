@@ -42,6 +42,7 @@ class PressPrimer_Flashcards_Admin {
 	 * @since 1.0.0
 	 */
 	public function init() {
+		add_action( 'admin_init', [ 'PressPrimer_Flashcards_Onboarding', 'maybe_redirect' ] );
 		add_action( 'admin_menu', [ $this, 'add_menu' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue' ] );
 		add_filter( 'plugin_action_links_' . PRESSPRIMER_FLASHCARDS_PLUGIN_BASENAME, [ $this, 'add_action_links' ] );
