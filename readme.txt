@@ -102,9 +102,9 @@ No. AI drafts are an extra for authors. Without a key, the plugin never connects
 
 Yes, both, for the whole site or for one deck. Choose "Cards only" for no buttons.
 
-= Can I see how one learner is doing? =
+= What do the reports show? =
 
-Not yet. Reports show results for all learners together. Each learner sees their own progress.
+Study activity by day, average mastery across your learners, and the decks, categories, tags and cards that are missed most. They show you which topics to teach again and which cards to rewrite. Each learner sees their own progress on their decks.
 
 == Screenshots ==
 
