@@ -14,6 +14,14 @@ Flashcards with spaced practice. Build decks and let learners review each card w
 
 **Note: PressPrimer Flashcards is in development. This readme is a working draft and will be completed before WordPress.org submission.**
 
+= Works with your LMS =
+
+Add a deck to a lesson in LearnDash, LifterLMS, Tutor LMS or LearnPress, and choose what completes the lesson: one study session, rating every card, or nothing.
+
+= Works with PressPrimer Quiz =
+
+If you also use PressPrimer Quiz, turn a question bank into a deck. The cards are copies, so you can change them freely.
+
 == Installation ==
 
 1. Upload the plugin files to `/wp-content/plugins/pressprimer-flashcards/`, or install through the WordPress plugins screen

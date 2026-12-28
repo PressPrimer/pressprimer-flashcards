@@ -452,6 +452,7 @@ class PressPrimer_Flashcards_Admin {
 				'theme'       => PressPrimer_Flashcards_Settings::get( 'default_theme' ),
 				'settings'    => current_user_can( PressPrimer_Flashcards_Capabilities::MANAGE_SETTINGS ) ? wp_json_encode( PressPrimer_Flashcards_Settings::all() ) : '',
 				'ai'          => wp_json_encode( 'editor' === $screen ? $this->get_ai_state( $user_id ) : null ),
+				'quizBanks'   => 'editor' === $screen && PressPrimer_Flashcards_Quiz_Banks::can_use() ? '1' : '',
 				'fonts'       => wp_json_encode( PressPrimer_Flashcards_Settings::get_fonts() ),
 				'images'      => PRESSPRIMER_FLASHCARDS_PLUGIN_URL . 'assets/images/',
 				'urls'        => [

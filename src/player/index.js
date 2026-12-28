@@ -16,13 +16,18 @@ function start() {
 				return;
 			}
 
-			const { view, deck, theme } = host.dataset;
+			const { view, deck, theme, lesson, course } = host.dataset;
 
 			createRoot( mountPoint( host, config.cssUrl ) ).render(
 				view === 'my-decks' ? (
 					<MyDecks theme={ theme } />
 				) : (
-					<Player deckId={ Number( deck ) } theme={ theme } />
+					<Player
+						deckId={ Number( deck ) }
+						theme={ theme }
+						lessonId={ Number( lesson ) }
+						courseId={ Number( course ) }
+					/>
 				)
 			);
 		} );

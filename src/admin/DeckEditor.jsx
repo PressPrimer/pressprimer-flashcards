@@ -19,6 +19,7 @@ import {
 	AppstoreAddOutlined,
 	DownloadOutlined,
 	ImportOutlined,
+	QuestionCircleOutlined,
 	ThunderboltOutlined,
 } from '@ant-design/icons';
 import AddManyModal from './AddManyModal';
@@ -28,6 +29,7 @@ import CardPreview from './CardPreview';
 import CardRow from './CardRow';
 import EditorHeader, { EditorButtons } from './EditorHeader';
 import LibraryModal from './LibraryModal';
+import QuizBankModal from './QuizBankModal';
 import {
 	BATCH,
 	NO_TERMS,
@@ -619,6 +621,19 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 						>
 							{ __( 'Add Many Cards', 'pressprimer-flashcards' ) }
 						</Button>
+						{ boot.quizBanks && (
+							<Button
+								icon={
+									<QuestionCircleOutlined aria-hidden="true" />
+								}
+								onClick={ () => setAdding( 'quiz' ) }
+							>
+								{ __(
+									'Add from Quiz Bank',
+									'pressprimer-flashcards'
+								) }
+							</Button>
+						) }
 						{ ai && (
 							<Button
 								icon={
@@ -829,6 +844,19 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 						setAi( { ...ai, allowance } )
 					}
 					onAdd={ add }
+					onClose={ () => setAdding( '' ) }
+				/>
+			) }
+			{ adding === 'quiz' && (
+				<QuizBankModal
+					existing={ written }
+					onAdd={ ( list, name ) => {
+						add( list );
+						if ( ! deck.title.trim() ) {
+							setUntitled( false );
+							changeDeck( { title: name.slice( 0, 200 ) } );
+						}
+					} }
 					onClose={ () => setAdding( '' ) }
 				/>
 			) }

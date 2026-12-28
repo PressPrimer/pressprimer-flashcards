@@ -12,28 +12,10 @@ import {
 } from 'antd';
 import { ThunderboltOutlined } from '@ant-design/icons';
 import { api } from './api';
-import { cleanHtml, toPlain } from './text';
-import { renderMath } from '../shared/math';
+import Side from './Side';
+import { toPlain } from './text';
 
 const id = ( name ) => `pressprimer-flashcards-ai-${ name }`;
-
-/**
- * One side of a draft, with its math drawn.
- *
- * @param {Object} props
- * @param {string} props.html Card side.
- */
-function Side( { html } ) {
-	const element = useRef();
-
-	useEffect( () => {
-		// Set here and not by React, because drawing math changes it.
-		element.current.innerHTML = cleanHtml( html );
-		renderMath( element.current );
-	}, [ html ] );
-
-	return <div ref={ element } />;
-}
 
 /**
  * Draft cards with AI, then choose which ones to put in the deck. Nothing

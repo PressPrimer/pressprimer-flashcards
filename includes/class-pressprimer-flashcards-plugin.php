@@ -66,10 +66,13 @@ class PressPrimer_Flashcards_Plugin {
 		( new PressPrimer_Flashcards_REST_Settings_Controller() )->init();
 		( new PressPrimer_Flashcards_REST_Admin_Controller() )->init();
 		( new PressPrimer_Flashcards_REST_AI_Controller() )->init();
+		( new PressPrimer_Flashcards_REST_Integrations_Controller() )->init();
 		PressPrimer_Flashcards_REST_Cache_Guard::init();
 		PressPrimer_Flashcards_Privacy::init();
 		PressPrimer_Flashcards_Frontend::init();
 		PressPrimer_Flashcards_Blocks::init();
+		PressPrimer_Flashcards_Lessons::init();
+		PressPrimer_Flashcards_Quiz_Banks::init();
 
 		if ( is_admin() ) {
 			( new PressPrimer_Flashcards_Admin() )->init();

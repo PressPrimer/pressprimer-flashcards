@@ -20,16 +20,20 @@ const CONFETTI = Array.from( { length: 36 }, ( unused, index ) => ( {
  * @param {number}   props.streak   Days in a row, today included.
  * @param {Object}   props.counts   Deck counts after the session.
  * @param {string}   props.today    Learner's date.
+ * @param {Object}   props.lesson   What it means for the LMS lesson, if in one.
  * @param {Function} props.onMore   Start another session; omit when none is left.
  * @param {Function} props.onExit   Back to the start screen.
+ * @param {Function} props.onNext   On in the LMS course instead, after the lesson's deck is done.
  */
 export default function Finish( {
 	reviewed,
 	streak,
 	counts,
 	today,
+	lesson,
 	onMore,
 	onExit,
+	onNext,
 } ) {
 	const heading = useRef();
 
@@ -79,18 +83,29 @@ export default function Finish( {
 					) }
 				</p>
 			) }
+			{ lesson }
 			<div className="actions">
+				{ onNext && (
+					<button className="primary" onClick={ onNext }>
+						{ __( 'Continue', 'pressprimer-flashcards' ) }
+					</button>
+				) }
 				{ onMore && (
-					<button className="primary" onClick={ onMore }>
+					<button
+						className={ onNext ? 'quiet' : 'primary' }
+						onClick={ onMore }
+					>
 						{ __( 'Keep going', 'pressprimer-flashcards' ) }
 					</button>
 				) }
-				<button
-					className={ onMore ? 'quiet' : 'primary' }
-					onClick={ onExit }
-				>
-					{ __( 'Done', 'pressprimer-flashcards' ) }
-				</button>
+				{ ! onNext && (
+					<button
+						className={ onMore ? 'quiet' : 'primary' }
+						onClick={ onExit }
+					>
+						{ __( 'Done', 'pressprimer-flashcards' ) }
+					</button>
+				) }
 			</div>
 		</div>
 	);

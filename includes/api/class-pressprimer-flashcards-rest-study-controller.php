@@ -43,22 +43,32 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 			'default'           => '',
 			'sanitize_callback' => 'sanitize_text_field',
 		];
+		$post_id   = [
+			'type'              => 'integer',
+			'default'           => 0,
+			'sanitize_callback' => 'absint',
+		];
 
 		register_rest_route(
 			$namespace,
-			'/study/decks/(?P<id>\d+)',
+			'/study/decks/(?P<deck>\d+)',
 			[
 				'methods'             => 'GET',
 				'callback'            => [ $this, 'get_deck' ],
 				// Public: get_deck() only returns decks the visitor can study.
 				'permission_callback' => '__return_true',
-				'args'                => [ 'timezone' => $timezone ],
+				'args'                => [
+					'timezone' => $timezone,
+					// The LMS lesson the deck is shown in.
+					'lesson'   => $post_id,
+					'course'   => $post_id,
+				],
 			]
 		);
 
 		register_rest_route(
 			$namespace,
-			'/study/decks/(?P<id>\d+)/progress',
+			'/study/decks/(?P<deck>\d+)/progress',
 			[
 				'methods'             => 'POST',
 				'callback'            => [ $this, 'import_progress' ],
@@ -69,7 +79,7 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 
 		register_rest_route(
 			$namespace,
-			'/study/decks/(?P<deck>\d+)/cards/(?P<id>\d+)/rating',
+			'/study/decks/(?P<deck>\d+)/cards/(?P<card>\d+)/rating',
 			[
 				'methods'             => 'POST',
 				'callback'            => [ $this, 'rate_card' ],
@@ -107,7 +117,7 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function get_deck( $request ) {
-		$deck = PressPrimer_Flashcards_Deck::get( absint( $request['id'] ) );
+		$deck = PressPrimer_Flashcards_Deck::get( absint( $request['deck'] ) );
 
 		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) ) {
 			return $this->not_found();
@@ -138,6 +148,7 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 				'logged_in'   => $user_id > 0,
 				'streak'      => $user_id ? PressPrimer_Flashcards_Progress::get_streak( $user_id, $today ) : 0,
 				'today'       => $today,
+				'lesson'      => PressPrimer_Flashcards_Lessons::get_state( $user_id, $request['lesson'], $request['course'], $deck['id'], $today ),
 			]
 		);
 	}
@@ -151,7 +162,7 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function import_progress( $request ) {
-		$deck = PressPrimer_Flashcards_Deck::get( absint( $request['id'] ) );
+		$deck = PressPrimer_Flashcards_Deck::get( absint( $request['deck'] ) );
 
 		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) ) {
 			return $this->not_found();
@@ -174,7 +185,7 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function rate_card( $request ) {
-		$card_id = absint( $request['id'] );
+		$card_id = absint( $request['card'] );
 		$deck    = PressPrimer_Flashcards_Deck::get( absint( $request['deck'] ) );
 
 		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) || ! in_array( $card_id, PressPrimer_Flashcards_Card::get_ids( $deck['id'] ), true ) ) {

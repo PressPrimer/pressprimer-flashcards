@@ -985,12 +985,12 @@
 	border-radius: 6px;
 }
 
-.pressprimer-flashcards-drafts li {
+.pressprimer-flashcards-drafts > li {
 	margin: 0;
 	border-bottom: 1px solid #f0f0f1;
 }
 
-.pressprimer-flashcards-drafts li:last-child {
+.pressprimer-flashcards-drafts > li:last-child {
 	border-bottom: 0;
 }
 
@@ -1008,6 +1008,20 @@
 	flex: 1;
 	min-width: 0;
 	overflow-wrap: anywhere;
+}
+
+.pressprimer-flashcards-drafts p {
+	margin: 0 0 4px;
+}
+
+.pressprimer-flashcards-drafts :is(ul, ol) {
+	margin: 0;
+	padding-inline-start: 20px;
+	list-style: revert;
+}
+
+.pressprimer-flashcards-drafts :is(ul, ol) li {
+	margin: 0;
 }
 
 .pressprimer-flashcards-drafts small {

@@ -62,6 +62,17 @@ $teacher = $user( 'group_leader' );
 $other   = $user( 'group_leader' );
 $learner = $user( 'subscriber' );
 
+// Tutor LMS takes an "id" in any plugin's request for one of its courses, and
+// refuses it. So a deck or card with the same number could not be studied.
+$routes = array_filter(
+	array_keys( rest_get_server()->get_routes() ),
+	static function ( $route ) {
+		return 0 === strpos( $route, '/pressprimer-flashcards/' );
+	}
+);
+$check( 'no route has an id parameter', [], array_values( preg_grep( '/<id>/', $routes ) ) );
+$check( 'there are routes', true, count( $routes ) > 20 );
+
 // Authoring permissions.
 $check( 'guest cannot list decks', 401, $call( 'GET', '/decks' )[0] );
 $check( 'learner cannot create', 403, $call( 'POST', '/decks', [ 'title' => 'X' ], $learner )[0] );
@@ -560,6 +571,133 @@ $state = $call( 'GET', '/ai', [], $admin )[1]['providers'][0];
 $check( 'an unreadable key is reported', [ '', true ], [ $state['key'], $state['lost'] ] );
 $state = $call( 'DELETE', '/ai/key', [ 'provider' => 'openai' ], $admin )[1]['providers'][0];
 $check( 'key removed', [ '', false, false ], [ $state['key'], $state['lost'], get_option( 'pressprimer_flashcards_ai_key_openai' ) ] );
+
+// Decks in LMS lessons, with a stand-in for the LMS plugin.
+// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
+class Tests_LMS extends PressPrimer_Flashcards_LMS {
+	public $enrolled = [];
+	public $complete = [];
+	public $refuses  = false;
+
+	public function is_active() {
+		return true;
+	}
+	public function get_post_types() {
+		return [ 'post' ];
+	}
+	public function add_hooks() {}
+	public function get_course_ids( $lesson_id ) {
+		return [ 7, 8 ];
+	}
+	public function is_enrolled( $user_id, $course_id ) {
+		return in_array( [ $user_id, $course_id ], $this->enrolled, true );
+	}
+	public function is_complete( $user_id, $lesson_id, $course_id ) {
+		return in_array( [ $user_id, $lesson_id, $course_id ], $this->complete, true );
+	}
+	public function complete( $user_id, $lesson_id, $course_id ) {
+		if ( ! $this->refuses && ! PressPrimer_Flashcards_Lessons::is_blocked( $this, $lesson_id, $user_id ) ) {
+			$this->complete[] = [ $user_id, $lesson_id, $course_id ];
+		}
+	}
+}
+
+$lessons   = 'PressPrimer_Flashcards_Lessons';
+$lms       = new Tests_LMS();
+$stand_in  = static function () use ( $lms ) {
+	return [ $lms ];
+};
+$student   = $user( 'subscriber' );
+$studying  = $call( 'POST', '/decks', [ 'title' => 'Lesson deck', 'status' => 'published' ], $teacher )[1]['id'];
+$to_rate   = array_column( $call( 'POST', "/decks/{$studying}/cards", [ 'cards' => [ [ 'front' => 'A', 'back' => '1' ], [ 'front' => 'B', 'back' => '2' ] ] ], $teacher )[1], 'id' );
+$new_lesson = static function ( $completion ) use ( $studying, $lessons, $teacher ) {
+	wp_set_current_user( $teacher );
+	$lesson = wp_insert_post( [ 'post_title' => "Lesson $completion", 'post_status' => 'publish', 'post_author' => $teacher ] );
+	$lessons::save( $lesson, $studying, $completion );
+	return $lesson;
+};
+$state     = static function ( $lesson, $course = 0 ) use ( $call, $studying, $student ) {
+	return $call( 'GET', "/study/decks/{$studying}", [ 'lesson' => $lesson, 'course' => $course ], $student )[1]['lesson'];
+};
+$finish    = static function ( $lesson, $course = 0 ) use ( $call, $student ) {
+	list( $status, $data ) = $call( 'POST', "/study/lessons/{$lesson}/finish", [ 'course' => $course ], $student );
+	return 200 === $status ? [ $data['finished'], $data['complete'], $data['left'] ] : $status;
+};
+$rate_as   = static function ( $card, $rating = 3 ) use ( $call, $studying, $student ) {
+	return $call( 'POST', "/study/decks/{$studying}/cards/{$card}/rating", [ 'rating' => $rating ], $student )[0];
+};
+
+add_filter( 'pressprimer_flashcards_lms_integrations', $stand_in );
+$lessons::init();
+$one  = $new_lesson( 'session' );
+$all  = $new_lesson( 'all' );
+$free = $new_lesson( 'none' );
+$late = $new_lesson( 'session' );
+
+$check( 'lesson setting for its editor only', [ 200, 403, 401 ], [ $call( 'GET', "/lessons/{$one}", [], $admin )[0], $call( 'GET', "/lessons/{$one}", [], $student )[0], $call( 'GET', "/lessons/{$one}" )[0] ] );
+$check( 'not for other posts', 403, $call( 'GET', '/lessons/' . wp_insert_post( [ 'post_type' => 'page', 'post_title' => 'Page' ] ), [], $admin )[0] );
+$check( 'lesson setting saved', [ $studying, 'Lesson deck', 'published', 'all' ], array_values( $call( 'PUT', "/lessons/{$one}", [ 'deck' => $studying, 'completion' => 'all' ], $admin )[1] ) );
+$check( 'an unknown rule is the default', 'session', $call( 'PUT', "/lessons/{$one}", [ 'deck' => $studying, 'completion' => 'x' ], $admin )[1]['completion'] );
+$check( 'an unknown deck is refused', 404, $call( 'PUT', "/lessons/{$one}", [ 'deck' => 999999, 'completion' => 'all' ], $admin )[0] );
+$check( 'the setting is not a custom field', true, is_protected_meta( $lessons::META_DECK, 'post' ) );
+$check( 'no post is needed to pick a deck', 200, $call( 'GET', '/deck-options', [], $teacher )[0] );
+
+$check( 'nothing to complete when not enrolled', null, $state( $one ) );
+$check( 'cannot finish when not enrolled', [ 404, 401 ], [ $finish( $one ), $call( 'POST', "/study/lessons/{$one}/finish" )[0] ] );
+$lms->enrolled = [ [ $student, 8 ] ];
+$check( 'state of a new learner', [ 'course' => 8, 'completion' => 'session', 'complete' => false, 'finished' => false, 'left' => 2, 'ready' => false ], $state( $one, 7 ) );
+$check( 'state is null in an optional lesson', null, $state( $free ) );
+$check( 'state is null for another deck', null, $call( 'GET', "/study/decks/{$id}", [ 'lesson' => $one ], $student )[1]['lesson'] ?? null );
+$check( 'blocked until studied, unless optional', [ true, true, false ], [ $lessons::is_blocked( $lms, $one, $student ), $lessons::is_blocked( $lms, $all, $student ), $lessons::is_blocked( $lms, $free, $student ) ] );
+$check( 'guests are not blocked', false, $lessons::is_blocked( $lms, $one, 0 ) );
+$check( 'nothing studied, nothing finished', [ false, false, 2 ], $finish( $one ) );
+
+PressPrimer_Flashcards_Deck::update( $studying, [ 'status' => 'draft' ] );
+$check( 'an unpublished deck blocks nobody', false, $lessons::is_blocked( $lms, $one, $student ) );
+PressPrimer_Flashcards_Deck::update( $studying, [ 'status' => 'published' ] );
+
+$check( 'rated', 200, $rate_as( $to_rate[0] ) );
+$check( 'one card is not every card', [ false, false, 1 ], $finish( $all ) );
+$lms->refuses = true;
+$check( 'the LMS can refuse', [ true, false, 1 ], $finish( $one ) );
+$check( 'then the deck still counts as finished', [ false, true ], [ $lessons::is_blocked( $lms, $one, $student ), $state( $one )['finished'] ] );
+$lms->refuses = false;
+$check( 'a session completes the lesson', [ true, true, 1 ], $finish( $one ) );
+$check( 'in the course they are in', [ [ $student, $one, 8 ] ], $lms->complete );
+$check( 'the same deck in another lesson is still to do', true, $lessons::is_blocked( $lms, $late, $student ) );
+$rate_as( $to_rate[1] );
+$check( 'nothing left to study there', true, $state( $late )['ready'] );
+$check( 'every card completes the lesson', [ true, true, 0 ], $finish( $all ) );
+$wpdb->update( PressPrimer_Flashcards_Schema::table( 'progress' ), [ 'due_on' => '2020-01-01' ], [ 'user_id' => $student ] );
+$check( 'cards are due, so not finished', [ [ false, false, 0 ], false ], [ $finish( $late ), $state( $late )['ready'] ] );
+
+$lesson_export = wp_list_pluck( PressPrimer_Flashcards_Privacy::export( get_userdata( $student )->user_email )['data'], 'item_id' );
+$check( 'finished lessons are exported', [ "lesson-{$one}", "lesson-{$all}" ], array_values( array_filter( $lesson_export, static function ( $item ) { return 0 === strpos( $item, 'lesson-' ); } ) ) );
+PressPrimer_Flashcards_Privacy::erase( get_userdata( $student )->user_email );
+$check( 'and erased', [], $lessons::get_finished( $student ) );
+update_user_meta( $student, 'pressprimer_flashcards_lesson_1_5', 1 );
+
+// The meta box.
+wp_set_current_user( $admin );
+$_POST = wp_slash( [ 'post_ID' => $late, $lessons::NONCE => wp_create_nonce( $lessons::NONCE ), 'pressprimer_flashcards_deck' => (string) $studying, 'pressprimer_flashcards_completion' => 'none' ] );
+$lessons::save_meta_box( $one );
+$lessons::save_meta_box( $late );
+$check( 'meta box saves its own post only', [ 'session', 'none' ], [ $lessons::get_completion( $one ), $lessons::get_completion( $late ) ] );
+$_POST['pressprimer_flashcards_deck'] = '0';
+$lessons::save_meta_box( $late );
+$check( 'no deck, no setting', [ null, '' ], [ $lessons::get_deck( $late ), get_post_meta( $late, $lessons::META_COMPLETION, true ) ] );
+$_POST = [];
+
+$html = $lessons::render( $one, 8 );
+$check( 'shown once', [ true, '' ], [ false !== strpos( $html, "data-lesson=\"{$one}\" data-course=\"8\"" ), $lessons::render( $one, 8 ) ] );
+$call( 'DELETE', "/decks/{$studying}", [], $teacher );
+$check( 'a deleted deck blocks nobody', [ false, null ], [ $lessons::is_blocked( $lms, $free, $student ), $lessons::get_deck( $one ) ] );
+remove_filter( 'pressprimer_flashcards_lms_integrations', $stand_in );
+
+// Without PressPrimer Quiz there is nothing to copy from.
+if ( ! class_exists( 'PressPrimer_Quiz_Bank' ) ) {
+	$check( 'no Quiz, no banks', 403, $call( 'GET', '/quiz-banks', [], $admin )[0] );
+}
 
 // Privacy.
 $email  = get_userdata( $learner )->user_email;

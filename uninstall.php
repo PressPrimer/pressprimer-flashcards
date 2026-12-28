@@ -63,7 +63,7 @@ function pressprimer_flashcards_maybe_remove_site_data() {
 
 	pressprimer_flashcards_drop_tables();
 	pressprimer_flashcards_remove_capabilities();
-	pressprimer_flashcards_delete_by_prefix( 'postmeta', 'meta_key', 'pressprimer_flashcards_' );
+	pressprimer_flashcards_delete_by_prefix( 'postmeta', 'meta_key', '_pressprimer_flashcards_' );
 	pressprimer_flashcards_delete_by_prefix( 'options', 'option_name', '_transient_pressprimer_flashcards_' );
 	pressprimer_flashcards_delete_by_prefix( 'options', 'option_name', '_transient_timeout_pressprimer_flashcards_' );
 

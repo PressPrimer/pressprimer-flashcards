@@ -60,17 +60,17 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 		$this->route( '/decks', 'GET', 'get_decks', $can_author );
 		$this->route( '/deck-options', 'GET', 'get_deck_options', [ $this, 'can_edit_posts' ] );
 		$this->route( '/decks', 'POST', 'create_deck', $can_author );
-		$this->route( '/decks/(?P<id>\d+)', 'GET', 'get_deck', $can_author );
-		$this->route( '/decks/(?P<id>\d+)', 'PUT', 'update_deck', $can_author );
-		$this->route( '/decks/(?P<id>\d+)', 'DELETE', 'delete_deck', $can_author );
-		$this->route( '/decks/(?P<id>\d+)/cards', 'POST', 'create_cards', $can_author );
-		$this->route( '/decks/(?P<id>\d+)/order', 'PUT', 'reorder_cards', $can_author );
-		$this->route( '/decks/(?P<id>\d+)/cards', 'DELETE', 'remove_cards', $can_author );
+		$this->route( '/decks/(?P<deck>\d+)', 'GET', 'get_deck', $can_author );
+		$this->route( '/decks/(?P<deck>\d+)', 'PUT', 'update_deck', $can_author );
+		$this->route( '/decks/(?P<deck>\d+)', 'DELETE', 'delete_deck', $can_author );
+		$this->route( '/decks/(?P<deck>\d+)/cards', 'POST', 'create_cards', $can_author );
+		$this->route( '/decks/(?P<deck>\d+)/order', 'PUT', 'reorder_cards', $can_author );
+		$this->route( '/decks/(?P<deck>\d+)/cards', 'DELETE', 'remove_cards', $can_author );
 		$this->route( '/cards', 'GET', 'get_cards', $can_author );
 		$this->route( '/cards', 'POST', 'create_card', $can_author );
-		$this->route( '/cards/(?P<id>\d+)', 'GET', 'get_card', $can_author );
-		$this->route( '/cards/(?P<id>\d+)', 'PUT', 'update_card', $can_author );
-		$this->route( '/cards/(?P<id>\d+)', 'DELETE', 'delete_card', $can_author );
+		$this->route( '/cards/(?P<card>\d+)', 'GET', 'get_card', $can_author );
+		$this->route( '/cards/(?P<card>\d+)', 'PUT', 'update_card', $can_author );
+		$this->route( '/cards/(?P<card>\d+)', 'DELETE', 'delete_card', $can_author );
 		$this->route( '/terms', 'GET', 'get_terms', $can_author );
 	}
 
@@ -121,14 +121,16 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	}
 
 	/**
-	 * Whether the user can add blocks to content
+	 * Whether the user can add decks to content
+	 *
+	 * Teachers in some LMS plugins can edit lessons but not posts.
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return bool
 	 */
 	public function can_edit_posts() {
-		return current_user_can( 'edit_posts' );
+		return current_user_can( 'edit_posts' ) || PressPrimer_Flashcards_Capabilities::can_author();
 	}
 
 	/**
@@ -187,7 +189,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function get_deck( $request ) {
-		$deck = $this->editable_deck( $request['id'] );
+		$deck = $this->editable_deck( $request['deck'] );
 
 		if ( is_wp_error( $deck ) ) {
 			return $deck;
@@ -207,7 +209,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function update_deck( $request ) {
-		$deck = $this->editable_deck( $request['id'] );
+		$deck = $this->editable_deck( $request['deck'] );
 
 		return rest_ensure_response(
 			is_wp_error( $deck ) ? $deck : PressPrimer_Flashcards_Deck::update( $deck['id'], $this->deck_fields( $request ) )
@@ -223,7 +225,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function delete_deck( $request ) {
-		$deck = $this->editable_deck( $request['id'] );
+		$deck = $this->editable_deck( $request['deck'] );
 
 		if ( is_wp_error( $deck ) ) {
 			return $deck;
@@ -247,7 +249,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 * @return WP_REST_Response|WP_Error The saved cards, in the order given.
 	 */
 	public function create_cards( $request ) {
-		$deck  = $this->editable_deck( $request['id'] );
+		$deck  = $this->editable_deck( $request['deck'] );
 		$cards = $request['cards'];
 
 		if ( is_wp_error( $deck ) ) {
@@ -359,7 +361,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function remove_cards( $request ) {
-		$deck = $this->editable_deck( $request['id'] );
+		$deck = $this->editable_deck( $request['deck'] );
 
 		if ( is_wp_error( $deck ) ) {
 			return $deck;
@@ -379,7 +381,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function reorder_cards( $request ) {
-		$deck = $this->editable_deck( $request['id'] );
+		$deck = $this->editable_deck( $request['deck'] );
 
 		if ( is_wp_error( $deck ) ) {
 			return $deck;
@@ -439,7 +441,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function get_card( $request ) {
-		$card = $this->editable_card( $request['id'] );
+		$card = $this->editable_card( $request['card'] );
 
 		return rest_ensure_response( is_wp_error( $card ) ? $card : $this->for_editor( [ $card ] )[0] );
 	}
@@ -453,7 +455,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function update_card( $request ) {
-		$card = $this->editable_card( $request['id'] );
+		$card = $this->editable_card( $request['card'] );
 		$card = is_wp_error( $card ) ? $card : PressPrimer_Flashcards_Card::update( $card, $this->present( $request, self::CARD_FIELDS ) );
 
 		return rest_ensure_response( is_wp_error( $card ) ? $card : $this->for_editor( [ $card ] )[0] );
@@ -468,7 +470,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function delete_card( $request ) {
-		$card = $this->editable_card( $request['id'] );
+		$card = $this->editable_card( $request['card'] );
 
 		if ( is_wp_error( $card ) ) {
 			return $card;

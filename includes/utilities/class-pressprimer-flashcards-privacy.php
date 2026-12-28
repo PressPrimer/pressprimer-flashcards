@@ -180,6 +180,15 @@ class PressPrimer_Flashcards_Privacy {
 			);
 		}
 
+		foreach ( 1 === absint( $page ) ? PressPrimer_Flashcards_Lessons::get_finished( $user->ID ) : [] as $lesson_id ) {
+			$data[] = self::export_item(
+				'pressprimer-flashcards-lessons',
+				__( 'Lessons with finished flashcards', 'pressprimer-flashcards' ),
+				'lesson-' . $lesson_id,
+				[ __( 'Lesson', 'pressprimer-flashcards' ) => get_the_title( $lesson_id ) ]
+			);
+		}
+
 		return [
 			'data' => $data,
 			'done' => count( $cards ) < self::BATCH_SIZE && count( $days ) < self::BATCH_SIZE,
@@ -204,6 +213,7 @@ class PressPrimer_Flashcards_Privacy {
 			$removed = PressPrimer_Flashcards_Progress::delete_for_user( $user->ID ) > 0;
 			$removed = delete_user_meta( $user->ID, PressPrimer_Flashcards_Email_Optin::META_CONSENT ) || $removed;
 			$removed = delete_user_meta( $user->ID, PressPrimer_Flashcards_AI_Usage::META ) || $removed;
+			$removed = PressPrimer_Flashcards_Lessons::delete_for_user( $user->ID ) || $removed;
 		}
 
 		return [

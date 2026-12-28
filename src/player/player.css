@@ -275,6 +275,12 @@ h2:focus:not(:focus-visible),
 	font-size: 24px;
 }
 
+/* In a finish screen it is one of several centered lines. */
+.finish .lesson {
+	margin: 0;
+	justify-content: center;
+}
+
 .finish .actions {
 	justify-content: center;
 }

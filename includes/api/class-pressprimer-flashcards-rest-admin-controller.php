@@ -48,9 +48,9 @@ class PressPrimer_Flashcards_REST_Admin_Controller {
 			[ '/dashboard', 'GET', 'get_dashboard', $author ],
 			[ '/reports/activity', 'GET', 'get_activity', $author ],
 			[ '/reports/decks', 'GET', 'get_deck_report', $author ],
-			[ '/reports/decks/(?P<id>\\d+)/cards', 'GET', 'get_card_report', $author ],
+			[ '/reports/decks/(?P<deck>\\d+)/cards', 'GET', 'get_card_report', $author ],
 			[ '/reports/terms', 'GET', 'get_term_report', $author ],
-			[ '/reports/terms/(?P<id>\\d+)/cards', 'GET', 'get_term_card_report', $author ],
+			[ '/reports/terms/(?P<term>\\d+)/cards', 'GET', 'get_term_card_report', $author ],
 			[ '/status', 'GET', 'get_status', $settings ],
 			[ '/status/repair', 'POST', 'repair', $settings ],
 			[ '/onboarding', 'POST', 'save_onboarding', $author ],
@@ -165,7 +165,7 @@ class PressPrimer_Flashcards_REST_Admin_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function get_card_report( $request ) {
-		$deck = PressPrimer_Flashcards_Deck::get( absint( $request['id'] ) );
+		$deck = PressPrimer_Flashcards_Deck::get( absint( $request['deck'] ) );
 
 		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_edit_deck( $deck ) ) {
 			return new WP_Error( 'pressprimer_flashcards_not_found', __( 'This deck does not exist.', 'pressprimer-flashcards' ), [ 'status' => 404 ] );
@@ -210,7 +210,7 @@ class PressPrimer_Flashcards_REST_Admin_Controller {
 			PressPrimer_Flashcards_Reports::get_hard_cards(
 				[
 					// 0 would mean every card.
-					'term_id'   => max( 1, absint( $request['id'] ) ),
+					'term_id'   => max( 1, absint( $request['term'] ) ),
 					'author_id' => PressPrimer_Flashcards_Capabilities::get_author_scope(),
 				]
 			)

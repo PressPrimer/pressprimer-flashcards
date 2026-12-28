@@ -3,6 +3,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import Card from './Card';
 import Finish from './Finish';
 import Frame from './Frame';
+import Lesson from './Lesson';
 import Ring from './Ring';
 import config, { request, timezone } from './api';
 import {
@@ -71,11 +72,19 @@ function feedbackFor( days, before ) {
  * Study one deck: start screen, spaced review, browse mode, finish screen.
  *
  * @param {Object}   props
- * @param {number}   props.deckId Deck id.
- * @param {string}   props.theme  Theme to use instead of the deck's own.
- * @param {Function} props.onBack Return to a list of decks; omit when there is none.
+ * @param {number}   props.deckId   Deck id.
+ * @param {string}   props.theme    Theme to use instead of the deck's own.
+ * @param {number}   props.lessonId LMS lesson that the deck completes, if any.
+ * @param {number}   props.courseId Course the lesson is shown in.
+ * @param {Function} props.onBack   Return to a list of decks; omit when there is none.
  */
-export default function Player( { deckId, theme, onBack } ) {
+export default function Player( {
+	deckId,
+	theme,
+	lessonId,
+	courseId,
+	onBack,
+} ) {
 	const [ deck, setDeck ] = useState( null );
 	const [ failed, setFailed ] = useState( false );
 	const [ progress, setProgress ] = useState( {} );
@@ -88,6 +97,9 @@ export default function Player( { deckId, theme, onBack } ) {
 	const [ flipped, setFlipped ] = useState( false );
 	const [ leaving, setLeaving ] = useState( '' );
 	const [ unsaved, setUnsaved ] = useState( [] );
+	const [ saving, setSaving ] = useState( 0 );
+	// The lesson's state after a session: waiting, sending, failed or sent.
+	const [ lesson, setLesson ] = useState( '' );
 	const [ offer, setOffer ] = useState( null );
 	const [ feedback, setFeedback ] = useState( '' );
 	const leavingTimer = useRef();
@@ -98,7 +110,10 @@ export default function Player( { deckId, theme, onBack } ) {
 
 		try {
 			const data = await request( `/study/decks/${ deckId }`, {
-				query: { timezone: timezone() },
+				query: {
+					timezone: timezone(),
+					...( lessonId && { lesson: lessonId, course: courseId } ),
+				},
 			} );
 			const local = readStore( config.siteId );
 			const saved = local.decks[ deckId ]?.cards || {};
@@ -133,7 +148,26 @@ export default function Player( { deckId, theme, onBack } ) {
 		} catch ( error ) {
 			setFailed( true );
 		}
-	}, [ deckId ] );
+	}, [ deckId, lessonId, courseId ] );
+
+	// Every answer has to arrive first, because the server counts them.
+	useEffect( () => {
+		if ( lesson !== 'waiting' || saving || unsaved.length ) {
+			return;
+		}
+
+		setLesson( 'sending' );
+		request( `/study/lessons/${ lessonId }/finish`, {
+			method: 'POST',
+			body: { course: courseId, timezone: timezone() },
+		} ).then(
+			( state ) => {
+				setDeck( ( current ) => ( { ...current, lesson: state } ) );
+				setLesson( 'sent' );
+			},
+			() => setLesson( 'failed' )
+		);
+	}, [ lesson, saving, unsaved.length, lessonId, courseId ] );
 
 	useEffect( () => {
 		load();
@@ -185,9 +219,21 @@ export default function Player( { deckId, theme, onBack } ) {
 		setFull( next !== 'start' && ( full || isPhone() ) );
 	};
 
+	const finishLesson = () =>
+		deck.lesson && ! deck.lesson.complete && setLesson( 'waiting' );
+
 	const close = () => {
 		setScreen( 'start' );
 		setFull( false );
+
+		// They may stop once every card is rated.
+		if (
+			reviewing &&
+			counts.fresh === 0 &&
+			deck.lesson?.completion === 'all'
+		) {
+			finishLesson();
+		}
 	};
 
 	const startReview = async () => {
@@ -248,6 +294,8 @@ export default function Player( { deckId, theme, onBack } ) {
 	};
 
 	const save = async ( cardId, rating ) => {
+		setSaving( ( count ) => count + 1 );
+
 		try {
 			await request(
 				`/study/decks/${ deckId }/cards/${ cardId }/rating`,
@@ -259,17 +307,23 @@ export default function Player( { deckId, theme, onBack } ) {
 		} catch ( error ) {
 			setUnsaved( ( list ) => [ ...list, [ cardId, rating ] ] );
 		}
+
+		setSaving( ( count ) => count - 1 );
 	};
 
 	const retry = async () => {
 		const list = unsaved;
 
+		// Counted as one, so nothing slips in between two answers.
+		setSaving( ( count ) => count + 1 );
 		setUnsaved( [] );
 
 		// In order: a card rated Again was rated more than once.
 		for ( const [ cardId, rating ] of list ) {
 			await save( cardId, rating );
 		}
+
+		setSaving( ( count ) => count - 1 );
 	};
 
 	const rateCard = ( rating ) => {
@@ -315,6 +369,7 @@ export default function Player( { deckId, theme, onBack } ) {
 
 			if ( ! next.length ) {
 				setScreen( 'finish' );
+				finishLesson();
 			}
 		} );
 	};
@@ -388,6 +443,16 @@ export default function Player( { deckId, theme, onBack } ) {
 
 		forgetDeck( config.siteId, deckId );
 	};
+
+	const lessonNote = deck.lesson && (
+		<Lesson
+			state={ deck.lesson }
+			left={ counts.fresh }
+			step={ lesson }
+			finished={ screen === 'finish' }
+			onFinish={ finishLesson }
+		/>
+	);
 
 	const ratings = [
 		[ AGAIN, 'again', __( 'Again', 'pressprimer-flashcards' ) ],
@@ -534,6 +599,7 @@ export default function Player( { deckId, theme, onBack } ) {
 									{ nextReviewLabel( today, counts.nextDue ) }
 								</p>
 							) }
+							{ lessonNote }
 							<div className="actions">
 								{ counts.due + counts.fresh > 0 && (
 									<button
@@ -719,6 +785,12 @@ export default function Player( { deckId, theme, onBack } ) {
 					today={ today }
 					onMore={
 						counts.due + counts.fresh > 0 ? startReview : undefined
+					}
+					lesson={ lessonNote }
+					onNext={
+						lesson === 'sent' && deck.lesson.finished
+							? () => window.location.reload()
+							: undefined
 					}
 					onExit={ () => {
 						load();

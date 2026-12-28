@@ -4,6 +4,8 @@
 #
 #   tests/bin/site.sh integration         data layer, REST and uninstall
 #   tests/bin/site.sh e2e [options]       Playwright; options are passed on
+#   tests/bin/site.sh with PLUGIN         with another plugin: sfwd-lms, lifterlms,
+#                                         tutor, learnpress or pressprimer-quiz
 #   tests/bin/site.sh up | sync | down    keep one site running while you work
 #
 # Settings come from the environment, or from tests/tmp/env (not in git):
@@ -11,6 +13,7 @@
 #   PHP          PHP binary (php)
 #   WP_CLI       wp-cli phar or script (found on the PATH)
 #   WP_CORE      WordPress folder to copy; downloaded when empty
+#   PLUGINS      folder to copy the other plugin from
 #   DB_HOST      host, host:port or localhost:/path/to/socket (127.0.0.1)
 #   DB_USER, DB_PASSWORD   (root, root)
 #   SITE         name of the site, so that several can run at once
@@ -100,6 +103,7 @@ P
 serve() {
 	if curl -s -o /dev/null "http://127.0.0.1:$PORT/"; then echo "Port $PORT is in use. Set PORT to another one."; exit 1; fi
 	wp eval-file "$ROOT/tests/e2e/site/seed.php"
+	[ -z "${SEED_ALSO:-}" ] || wp eval-file "$ROOT/tests/e2e/site/$SEED_ALSO.php" "$1"
 	PHP_CLI_SERVER_WORKERS=6 nohup "$PHP" -d memory_limit=512M -S "127.0.0.1:$PORT" -t "$DIR/www" > "$DIR/server.log" 2>&1 &
 	echo $! > "$DIR/server.pid"
 	disown
@@ -132,7 +136,7 @@ case "$COMMAND" in
 		wp option update "${SLUG//-/_}_remove_data_on_uninstall" 1 --quiet
 		wp plugin deactivate "$SLUG" --quiet
 		wp plugin uninstall "$SLUG" --skip-delete --quiet
-		LEFT="$(sql "SHOW TABLES FROM $DB LIKE '%pressprimer%'"; sql "SELECT option_name FROM $DB.wp_options WHERE option_name LIKE '%pressprimer%' OR option_value LIKE '%pressprimer_flashcards_manage%'"; sql "SELECT meta_key FROM $DB.wp_usermeta WHERE meta_key LIKE '%pressprimer%'")"
+		LEFT="$(sql "SHOW TABLES FROM $DB LIKE '%pressprimer%'"; sql "SELECT option_name FROM $DB.wp_options WHERE option_name LIKE '%pressprimer%' OR option_value LIKE '%pressprimer_flashcards_manage%'"; sql "SELECT meta_key FROM $DB.wp_usermeta WHERE meta_key LIKE '%pressprimer%'"; sql "SELECT meta_key FROM $DB.wp_postmeta WHERE meta_key LIKE '%pressprimer%'")"
 		[ -n "$LEFT" ] && { echo "FAIL left after uninstall: $LEFT"; exit 1; }
 		log_is_clean
 		echo "Uninstall left nothing behind.";;
@@ -142,5 +146,23 @@ case "$COMMAND" in
 		serve
 		(cd "$ROOT" && npx playwright test "$@")
 		log_is_clean;;
-	*) sed -n '3,20p' "$0"; exit 1;;
+	with)
+		WITH="${1:-}"
+		[ $# -gt 0 ] && shift
+		case "$WITH" in
+			sfwd-lms|lifterlms|tutor|learnpress) TESTS=lms;;
+			pressprimer-quiz) TESTS=quiz;;
+			*) echo "Name the plugin: sfwd-lms, lifterlms, tutor, learnpress or pressprimer-quiz."; exit 1;;
+		esac
+		[ -d "${PLUGINS:-}/$WITH" ] || { echo "$WITH not found. Set PLUGINS to a plugins folder that has it."; exit 1; }
+		trap down EXIT
+		up
+		rsync -aL --exclude=.git --exclude=node_modules --exclude=/pressprimer-quiz/docs "$PLUGINS/$WITH" "$DIR/www/wp-content/plugins/"
+		wp plugin activate "$WITH" --quiet
+		wp rewrite structure '/%postname%/' --quiet
+		SEED_ALSO="$TESTS" serve "$WITH"
+		PRESSPRIMER_FLASHCARDS_THROWAWAY_SITE=1 wp eval-file "$ROOT/tests/integration/$TESTS.php"
+		(cd "$ROOT" && npx playwright test "$TESTS.spec.js" --project=chromium "$@")
+		log_is_clean;;
+	*) sed -n '3,23p' "$0"; exit 1;;
 esac

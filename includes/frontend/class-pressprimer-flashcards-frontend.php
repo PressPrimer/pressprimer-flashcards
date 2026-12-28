@@ -154,11 +154,13 @@ class PressPrimer_Flashcards_Frontend {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param int    $deck_id Deck id.
-	 * @param string $theme   Theme id; empty uses the deck's own.
+	 * @param int    $deck_id   Deck id.
+	 * @param string $theme     Theme id; empty uses the deck's own.
+	 * @param int    $lesson_id LMS lesson that the deck completes.
+	 * @param int    $course_id Course the lesson is shown in, when known.
 	 * @return string
 	 */
-	public static function render_deck( $deck_id, $theme = '' ) {
+	public static function render_deck( $deck_id, $theme = '', $lesson_id = 0, $course_id = 0 ) {
 		$deck = $deck_id ? PressPrimer_Flashcards_Deck::get( $deck_id ) : null;
 
 		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) ) {
@@ -168,7 +170,7 @@ class PressPrimer_Flashcards_Frontend {
 				: '';
 		}
 
-		return self::container( 'deck', $theme, $deck_id );
+		return self::container( 'deck', $theme, $deck_id, $lesson_id, $course_id );
 	}
 
 	/**
@@ -188,20 +190,24 @@ class PressPrimer_Flashcards_Frontend {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $view    deck or my-decks.
-	 * @param string $theme   Theme id.
-	 * @param int    $deck_id Deck id, for the deck view.
+	 * @param string $view      deck or my-decks.
+	 * @param string $theme     Theme id.
+	 * @param int    $deck_id   Deck id, for the deck view.
+	 * @param int    $lesson_id LMS lesson that the deck completes.
+	 * @param int    $course_id Course the lesson is shown in.
 	 * @return string
 	 */
-	private static function container( $view, $theme, $deck_id = 0 ) {
+	private static function container( $view, $theme, $deck_id = 0, $lesson_id = 0, $course_id = 0 ) {
 		wp_enqueue_script( self::HANDLE );
 		wp_enqueue_style( self::HANDLE );
 
 		return sprintf(
-			'<div class="pressprimer-flashcards-player" data-view="%1$s" data-deck="%2$d" data-theme="%3$s"><noscript>%4$s</noscript></div>',
+			'<div class="pressprimer-flashcards-player" data-view="%1$s" data-deck="%2$d" data-theme="%3$s" data-lesson="%4$d" data-course="%5$d"><noscript>%6$s</noscript></div>',
 			esc_attr( $view ),
 			absint( $deck_id ),
 			esc_attr( isset( self::get_themes()[ $theme ] ) ? $theme : '' ),
+			absint( $lesson_id ),
+			absint( $course_id ),
 			esc_html__( 'Turn on JavaScript to study these flashcards.', 'pressprimer-flashcards' )
 		);
 	}
