@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T22:45:52+00:00\n"
+"POT-Creation-Date: 2026-12-28T22:59:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: pressprimer-flashcards\n"
@@ -18,7 +18,7 @@ msgstr ""
 #: pressprimer-flashcards.php
 #: includes/services/class-pressprimer-flashcards-lessons.php:250
 #: src/admin/Spot.jsx:186
-#: src/lesson/TutorBox.jsx:90
+#: src/lesson/TutorBox.jsx:100
 msgid "PressPrimer Flashcards"
 msgstr ""
 
@@ -2644,15 +2644,15 @@ msgstr ""
 msgid "The lesson is then marked complete automatically. Until then, learners can’t mark it complete."
 msgstr ""
 
-#: src/lesson/TutorBox.jsx:68
+#: src/lesson/TutorBox.jsx:72
 msgid "Saving…"
 msgstr ""
 
-#: src/lesson/TutorBox.jsx:74
+#: src/lesson/TutorBox.jsx:84
 msgid "Saved."
 msgstr ""
 
-#: src/lesson/TutorBox.jsx:101
+#: src/lesson/TutorBox.jsx:111
 msgid "Save this lesson, then open it again to add a deck."
 msgstr ""
 

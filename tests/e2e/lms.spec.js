@@ -171,6 +171,18 @@ test( 'a teacher adds a deck to a lesson', async ( { as } ) => {
 		}
 	}
 
+	// Tutor's box saves every change; a slow first save must not win.
+	let saves = 0;
+	await page.route(
+		/flashcards(\/|%2F)v1(\/|%2F)lessons/,
+		async ( route ) => {
+			if ( route.request().method() !== 'GET' && ! saves++ ) {
+				await new Promise( ( done ) => setTimeout( done, 800 ) );
+			}
+			await route.continue();
+		}
+	);
+
 	const deck = page.getByRole( 'combobox', { name: 'Deck', exact: true } );
 	await deck.waitFor( { state: 'attached' } );
 	await deck.scrollIntoViewIfNeeded();

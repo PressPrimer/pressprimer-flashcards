@@ -35,6 +35,7 @@ export default function TutorBox() {
 	const [ lessonId, setLessonId ] = useState( null );
 	const [ setting, setSetting ] = useState( null );
 	const [ status, setStatus ] = useState( '' );
+	const saves = useRef( { last: Promise.resolve(), count: 0 } );
 
 	// Tutor may use the same box again for another lesson, so on every render.
 	// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -64,16 +65,25 @@ export default function TutorBox() {
 		};
 	}, [ lessonId ] );
 
+	// One at a time, or an earlier choice could be stored over a later one.
 	const save = ( { deck, completion } ) => {
+		const number = ++saves.current.count;
+
 		setStatus( __( 'Saving…', 'pressprimer-flashcards' ) );
-		apiFetch( {
-			path: path( lessonId ),
-			method: 'PUT',
-			data: { deck, completion },
-		} ).then(
-			() => setStatus( __( 'Saved.', 'pressprimer-flashcards' ) ),
-			( error ) => setStatus( error.message )
-		);
+		saves.current.last = saves.current.last
+			.then( () =>
+				apiFetch( {
+					path: path( lessonId ),
+					method: 'PUT',
+					data: { deck, completion },
+				} )
+			)
+			.then(
+				() =>
+					number === saves.current.count &&
+					setStatus( __( 'Saved.', 'pressprimer-flashcards' ) ),
+				( error ) => setStatus( error.message )
+			);
 	};
 
 	return (

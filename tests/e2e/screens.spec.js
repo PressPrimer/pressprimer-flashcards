@@ -679,7 +679,13 @@ test( 'card library: write, find, categorize and delete', async ( { as } ) => {
 	await page.keyboard.type( 'By itself' );
 	await page.getByRole( 'combobox', { name: 'Categories' } ).focus();
 	await page.keyboard.type( `${ word } group` );
+	await page
+		.locator( '.ant-select-item-option-active', { hasText: word } )
+		.waitFor();
 	await page.keyboard.press( 'Enter' );
+	await page
+		.locator( '.ant-select-selection-item', { hasText: word } )
+		.waitFor();
 	await page.keyboard.press( 'Escape' );
 	await shot( page, 'card-editor', { fullPage: true } );
 	await button( page, 'Save Card' ).first().click();
