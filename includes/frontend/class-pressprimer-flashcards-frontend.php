@@ -67,10 +67,11 @@ class PressPrimer_Flashcards_Frontend {
 		return [
 			'clean'    => __( 'Clean', 'pressprimer-flashcards' ),
 			'midnight' => __( 'Midnight', 'pressprimer-flashcards' ),
+			'atelier'  => __( 'Atelier', 'pressprimer-flashcards' ),
+			'studio'   => __( 'Studio', 'pressprimer-flashcards' ),
 			'chalk'    => __( 'Chalkboard', 'pressprimer-flashcards' ),
-			'bloom'    => __( 'Bloom', 'pressprimer-flashcards' ),
+			'selvedge' => __( 'Selvedge Menagerie', 'pressprimer-flashcards' ),
 			'bold'     => __( 'Bold', 'pressprimer-flashcards' ),
-			'papercut' => __( 'Papercut', 'pressprimer-flashcards' ),
 			'riso'     => __( 'Riso print', 'pressprimer-flashcards' ),
 		];
 	}

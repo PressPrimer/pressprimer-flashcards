@@ -202,6 +202,41 @@ describe( 'JSON and XML', () => {
 	} );
 } );
 
+describe( 'text files from Anki', () => {
+	const read = ( text ) =>
+		readCards( new TextEncoder().encode( text ).buffer );
+
+	it( 'follow the settings at their start', () => {
+		expect(
+			read(
+				'#separator:tab\n#html:true\n#guid column:1\n#deck column:2\n#tags column:5\nabc\tBiology\t<b>Osmosis</b> [sound:o.mp3]\t"Water, moving"\tcells week::1\nabd\tBiology\tFront<img src="cell.jpg">\tBack\t\nabe\tBiology\tOnly a front\t\t\n'
+			)
+		).toEqual( {
+			cards: [
+				{
+					front: '<b>Osmosis</b>',
+					back: 'Water, moving',
+					explanation: '',
+					categories: [],
+					tags: [ 'cells', 'week::1' ],
+				},
+				{
+					front: 'Front',
+					back: 'Back',
+					explanation: '',
+					categories: [],
+					tags: [],
+				},
+			],
+			skipped: 1,
+		} );
+	} );
+
+	it( 'are not mistaken for other lists', () => {
+		expect( read( '#1,first\n#2,second' ).cards ).toHaveLength( 2 );
+	} );
+} );
+
 describe( 'pasted lists', () => {
 	it( 'finds the separator most lines use', () => {
 		const list = linesToCards(
@@ -213,6 +248,17 @@ describe( 'pasted lists', () => {
 			'Paris',
 		] );
 		expect( list.skipped ).toBe( 1 );
+	} );
+
+	it( 'reads terms and definitions copied from Quizlet', () => {
+		expect(
+			linesToCards(
+				'le chat\tthe cat\nle chien - m.\tthe dog, dogs'
+			).cards.map( ( { front, back } ) => [ front, back ] )
+		).toEqual( [
+			[ 'le chat', 'the cat' ],
+			[ 'le chien - m.', 'the dog, dogs' ],
+		] );
 	} );
 
 	it( 'splits at the first separator only', () => {

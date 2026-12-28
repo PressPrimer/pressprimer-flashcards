@@ -25,10 +25,11 @@ const focusIn = ( page, name ) =>
 for ( const theme of [
 	'clean',
 	'midnight',
+	'atelier',
+	'studio',
 	'chalk',
-	'bloom',
+	'selvedge',
 	'bold',
-	'papercut',
 	'riso',
 ] ) {
 	for ( const [ size, viewport ] of [
@@ -498,7 +499,7 @@ test( 'full screen on a phone @browsers', async ( { as }, info ) => {
 			);
 		} );
 
-	for ( const theme of [ 'papercut', 'clean' ] ) {
+	for ( const theme of [ 'selvedge', 'atelier', 'clean' ] ) {
 		await page.goto( studyPage( theme ) );
 		// Page builders often trap fixed elements, and themes add bars on top.
 		await page.addStyleTag( {

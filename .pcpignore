@@ -1,0 +1,29 @@
+# Files that are never in the release zip, for Plugin Check's
+# "Use .pcpignore" option on a development copy. Keep in step with .distignore.
+.claude/
+.github/
+.wordpress-org/
+dist/
+docs/
+node_modules/
+playwright-report/
+src/
+test-results/
+tests/
+vendor/
+.distignore
+.editorconfig
+.eslintignore
+.gitattributes
+.gitignore
+.phpunit.result.cache
+.stylelintignore
+CLAUDE.md
+README.md
+composer.lock
+composer.phar
+package-lock.json
+phpcs.xml.dist
+phpunit.xml.dist
+playwright.config.ts
+webpack.config.js

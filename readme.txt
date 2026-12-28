@@ -1,6 +1,6 @@
-=== PressPrimer Flashcards – Flashcards with Spaced Repetition for Your LMS ===
+=== PressPrimer Flashcards – Flashcard Maker, Spaced Repetition & LMS Study Decks ===
 Contributors: pressprimer
-Tags: flashcards, spaced repetition, study, lms, elearning
+Tags: flashcards, study, education, lms, learndash
 Requires at least: 6.4
 Tested up to: 7.2
 Stable tag: 1.0.0
@@ -8,86 +8,54 @@ Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Flashcards with real spaced repetition. Build or AI-draft decks, and let each learner review every card on the day it is due.
+Create flashcards with spaced repetition for any page or lesson. Works with LearnDash, Tutor LMS and more. Import decks or draft them with AI.
 
 == Description ==
 
-**PressPrimer Flashcards** adds study decks to your WordPress site that learners want to come back to. They flip a card, say how well they knew it, and the plugin works out when they should see it again: in the same session, tomorrow, or in three months.
+**PressPrimer Flashcards** is a free flashcard maker for WordPress. Build a deck, put it on any page, post or lesson, and let people study in the way that suits the subject: flip through the cards, keep score, or use spaced repetition to remember them for months.
 
-**This is a genuinely free plugin.** Unlimited decks, unlimited cards, unlimited learners, all seven themes and every integration are included.
+Teachers, course creators and training teams use flashcards for vocabulary, definitions, formulas, dates, product knowledge and exam prep. Unlimited decks, cards and learners, all eight themes and every integration are included.
 
-= Why PressPrimer Flashcards? =
+= Three ways to study =
 
-Some people want cards to flip through. Others want a score, or a schedule that helps them remember for months. This plugin does all three, for the whole site or deck by deck.
+* **Cards only** – Flip through the deck. Nothing to answer. This is the default.
+* **Right or wrong** – Choose Got it or Missed it, see the score, and go over the missed cards.
+* **Spaced repetition** – Rate each card Again, Hard, Good or Easy. Cards that are hard come back soon, and cards you know wait longer. Each learner has their own schedule.
 
-* **Three ways to study** – Cards only, right or wrong with a score, or spaced practice.
-* **Real spaced repetition** – In spaced practice, each learner has their own schedule for each card. Again, Hard, Good and Easy show when the card will return before the learner chooses.
-* **Made to be looked at** – Seven illustrated and typographic themes, a 3D flip, swiping on phones and a full-screen view.
-* **Works for visitors too** – People without an account get the same schedule, kept in their own browser. When they log in, they can add it to their account.
-* **At home in your courses** – Finishing a deck can complete a lesson in LearnDash, LifterLMS, Tutor LMS or LearnPress.
+Choose one for the whole site, or a different one for any deck. Learners can shuffle the cards and swap sides, study by keyboard, touch or swipe, and go full screen. No account is needed.
 
-= Features =
+= Flashcards for LearnDash, Tutor LMS, LifterLMS and LearnPress =
 
-**Studying**
+Choose a deck in the lesson's settings and it appears in the lesson. Finishing a review, or studying every card, can complete the lesson. You don't need an LMS for anything else.
 
-* Cards only: flip through the deck, with nothing to answer
-* Right or wrong: choose Got it or Missed it, see the score, and go over the missed cards
-* Shuffle the cards, or swap sides to go from the answer to the question
-* Your own text on the answer buttons, for the whole site or one deck
-* Spaced practice: review the cards that are due, or browse the whole deck without changing the schedule
-* An explanation under the answer, when the author adds one
-* Cards due, day streak and a mastery ring in spaced practice
-* Keyboard, touch and swipe, on any screen size
-* A My Decks page where learners find the decks they have started and what is due today
-* Screen reader support, right-to-left languages and reduced motion
+= Make a deck in minutes =
 
-**Writing decks**
+* Type a front, press Enter, type a back, press Enter, and you are on the next card
+* Images, lists, links, formatted text and LaTeX math on both sides, with an optional explanation under the answer
+* Import flashcards from CSV, an Anki text export, or text copied from a Quizlet export
+* Export decks as CSV, JSON or XML, and import them on another site
+* Use one card in several decks, and organize cards with categories and tags
+* Draft cards from your own text or a topic with AI, using your own OpenAI or Anthropic API key. You approve every card first
+* Turn a question bank from [PressPrimer Quiz](https://wordpress.org/plugins/pressprimer-quiz/) into a deck
 
-* A fast editor: type a front, press Enter, type a back, press Enter, and you are on the next card
-* Formatted text, lists, links and images on both sides
-* Math in LaTeX, with a live preview
-* Paste a whole list at once, or import a file
-* Export a deck as JSON, XML or CSV, and import it on another site
-* A card library: use one card in several decks, and an edit shows up in all of them
-* Nested categories, and tags
-* A preview of the deck in its theme while you write
+= Eight themes that fit your site =
 
-**AI drafts (optional)**
+Clean, Midnight, Atelier, Studio, Chalkboard, Selvedge Menagerie, Bold and Riso print. Set your own accent color, font and text size, and give any deck a look of its own. Your WordPress theme can't break the cards, and the cards can't break your theme.
 
-* Draft cards from a text you paste or from a topic, with your own OpenAI or Anthropic API key
-* You check, change or drop every draft. Nothing is saved until you add it
+= See what learners remember =
 
-**Design**
+Reports show study activity by day, average mastery, and the decks, topics and cards that learners miss most. Learners see their own progress, day streak and what is due today.
 
-* Seven themes: Clean, Midnight, Chalkboard, Bloom, Bold, Papercut and Riso print
-* A site-wide theme, accent color, font and text size, and a different theme and color for any deck
-* The player keeps its own look in every WordPress theme, light or dark
+= Accessible by design =
 
-**Results**
-
-* A dashboard with study activity by day, deck results and the hardest cards
-* Reports by deck, category and tag: learners, average mastery and times forgotten
-
-**For your team**
-
-* Teachers can have decks of their own, without access to anyone else's
-* Draft, published and private decks
-* A setup tour that ends with your first deck on a page
-
-= Works with your LMS =
-
-Choose a deck in the lesson's settings, and choose what completes the lesson: one study session, studying every card, or nothing. This works in LearnDash (lessons and topics), LifterLMS, Tutor LMS and LearnPress. No LMS is needed for anything else.
-
-= Works with PressPrimer Quiz =
-
-Turn a question bank from [PressPrimer Quiz](https://wordpress.org/plugins/pressprimer-quiz/) into a deck. The correct answer goes on the back and its feedback becomes the explanation. The cards are copies, so you can change them freely.
+The study screens are built to meet WCAG 2.2 level AA: full keyboard use, visible focus, screen reader labels, strong contrast, large buttons and reduced motion. Right-to-left languages work too.
 
 = Blocks and shortcodes =
 
-* **Flashcard Deck** block, or `[pressprimer_flashcards_deck id="12" theme="papercut"]`
-* **My Flashcard Decks** block, or `[pressprimer_flashcards_my_decks decks="12,15" theme="papercut"]`
+* **Flashcard Deck** block, or `[pressprimer_flashcards_deck id="12"]`
+* **My Flashcard Decks** block, or `[pressprimer_flashcards_my_decks decks="12,15"]`
 
-The theme is optional in both. My Flashcard Decks lists the decks you choose, in that order. Without `decks`, each learner sees the ones they have started.
+Both take an optional theme, such as `theme="atelier"`. Without `decks`, My Flashcard Decks shows learners the decks they have started.
 
 == Installation ==
 
@@ -96,62 +64,55 @@ The theme is optional in both. My Flashcard Decks lists the decks you choose, in
 3. Click **Install Now** and then **Activate**
 4. Open **Flashcards** in your admin menu. The setup tour helps you make your first deck and put it on a page
 
-To put a deck in a lesson, edit the lesson and look for the **PressPrimer Flashcards** box. In Tutor LMS it is in the course builder, in the lesson's window.
-
 == Frequently Asked Questions ==
+
+= How do I add flashcards to a WordPress page? =
+
+Make a deck under Flashcards > Decks. Then edit your page and add the Flashcard Deck block, or paste the deck's shortcode.
+
+= What is spaced repetition? =
+
+It is a way to study that shows each card just before you are likely to forget it. A card you know comes back after longer and longer breaks, up to a year. A card you forget comes back in the same session. The schedule is based on SM-2, the method behind many well-known flash card programs.
+
+= How do I add flashcards to a LearnDash lesson? =
+
+Edit the lesson, find the **PressPrimer Flashcards** box, and choose a deck and what completes the lesson. It is the same in LifterLMS and LearnPress. In Tutor LMS the box is in the course builder, in the lesson's window.
+
+= Can I import from Anki or Quizlet? =
+
+Yes, as text. In Anki, export your notes as plain text and import that file. In Quizlet, use Export on a set of your own, copy the text and paste it. Images, sound and study history don't come along.
+
+= Is it good for learning vocabulary and languages? =
+
+Yes. Put the word on one side and the translation on the other. Learners can swap sides to practice in both directions, and spaced repetition brings back the words they forget. There is no audio.
+
+= Do learners need an account? =
+
+No. Without one, their progress is kept in their browser, on that device. With an account it is saved on your site and follows them everywhere.
 
 = Is it really free? =
 
 Yes. There is no limit on decks, cards or learners, and nothing in the plugin is locked. If you use AI drafts, your AI provider bills you for them directly.
 
-= Do learners need an account? =
-
-No. Without one, their progress is kept in their browser, on that device. With an account it is saved on your site and follows them everywhere. After logging in, they are asked whether to add the progress from that browser.
-
-= How do I turn off the rating buttons? =
-
-Choose "Cards only" under Flashcards > Settings > General. It is the default. Each deck can use a different study mode, set next to its cards in the deck editor.
-
-= How does the schedule work? =
-
-Decks in spaced practice have one. It is based on SM-2, the method behind many well-known flashcard programs. A card you know comes back after longer and longer breaks, up to a year. A card you forget comes back in the same session. Cards are due by calendar day, in the learner's own time zone.
-
-= What does "mastered" mean? =
-
-In spaced practice, a learner remembers the card well enough to wait at least three weeks for its next review. With right or wrong, their last answer was right.
-
-= Do I need an LMS? =
-
-No. Put a deck on any page or post with the block or the shortcode.
-
 = Do I need an AI key? =
 
 No. AI drafts are an extra for authors. Without a key, the plugin never connects to an AI provider.
 
-= Can I bring in cards I already have? =
+= Can I turn off the rating buttons or change their text? =
 
-Yes, from a CSV file or by pasting a list with one card on each line. Decks exported from this plugin as JSON or XML also keep their description, design, study mode and other options.
-
-= Can one card be in several decks? =
-
-Yes. Add it from the card library. Learners have one schedule for the card, whichever deck they study it in.
+Yes, both, for the whole site or for one deck. Choose "Cards only" for no buttons.
 
 = Can I see how one learner is doing? =
 
-Reports show results for all learners together. Each learner sees their own progress on their decks.
-
-= Does it work with my theme? =
-
-The player is separated from your theme's styles, so neither can break the other. It takes its font from your site unless you choose another one. We test it in the default WordPress themes, Astra, Kadence, GeneratePress and Hello Elementor.
+Not yet. Reports show results for all learners together. Each learner sees their own progress.
 
 == Screenshots ==
 
-1. Studying a card. Each button shows when the card will come back
-2. Seven themes, for the whole site or for one deck
-3. The deck editor, with a preview next to the cards
-4. The dashboard: totals, quick actions and study activity
-5. AI drafts wait for your approval
-6. A deck that completes a lesson
+1. Spaced repetition: learners rate a flashcard, and each button shows when it will come back
+2. Eight flashcard themes, for the whole site or for one deck, or use your own colors
+3. The deck editor, with import and AI drafts that wait for your approval
+4. Flashcards in a LearnDash lesson, and full screen on a phone
+5. Reports show study activity, mastery and what learners miss
 
 == Privacy ==
 
@@ -189,10 +150,7 @@ The form can appear at the end of the setup tour, on the Dashboard, and once mor
 
 == Credits ==
 
-* Fredoka, by The Fredoka Project Authors, SIL Open Font License 1.1
-* Bricolage Grotesque, by The Bricolage Grotesque Project Authors, SIL Open Font License 1.1
-
-Both fonts are included in the plugin and load from your own site.
+These fonts are included, load from your own site, and use the SIL Open Font License 1.1: Bricolage Grotesque, DM Sans, Inter and Newsreader, each by its Project Authors.
 
 * KaTeX 0.18.1, by Khan Academy and other contributors, MIT License (https://katex.org)
 

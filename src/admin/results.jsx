@@ -93,6 +93,7 @@ export function Mastery( { deck } ) {
 	return deck.learners && deck.mode !== 'cards' ? (
 		<Progress
 			percent={ deck.mastery }
+			aria-label={ __( 'Average mastery', 'pressprimer-flashcards' ) }
 			size="small"
 			strokeColor="#14b8a6"
 			status="normal"

@@ -1,68 +1,12 @@
-"""Builds the illustrated themes: python3 src/themes/build.py
+"""Builds the Riso print theme: python3 src/themes/build.py
 
-Writes assets/css/themes/papercut.css and riso.css. Their artwork is SVG
-drawn by this script; edit the shapes and colors here, not in the output.
+Writes assets/css/themes/riso.css. Its artwork is SVG drawn by this script;
+edit the shapes and colors here, not in the output. The other stylesheets in
+that folder are written by hand.
 """
-import math,pathlib,random,urllib.parse
+import pathlib,urllib.parse
 def uri(s): return 'url("data:image/svg+xml,'+urllib.parse.quote(s,safe=" =:/'(),;")+'")'
 out=[]
-# ---------- Papercut ----------
-def wave(y,amp,n,ph,W=800,H=600):
-    st=W/n; d=f'M0 {y+amp*math.sin(ph):.0f}'
-    for i in range(n):
-        x0=i*st;x1=x0+st;y0=y+amp*math.sin(ph+i*1.9);y1=y+amp*math.sin(ph+(i+1)*1.9)
-        d+=f'C{x0+st*.45:.0f} {y0:.0f} {x1-st*.45:.0f} {y1:.0f} {x1:.0f} {y1:.0f}'
-    return d+f'V{H}H0Z'
-def peaks(y,h,n,seed,W=800,H=600):
-    r=random.Random(seed); d=f'M0 {y}'; st=W/n
-    for i in range(n): d+=f'L{(i+.5)*st:.0f} {y-h*(.6+.4*r.random()):.0f}L{(i+1)*st:.0f} {y+r.randint(-12,12)}'
-    return d+f'V{H}H0Z'
-def paper(d,c): return f"<path d='{d}' fill='#000' opacity='.16' transform='translate(0 -7)'/><path d='{d}' fill='#000' opacity='.1' transform='translate(0 -3)'/><path d='{d}' fill='{c}'/>"
-def scene(rings,cx,cy,layers,extra=''):
-    s="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 600' preserveAspectRatio='xMidYMax slice'>"
-    s+=f"<rect width='800' height='600' fill='{rings[0]}'/>"
-    for i,c in enumerate(rings[1:]):
-        r=430-i*105; s+=f"<circle cx='{cx}' cy='{cy+6}' r='{r+3}' opacity='.13'/><circle cx='{cx}' cy='{cy}' r='{r}' fill='{c}'/>"
-    return s+extra+''.join(paper(*l) for l in layers)+'</svg>'
-stars=''.join(f"<path d='M{x} {y-7}l2 5 5 2-5 2-2 5-2-5-5-2 5-2z' fill='#ffe9a8'/>" for x,y in[(90,80),(210,160),(330,60),(120,260),(720,250),(480,110),(40,170)])
-P=[
- dict(sc=scene(['#f2604d','#f77f5b','#fba36c','#ffc987','#fff0c9'],600,190,[(wave(400,34,4,.4),'#c23a55'),(wave(455,30,5,2.1),'#8f2650'),(wave(520,24,4,4),'#5c1846')]),ac='#a8274c',pop='#ffd079',dk='#6d1236',cs=['#ffc987','#f2604d','#a8274c']),
- dict(sc=scene(['#0f8f9c','#27a9ae','#58c3bd','#97dccd','#fdf6d8'],190,170,[(wave(395,22,7,0),'#0b7285'),(wave(450,24,6,1.4),'#0a5570'),(wave(515,22,7,3),'#083b57')]),ac='#0a6076',pop='#ffd86e',dk='#063a4b',cs=['#97dccd','#27a9ae','#0a6076']),
- dict(sc=scene(['#f4b63f','#f8c65c','#fbd67f','#fde7a9','#ffffff'],420,170,[(peaks(420,190,5,3),'#4f9a5b'),(peaks(480,150,7,8),'#2d7550'),(wave(530,16,4,1),'#174d3c')]),ac='#1f6647',pop='#ffd257',dk='#0e3d2a',cs=['#fbd67f','#4f9a5b','#1f6647']),
- dict(sc=scene(['#2b2468','#3a3080','#4c3e98','#6553b0','#ffe9a8'],620,160,[(peaks(410,170,4,5),'#5a3a94'),(peaks(470,120,6,2),'#3d2673'),(wave(525,22,4,2),'#231650')],stars),ac='#4a3199',pop='#ffdf8a',dk='#28165f',cs=['#b9a7f0','#6553b0','#4a3199']),
-]
-def strip(cs,flip=0):
-    s="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 160' preserveAspectRatio='none'>"
-    for i,c in enumerate(cs): s+=paper(wave(62+i*32,18-3*i,4+i,flip+i*1.7,800,190),c)
-    return s+'</svg>'
-out.append('''
-/* PAPERCUT: layered cut paper. The scene changes from card to card. */
-[data-theme="papercut"] {
-	--text: #2a1f33; --muted: #5f5468; --line: #e4dde2; --card: #fffdfa; --stack: #efe8e4; --button: #fffdfa;
-	--card-border: 0 solid transparent; --card-radius: 22px; --radius: 16px; --space: clamp(16px, 5cqi, 44px);
-	--card-shadow: 0 2px 0 rgba(0,0,0,.12), 0 10px 18px -4px rgba(20,5,30,.38);
-	--card-font: "PressPrimer Flashcards Fredoka", ui-rounded, sans-serif; --card-weight: 600; --focus: #fff;
-	font-family: "PressPrimer Flashcards Fredoka", ui-rounded, sans-serif;
-}
-[data-theme="papercut"] .surface { background: var(--scene) center bottom / cover; border-radius: 28px; overflow: hidden; }
-[data-theme="papercut"] .side { background: var(--strip) center bottom -2px / 100% 27% no-repeat, var(--card); }
-[data-theme="papercut"] .back.side { background: var(--strip2) center bottom -2px / 100% 15% no-repeat, var(--card); }
-[data-theme="papercut"] .front .scroll { padding-block-end: 24%; }
-[data-theme="papercut"] .back .scroll { padding-block-end: 13%; }
-[data-theme="papercut"] .side:focus-visible { outline-offset: -8px; outline-color: var(--accent); }
-[data-theme="papercut"] .place { color: #fff; background: #2a1f33; padding: 5px 12px; border-radius: 99px; font-weight: 500; }
-[data-theme="papercut"] .track { block-size: 14px; background: rgba(25,10,35,.35); box-shadow: inset 0 2px 3px rgba(0,0,0,.3); }
-[data-theme="papercut"] .track i { background: #fffdfa; }
-[data-theme="papercut"] button { border-color: transparent; box-shadow: 0 5px 0 var(--edge, #cfc4c9), 0 9px 12px -2px rgba(20,5,30,.35); }
-[data-theme="papercut"] button:active { transform: translateY(5px); box-shadow: 0 0 0 var(--edge, #cfc4c9); }
-[data-theme="papercut"] .primary { --edge: color-mix(in srgb, var(--pop), #7a3b00 38%); background: var(--deck-accent, var(--pop)); color: var(--deck-on-accent, #2a1f33); font-size: 18px; }
-[data-theme="papercut"] .rating { --edge: color-mix(in srgb, var(--tone), #000 38%); border: 0; background: var(--tone); color: #fff; font-size: 17px; }
-[data-theme="papercut"] .rating span { color: #fff; }
-[data-theme="papercut"] :is(.start, .finish, .my-decks) { --focus: var(--text); background: var(--strip) center bottom -2px / 100% 90px no-repeat, var(--card); padding-block-end: 124px; }
-''')
-for i,p in enumerate(P):
-    out.append(f'''[data-theme="papercut"][data-tint="{i}"] {{ --accent: {p['ac']}; --deep: {p['dk']}; --pop: {p['pop']}; --scene: {uri(p['sc'])}; --strip: {uri(strip(p['cs']))}; --strip2: {uri(strip(p['cs'][1:],2))}; }}\n''')
-papercut=''.join(out); out=[]
 # ---------- Riso ----------
 def dots(x0,y0,w,h,fn,c,st=15):
     d=''
@@ -122,4 +66,4 @@ out.append('''@container (max-width: 600px) {
 
 target=pathlib.Path(__file__).resolve().parents[2]/'assets/css/themes'
 note='/* Generated by src/themes/build.py. Edit that file, not this one. */\n'
-for name,css in(('papercut',papercut),('riso',''.join(out))): (target/f'{name}.css').write_text(note+css.strip()+'\n')
+(target/'riso.css').write_text(note+''.join(out).strip()+'\n')

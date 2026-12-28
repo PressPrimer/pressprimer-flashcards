@@ -121,6 +121,16 @@ $pages['math'] = wp_insert_post(
 		'post_content' => "[pressprimer_flashcards_deck id=\"{$decks['math']}\"]",
 	]
 );
+// A card longer than its box.
+$decks['long'] = $make( 'Long card', [ $card( 'Long', str_repeat( '<p>One line of a long answer.</p>', 40 ) ) ] );
+$pages['long'] = wp_insert_post(
+	[
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_title'   => 'Long card',
+		'post_content' => "[pressprimer_flashcards_deck id=\"{$decks['long']}\"]",
+	]
+);
 // The other two ways to study.
 foreach ( [ 'cards', 'check' ] as $mode ) {
 	$decks[ $mode ] = $make( "Deck with $mode", $terms( 3 ) );
@@ -226,4 +236,4 @@ $cookies = static function ( $id ) {
 };
 
 // phpcs:ignore WordPress.WP.AlternativeFunctions.file_put_contents_file_put_contents -- Test file outside the site.
-file_put_contents( $out, wp_json_encode( [ 'decks' => $decks + [ 'reported' => $reported ], 'pages' => $pages, 'cookies' => array_map( $cookies, $users ) ] ) );
+file_put_contents( $out, wp_json_encode( [ 'themes' => array_keys( PressPrimer_Flashcards_Frontend::get_themes() ), 'decks' => $decks + [ 'reported' => $reported ], 'pages' => $pages, 'cookies' => array_map( $cookies, $users ) ] ) );

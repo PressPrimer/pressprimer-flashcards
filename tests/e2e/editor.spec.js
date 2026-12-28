@@ -181,15 +181,15 @@ test( 'pictures, links, theme and preview', async ( { as } ) => {
 		/<a href="https:\/\/example\.com\/?"[^>]*>Movement/
 	);
 
-	await page.locator( 'label', { hasText: /^Papercut$/ } ).click();
+	await page.locator( 'label', { hasText: /^Atelier$/ } ).click();
 	await page
 		.locator( '#pressprimer-flashcards-description' )
 		.fill( 'The parts of a cell.' );
 	await save( page );
-	await expect.poll( preview ).toContain( 'papercut' );
+	await expect.poll( preview ).toContain( 'atelier' );
 	expect( await preview() ).toContain( 'Osmosis' );
 	expect( await rest( page, `/decks/${ id }` ) ).toMatchObject( {
-		theme: 'papercut',
+		theme: 'atelier',
 		description: 'The parts of a cell.',
 	} );
 

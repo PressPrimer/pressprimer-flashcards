@@ -81,7 +81,7 @@ $teacher  = $teachers[0] ?? $admins[0];
 
 // Title, description, theme, status, author, then cards: front | back | tags.
 $decks = [
-	'spanish'   => [ 'Spanish Food Words', 'Everyday words for the market and the kitchen.', 'clean', 'published', $admins[0], '
+	'spanish'   => [ 'Spanish Food Words', 'Everyday words for the market and the kitchen.', 'studio', 'published', $admins[0], '
 		la manzana | the apple | fruit
 		el pan | the bread | basics
 		la leche | the milk | drinks
@@ -115,7 +115,7 @@ $decks = [
 		Quotient rule: derivative of f / g | ( f′ g − f g′ ) / g<sup>2</sup> | rules
 		Chain rule: derivative of f( g( x ) ) | f′( g( x ) ) · g′( x ) | rules
 		Derivative of a constant | 0 | rules' ],
-	'flower'    => [ 'Parts of a Flower', 'What each part is called and what it does.', 'bloom', 'published', $admins[0], '
+	'flower'    => [ 'Parts of a Flower', 'What each part is called and what it does.', 'atelier', 'published', $admins[0], '
 		Petal | Often colorful. Attracts pollinators. | outer parts
 		Sepal | Protects the flower while it is still a bud. | outer parts
 		Stamen | The male part: a <b>filament</b> holding up an <b>anther</b>. | male parts
@@ -135,7 +135,7 @@ $decks = [
 		Descender | The part of a letter that drops below the baseline, as in g and p. | letters
 		Ligature | Two or more letters joined into one shape, such as ﬁ. | letters
 		Widow | A last line of a paragraph left alone at the top of a page or column. | layout' ],
-	'capitals'  => [ 'Capitals People Get Wrong', 'The famous city is not always the capital.', 'papercut', 'published', $teacher, '
+	'capitals'  => [ 'Capitals People Get Wrong', 'The famous city is not always the capital.', 'selvedge', 'published', $teacher, '
 		Australia | Canberra | Oceania
 		Canada | Ottawa | Americas
 		Brazil | Brasília | Americas

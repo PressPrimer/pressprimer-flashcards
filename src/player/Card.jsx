@@ -53,6 +53,46 @@ function Html( { html, className } ) {
 }
 
 /**
+ * What a side holds. When it is longer than the card, the keyboard has to be
+ * able to reach it to scroll; not every browser does that by itself.
+ *
+ * @param {Object} props
+ * @param {string} props.label    Name for screen readers.
+ * @param {Object} props.children Content.
+ */
+function Scroll( { label, children } ) {
+	const element = useRef();
+	const [ scrolls, setScrolls ] = useState( false );
+
+	useEffect( () => {
+		const box = element.current;
+		const observer = new window.ResizeObserver( () =>
+			setScrolls( box.scrollHeight > box.clientHeight + 1 )
+		);
+
+		[ box, ...box.children ].forEach( ( item ) =>
+			observer.observe( item )
+		);
+
+		return () => observer.disconnect();
+	}, [] );
+
+	return (
+		<div
+			ref={ element }
+			className="scroll"
+			{ ...( scrolls && {
+				role: 'group',
+				tabIndex: 0,
+				'aria-label': label,
+			} ) }
+		>
+			{ children }
+		</div>
+	);
+}
+
+/**
  * One card. Tap or click flips it; a horizontal drag calls onSwipe.
  *
  * @param {Object}   props
@@ -148,7 +188,7 @@ export default function Card( {
 				<span className="side-label" aria-hidden="true">
 					{ label }
 				</span>
-				<div className="scroll">
+				<Scroll label={ label }>
 					<Html className="content" html={ html } />
 					{ extra && (
 						<div className="explanation">
@@ -161,7 +201,7 @@ export default function Card( {
 							<Html html={ extra } />
 						</div>
 					) }
-				</div>
+				</Scroll>
 			</div>
 		);
 	};

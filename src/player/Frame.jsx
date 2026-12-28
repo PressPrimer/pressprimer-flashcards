@@ -117,6 +117,8 @@ export default function Frame( {
 				...( accent && {
 					'--accent': accent,
 					'--on-accent': textOn( accent ),
+					// A pale color would hide the outline of the focused button.
+					'--focus': 'var(--text)',
 					'--deck-accent': accent,
 					'--deck-on-accent': textOn( accent ),
 				} ),

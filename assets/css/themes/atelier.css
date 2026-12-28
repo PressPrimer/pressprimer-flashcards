@@ -1,0 +1,279 @@
+/* ATELIER: quiet stationery, a book serif and one bottle green. */
+[data-theme="atelier"] {
+	--accent: #163f2c;
+	--on-accent: #fff;
+	--page: #fafbf9;
+	--room: #f1f3ef;
+	--text: #141816;
+	--muted: #58615b;
+	--line: #dde3dc;
+	--card: #fefefd;
+	--card-border: 1px solid var(--line);
+	--card-radius: 10px;
+	--card-shadow: 0 1px 2px rgba(20, 40, 30, 0.04),
+		0 10px 24px -18px rgba(20, 40, 30, 0.25);
+	--card-font: "PressPrimer Flashcards Newsreader", Georgia, serif;
+	--card-weight: 450;
+	--stack: #f3f5f1;
+	--button: #fefefd;
+	--radius: 8px;
+	--again: #8f2f2f;
+	--hard: #7d5410;
+	--good: #1c6142;
+	--easy: #255a78;
+	--space: clamp(14px, 4.4cqi, 32px);
+	font-family: "PressPrimer Flashcards Inter", system-ui, sans-serif;
+}
+
+[data-theme="atelier"] .surface {
+	border: 1px solid var(--line);
+	border-radius: 14px;
+}
+[data-theme="atelier"] .start,
+[data-theme="atelier"] .finish,
+[data-theme="atelier"] .my-decks,
+[data-theme="atelier"] .message {
+	padding: clamp(4px, 1cqi, 8px);
+	border: 0;
+	box-shadow: none;
+	background: none;
+}
+[data-theme="atelier"] .start {
+	grid-template-columns: 1fr auto;
+	column-gap: 0;
+	row-gap: 26px;
+}
+[data-theme="atelier"] .start > * {
+	grid-column: 1 / -1;
+	order: 4;
+}
+[data-theme="atelier"] .start > .to-list {
+	order: 0;
+}
+[data-theme="atelier"] .start-main {
+	display: contents;
+}
+[data-theme="atelier"] .start-main > div:first-child {
+	grid-column: 1 / -1;
+	order: 1;
+}
+[data-theme="atelier"] .start .ring-box {
+	grid-column: 2;
+	order: 3;
+	align-self: center;
+}
+[data-theme="atelier"] .start .counts {
+	grid-column: 1;
+	order: 2;
+}
+[data-theme="atelier"] .start .actions button,
+[data-theme="atelier"] .finish .actions button {
+	flex: 1 1 0;
+}
+[data-theme="atelier"] .finish {
+	gap: 14px;
+	padding-block: 28px 8px;
+}
+[data-theme="atelier"] .finish .ring-box {
+	margin-block-end: 10px;
+}
+[data-theme="atelier"] .finish .actions {
+	inline-size: 100%;
+	margin-block-start: 16px;
+}
+[data-theme="atelier"] .description {
+	margin-block-start: 6px;
+}
+[data-theme="atelier"] button {
+	font-weight: 500;
+}
+[data-theme="atelier"] .counts div {
+	justify-content: center;
+}
+[data-theme="atelier"] .counts dd {
+	font-weight: 500;
+}
+[data-theme="atelier"] .ring {
+	font-weight: 500;
+}
+[data-theme="atelier"] .ring circle {
+	stroke-width: 8;
+}
+[data-theme="atelier"] .ring-started {
+	opacity: 0.22;
+}
+[data-theme="atelier"] .track {
+	block-size: 6px;
+}
+[data-theme="atelier"] .place {
+	color: var(--muted);
+}
+[data-theme="atelier"] .side-label {
+	padding: 20px 26px 0;
+	font-weight: 500;
+}
+[data-theme="atelier"] .stage {
+	margin-block-end: 14px;
+}
+[data-theme="atelier"] .stage::before {
+	transform: translateY(10px) scale(0.97);
+}
+[data-theme="atelier"] .stage::after {
+	transform: translateY(5px) scale(0.985);
+}
+[data-theme="atelier"] .explanation {
+	border-color: var(--line);
+	font-family: inherit;
+}
+[data-theme="atelier"] .explanation strong:first-child {
+	margin-block-end: 4px;
+	color: var(--muted);
+	font-size: 14px;
+	font-weight: 500;
+}
+[data-theme="atelier"] [data-size="medium"] .content {
+	line-height: 1.38;
+}
+@container (max-width: 460px) {
+	[data-theme="atelier"] .start {
+		grid-template-columns: 1fr;
+	}
+	[data-theme="atelier"] .start .ring-box {
+		grid-column: 1;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		justify-items: start;
+		gap: 12px;
+	}
+	[data-theme="atelier"] .start .ring-box .ring {
+		inline-size: 60px;
+		font-size: 14px;
+	}
+	[data-theme="atelier"] .start .counts {
+		gap: 10px;
+	}
+	[data-theme="atelier"] .start .counts div {
+		flex: 1;
+	}
+	[data-theme="atelier"] .start .actions button {
+		flex: 1 1 100%;
+	}
+	[data-theme="atelier"] .side-label {
+		padding: 16px 20px 0;
+	}
+}
+
+[data-theme="atelier"] h2 {
+	font-family: var(--card-font);
+	font-size: clamp(27px, 6.2cqi, 42px);
+	font-weight: 450;
+	letter-spacing: -0.02em;
+	line-height: 1.1;
+}
+[data-theme="atelier"] .finish h2 {
+	font-size: clamp(24px, 4.8cqi, 32px);
+}
+[data-theme="atelier"] [data-size="short"] .content {
+	font-weight: 450;
+	letter-spacing: -0.02em;
+	font-size: calc(clamp(34px, 8cqi, 54px) * var(--scale));
+}
+[data-theme="atelier"] [data-size="long"] .content {
+	font-family: inherit;
+	font-size: calc(17px * var(--scale));
+}
+[data-theme="atelier"] .front .side-label {
+	text-align: center;
+}
+[data-theme="atelier"] .back .side-label {
+	text-align: center;
+}
+[data-theme="atelier"] .counts {
+	flex-wrap: nowrap;
+	gap: 0;
+	padding-block: 20px;
+	border: 1px solid var(--line);
+	border-inline-end: 0;
+	border-start-start-radius: 10px;
+	border-end-start-radius: 10px;
+}
+[data-theme="atelier"] .counts div {
+	flex: 1;
+	padding-inline: 24px 12px;
+}
+[data-theme="atelier"] .counts div + div {
+	border-inline-start: 1px solid var(--line);
+}
+[data-theme="atelier"] .counts dd {
+	font-family: var(--card-font);
+	font-size: 38px;
+	font-weight: 450;
+	line-height: 1.05;
+}
+[data-theme="atelier"] .start .ring-box {
+	align-self: stretch;
+	align-content: center;
+	padding: 14px 28px 14px 16px;
+	border: 1px solid var(--line);
+	border-inline-start: 0;
+	border-start-end-radius: 10px;
+	border-end-end-radius: 10px;
+}
+[data-theme="atelier"] .ring-box .ring {
+	color: var(--text);
+}
+[data-theme="atelier"] .ring circle {
+	stroke-linecap: butt;
+}
+[data-theme="atelier"] .streak {
+	border-radius: 5px;
+	background: #e2eae3;
+	color: var(--text);
+	font-weight: 500;
+}
+[data-theme="atelier"] .ratings {
+	gap: 0;
+}
+[data-theme="atelier"] .rating {
+	position: relative;
+	border: 1px solid #cfd7cf;
+	border-inline-start-width: 0;
+	border-radius: 0;
+}
+[data-theme="atelier"] .rating:first-child {
+	border-inline-start-width: 1px;
+	border-start-start-radius: 8px;
+	border-end-start-radius: 8px;
+}
+[data-theme="atelier"] .rating:last-child {
+	border-start-end-radius: 8px;
+	border-end-end-radius: 8px;
+}
+[data-theme="atelier"] .rating strong {
+	font-weight: 550;
+}
+[data-theme="atelier"] .rating:hover,
+[data-theme="atelier"] .rating:focus-visible {
+	z-index: 1;
+	border-color: #cfd7cf;
+	background: color-mix(in srgb, var(--tone) 9%, #fff);
+}
+@container (max-width: 460px) {
+	[data-theme="atelier"] .counts,
+	[data-theme="atelier"] .start .ring-box {
+		border: 1px solid var(--line);
+		border-radius: 10px;
+	}
+	[data-theme="atelier"] .counts div {
+		padding-inline: 14px 6px;
+	}
+	[data-theme="atelier"] .counts dd {
+		font-size: 30px;
+	}
+	[data-theme="atelier"] .start .ring-box {
+		padding: 12px 14px;
+	}
+	[data-theme="atelier"] .start {
+		row-gap: 14px;
+	}
+}

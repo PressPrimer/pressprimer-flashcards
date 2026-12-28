@@ -184,6 +184,10 @@ export const lowContrast = ( page ) =>
 		).shadowRoot;
 		const parse = ( color ) => {
 			const parts = color.match( /[\d.]+/g ).map( Number );
+			// color-mix() comes out as color(srgb r g b), from 0 to 1.
+			if ( color.startsWith( 'color(' ) ) {
+				[ 0, 1, 2 ].forEach( ( i ) => ( parts[ i ] *= 255 ) );
+			}
 			return parts.length < 4 ? [ ...parts, 1 ] : parts;
 		};
 		const luminance = ( color ) =>

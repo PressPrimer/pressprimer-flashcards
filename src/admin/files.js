@@ -6,7 +6,14 @@
  */
 import { BUTTONS as MODES } from '../shared/buttons';
 import { themes } from '../shared/themes';
-import { cardsToCsv, decodeFile, parseCsv, rowsToCards } from './csv';
+import {
+	ankiToCards,
+	cardsToCsv,
+	decodeFile,
+	isAnki,
+	parseCsv,
+	rowsToCards,
+} from './csv';
 import { studyModes } from './studyModes';
 import { cleanHtml } from './text';
 
@@ -196,7 +203,7 @@ function cleanDeck( deck ) {
 }
 
 /**
- * Cards from a CSV, JSON or XML file. What is inside decides, not the name.
+ * Cards from a CSV, JSON or XML file, or a text file from Anki. What is inside decides, not the name.
  *
  * @param {ArrayBuffer} buffer File contents.
  * @return {Object} { cards, skipped, deck }: deck only when the file has one.
@@ -210,6 +217,8 @@ export function readCards( buffer ) {
 		data = readJson( text );
 	} else if ( start === '<' && text.includes( `<${ ROOT }` ) ) {
 		data = readXml( text.trimStart() );
+	} else if ( isAnki( text ) ) {
+		return ankiToCards( text );
 	} else {
 		return rowsToCards( parseCsv( text ) );
 	}

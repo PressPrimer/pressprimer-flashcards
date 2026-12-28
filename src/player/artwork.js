@@ -8,13 +8,23 @@ const LATIN =
 const LATIN_EXT =
 	'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF';
 
+const BRICOLAGE = [
+	'PressPrimer Flashcards Bricolage',
+	'bricolage-grotesque',
+	'400 800',
+];
+const INTER = [ 'PressPrimer Flashcards Inter', 'inter', '400 700' ];
 const FONTS = {
-	papercut: [ 'PressPrimer Flashcards Fredoka', 'fredoka', '400 700' ],
-	riso: [
-		'PressPrimer Flashcards Bricolage',
-		'bricolage-grotesque',
-		'400 800',
+	atelier: [
+		[ 'PressPrimer Flashcards Newsreader', 'newsreader', '400 600' ],
+		INTER,
 	],
+	studio: [ INTER ],
+	selvedge: [
+		BRICOLAGE,
+		[ 'PressPrimer Flashcards DM Sans', 'dm-sans', '400 800' ],
+	],
+	riso: [ BRICOLAGE ],
 };
 const added = {};
 
@@ -32,10 +42,12 @@ export function themeStylesheet( theme ) {
 		return '';
 	}
 
-	if ( ! added[ theme ] && window.FontFace ) {
-		const [ family, file, weight ] = FONTS[ theme ];
+	FONTS[ theme ].forEach( ( [ family, file, weight ] ) => {
+		if ( added[ family ] || ! window.FontFace ) {
+			return;
+		}
 
-		added[ theme ] = true;
+		added[ family ] = true;
 		[
 			[ 'latin', LATIN ],
 			[ 'latin-ext', LATIN_EXT ],
@@ -48,7 +60,7 @@ export function themeStylesheet( theme ) {
 				)
 			)
 		);
-	}
+	} );
 
 	return `${ config.assets }css/themes/${ theme }.css?ver=${ config.version }`;
 }

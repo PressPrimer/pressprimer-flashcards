@@ -329,7 +329,15 @@ test( 'every theme shows after one with its own fonts', async ( { as } ) => {
 
 	await page.goto( screen( 'settings' ) );
 	await button( page, 'Appearance' ).click();
-	for ( const name of [ 'Papercut', 'Clean', 'Riso', 'Chalk', 'Papercut' ] ) {
+	for ( const name of [
+		'Selvedge',
+		'Clean',
+		'Riso',
+		'Atelier',
+		'Chalk',
+		'Studio',
+		'Selvedge',
+	] ) {
 		await page
 			.getByRole( 'radio', { name: new RegExp( name ) } )
 			.first()

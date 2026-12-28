@@ -1,0 +1,791 @@
+/* SELVEDGE MENAGERIE: woven ribbons with hens, fish, hares and moths. The ribbon and dye change from card to card. */
+[data-theme="selvedge"] {
+	--accent: #762044;
+	--on-accent: #fff6ed;
+	--page: #451c36;
+	--text: #fff4e5;
+	--muted: #674253;
+	--line: #d2a9aa;
+	--card: #ffcf49;
+	--card-text: #47172e;
+	--card-muted: #65243b;
+	--card-back: #ffe8a1;
+	--card-border: 1px solid #451c3638;
+	--card-radius: clamp(16px, 3.4cqi, 25px);
+	--card-shadow: 0 3px 0 #2e1128, 0 10px 18px -10px #210b20aa;
+	--card-font: "PressPrimer Flashcards Bricolage", sans-serif;
+	--card-weight: 650;
+	--stack: #ec7865;
+	--button: #fae4df;
+	--radius: 13px;
+	--again: #84213c;
+	--hard: #71390b;
+	--good: #124e3c;
+	--easy: #303f79;
+	--space: clamp(12px, 3.6cqi, 26px);
+	--room: #451c36;
+	--focus: #ffdd65;
+	--panel: #ffe6b4;
+	--panel-text: #47172e;
+	--dye: #ffcf49;
+	--thread: #a52c45;
+	--binding: #8d2442;
+	--second: #9ccfb1;
+
+	/* The loom: a staggered two-over, two-under ground. */
+	--weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3E%3Cpath stroke='%23fff1cb' stroke-opacity='.105' d='M0 .5h3m1 4h3M.5 4v3m4-7v3'/%3E%3Cpath stroke='%231c0719' stroke-opacity='.11' d='M4 2.5h3m-7 4h3M2.5 0v3m4 1v3'/%3E%3C/svg%3E");
+
+	--stitches: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='4' viewBox='0 0 12 4'%3E%3Cpath d='M2 2h7' stroke='%23fff1cc' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+
+	--braid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14' viewBox='0 0 48 14'%3E%3Cpath fill='%23ffecb5' d='M0 2l6 5-6 5zm24 0 6 5-6 5-6-5zm24 0v10l-6-5z'/%3E%3Cpath fill='%23ffb84c' d='M12 1l6 6-6 6-6-6zm24 0 6 6-6 6-6-6z'/%3E%3Cpath fill='%23832945' d='M12 5l2 2-2 2-2-2zm24 0 2 2-2 2-2-2z'/%3E%3C/svg%3E");
+
+	--pick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12' viewBox='0 0 18 12'%3E%3Cpath fill='none' stroke='%23451c36' stroke-opacity='.35' stroke-width='2' d='M-4 1l6 5-6 5M5 1l6 5-6 5m9-10 6 5-6 5'/%3E%3C/svg%3E");
+
+	/* I. The hen and the climbing bean. */
+	--hen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='200' height='100' viewBox='0 0 200 100'%3E%3Cdefs%3E%3Cg id='bean'%3E%3Cpath d='M0 92V30M0 76Q-3 63-17 57M0 63Q4 48 17 45' stroke='%23215043' stroke-width='3' fill='none'/%3E%3Cpath fill='%23215043' d='M-1 76Q-24 78-23 54Q-3 54-1 76M1 63Q24 62 23 39Q4 41 1 63'/%3E%3Cpath fill='none' stroke='%23f5c446' stroke-width='1.5' d='M-19 59l13 13M19 44 6 58'/%3E%3Cpath fill='%23a4223d' d='M0 40Q-17 37-17 19L-7 24 0 10 7 24 17 19Q17 37 0 40'/%3E%3Cpath fill='%23ffedb2' d='M0 34l-5-7 5-6 5 6z'/%3E%3Cpath fill='%23a4223d' d='M-16 86l5-5 5 5-5 5zm22 0 5-5 5 5-5 5z'/%3E%3C/g%3E%3C/defs%3E%3Cuse xlink:href='%23bean' x='0'/%3E%3Cuse xlink:href='%23bean' x='200'/%3E%3Cpath d='M87 71v16l-10 4m10-4 8 4m15-20v16l-9 4m9-4 8 4' fill='none' stroke='%23761d36' stroke-width='3.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath fill='%23215043' d='M80 66Q44 74 32 40Q43 45 54 42Q34 33 37 12Q65 14 77 40Q69 19 78 8Q100 28 89 51Z'/%3E%3Cpath fill='none' stroke='%23ffecae' stroke-width='2.5' d='M44 20Q64 30 72 52M43 49Q58 59 74 58M80 17Q88 33 82 46' stroke-dasharray='4 3'/%3E%3Cpath fill='%23b3203b' d='M61 42Q90 55 111 38L115 25Q117 13 132 14Q145 15 147 29L142 44Q139 77 103 80Q73 82 61 42'/%3E%3Cpath fill='%23b3203b' d='M118 19Q109 8 119 5Q125 3 128 12Q130 1 137 4Q144 6 139 15Q149 9 151 16Q152 23 142 24Z'/%3E%3Cpath fill='%23ffeeb5' d='M113 37Q112 20 130 19Q145 18 148 31L139 45 132 40 126 47 121 40 114 44Z'/%3E%3Cpath fill='%23451c36' d='M147 29l14 6-15 4z'/%3E%3Ccircle cx='135' cy='28' r='3.7' fill='%23451c36'/%3E%3Ccircle cx='136' cy='27' r='1' fill='%23fff1c9'/%3E%3Cpath fill='%23b3203b' d='M144 37Q155 51 143 52Q135 50 144 37'/%3E%3Cpath fill='%23ffecae' d='M72 46Q105 38 118 58Q109 75 87 67Q78 63 72 46'/%3E%3Cpath fill='%23215043' d='M80 50Q98 46 111 58Q100 68 89 60Z'/%3E%3Cpath fill='none' stroke='%23ffcf49' stroke-width='2' d='M87 53l13 6m-5-7 11 6'/%3E%3Cpath fill='none' stroke='%23ffda7b' stroke-width='2' stroke-dasharray='3 3' d='M72 60Q87 83 116 71Q131 65 134 51'/%3E%3Cpath fill='%23a4223d' d='M36 77l5-5 5 5-5 5zm116-16 5-5 5 5-5 5z'/%3E%3Cpath fill='%23215043' d='M48 89q8-14 17 0zm86 0q8-14 17 0z'/%3E%3C/svg%3E");
+
+	/* II. A carp among the water lilies. */
+	--carp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='200' height='100' viewBox='0 0 200 100'%3E%3Cdefs%3E%3Cg id='lily'%3E%3Cpath d='M0 81Q-8 66 0 47V27' fill='none' stroke='%23155750' stroke-width='3'/%3E%3Cpath fill='%23155750' d='M-2 72Q-25 71-23 48Q-6 47-2 72M1 59Q20 56 22 36Q4 37 1 59'/%3E%3Cpath fill='%23fff0be' d='M0 37Q-18 33-20 17L-7 21 0 7 7 21 20 17Q18 33 0 37'/%3E%3Cpath fill='%23b0273e' d='M0 32l-7-8 7-5 7 5z'/%3E%3Cpath stroke='%23e87562' stroke-width='2' d='M-18 54l12 13M17 42 5 54'/%3E%3C/g%3E%3Cpath id='scale' d='M0 0q7 13 14 0' stroke='%23ffd45e' stroke-width='2.5' fill='none'/%3E%3C/defs%3E%3Cuse xlink:href='%23lily'/%3E%3Cuse xlink:href='%23lily' x='200'/%3E%3Cpath fill='%23a31d3e' d='M72 38Q82 12 108 12L107 20 123 17 120 27 134 29 118 41ZM79 65Q93 88 117 84L111 73 127 71 119 61Z'/%3E%3Cpath fill='none' stroke='%23ffdf83' stroke-width='2' d='M87 30l12-12m0 13 9-7m-9 47 6 8'/%3E%3Cpath fill='%23ffebae' d='M72 51Q53 20 28 22L37 49 28 77Q54 79 72 51'/%3E%3Cpath fill='%23a31d3e' d='M62 50Q50 36 36 31L43 50 36 69Q50 65 62 50'/%3E%3Cpath d='M39 38l15 12-15 12' fill='none' stroke='%23ffdd76' stroke-width='2.5'/%3E%3Cpath fill='%23155750' d='M54 50Q91 9 138 32Q150 37 162 50Q148 66 127 73Q85 84 54 50'/%3E%3Cpath fill='%23fff0be' d='M124 27Q149 31 162 50Q147 69 124 74Q105 51 124 27'/%3E%3Cpath fill='none' stroke='%23a31d3e' stroke-width='3' d='M129 31Q113 51 129 69M151 51h11'/%3E%3Ccircle cx='139' cy='43' r='7.5' fill='%23e76958'/%3E%3Ccircle cx='139' cy='43' r='4' fill='%23372338'/%3E%3Ccircle cx='140' cy='42' r='1.3' fill='%23fff0be'/%3E%3Cg transform='translate(72 39)'%3E%3Cuse xlink:href='%23scale'/%3E%3Cuse xlink:href='%23scale' x='15'/%3E%3Cuse xlink:href='%23scale' x='30'/%3E%3Cuse xlink:href='%23scale' x='-7' y='10'/%3E%3Cuse xlink:href='%23scale' x='8' y='10'/%3E%3Cuse xlink:href='%23scale' x='23' y='10'/%3E%3Cuse xlink:href='%23scale' x='0' y='20'/%3E%3Cuse xlink:href='%23scale' x='15' y='20'/%3E%3Cuse xlink:href='%23scale' x='30' y='20'/%3E%3C/g%3E%3Cpath fill='%23f06f54' d='M111 48Q103 44 94 53Q103 64 112 59Z'/%3E%3Cpath stroke='%23fff0be' stroke-width='2' d='M99 53h10'/%3E%3Cg stroke='%23fff0be' stroke-width='2.5' fill='none'%3E%3Ccircle cx='167' cy='33' r='4'/%3E%3Ccircle cx='157' cy='19' r='6'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23155750' stroke-width='3' d='M0 89q10-9 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0'/%3E%3C/svg%3E");
+
+	/* III. A hare crossing the clover. */
+	--hare: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='200' height='100' viewBox='0 0 200 100'%3E%3Cdefs%3E%3Cg id='clover'%3E%3Cpath fill='none' stroke='%23174b3a' stroke-width='3' d='M0 94V35M0 77Q-1 65-18 61M0 62Q1 50 16 48'/%3E%3Cpath fill='%23174b3a' d='M-1 78Q-26 78-23 57Q-4 55-1 78M1 65Q24 62 22 43Q4 43 1 65'/%3E%3Cpath fill='%23b82c42' d='M0 42C-4 49-20 46-18 34Q-16 25-7 29Q-16 16-5 11L0 15 5 11Q16 16 7 29Q16 25 18 34C20 46 4 49 0 42'/%3E%3Ccircle cy='32' r='6' fill='%23ffe499'/%3E%3Cpath fill='none' stroke='%23a6dab0' stroke-width='1.5' d='M-18 62l12 11M17 48 6 59'/%3E%3C/g%3E%3C/defs%3E%3Cuse xlink:href='%23clover'/%3E%3Cuse xlink:href='%23clover' x='200'/%3E%3Cpath fill='%23174b3a' d='M57 51Q40 49 35 36Q32 22 45 22Q56 24 57 36Z'/%3E%3Cpath fill='%23ffedb6' d='M48 39Q32 43 31 32Q29 19 41 22Q46 14 53 22Q61 31 48 39'/%3E%3Cpath fill='%23174b3a' d='M97 62Q83 79 58 74L32 82Q24 85 26 78L50 61 77 54ZM117 55Q137 62 160 75Q165 81 155 82L123 73 100 66Z'/%3E%3Cpath fill='%23a3303d' d='M51 51Q53 26 85 28Q101 28 113 39Q123 21 142 26L160 39 151 49 137 51 126 61 150 82Q152 89 144 88L111 71 89 64Q78 76 65 68L44 86Q30 94 30 85L51 63Z'/%3E%3Cpath fill='%23a3303d' d='M126 33Q100 23 96 6Q117 3 137 29Q125 8 133 2Q148 7 144 32Z'/%3E%3Cpath fill='%23ffd884' d='M107 11Q121 16 129 28Q116 23 107 11M136 10Q142 15 140 26Q135 20 136 10'/%3E%3Cpath fill='%23ffedb6' d='M57 46Q70 28 91 37Q103 42 103 56Q90 67 74 60Q79 54 74 49Q66 43 57 46M122 47Q132 36 143 43L156 42 149 50 136 52 126 61 139 75 116 64Z'/%3E%3Cpath fill='%23e79343' d='M65 41Q91 34 97 53Q84 61 79 54Q82 43 65 41'/%3E%3Cpath stroke='%23a3303d' stroke-width='2' fill='none' d='M79 42l11 11m-3-10 7 7'/%3E%3Ccircle cx='143' cy='35' r='3.7' fill='%23392130'/%3E%3Ccircle cx='144' cy='34' r='1' fill='%23fff0be'/%3E%3Cpath fill='%23392130' d='M154 38l8 1-5 5z'/%3E%3Cpath fill='none' stroke='%23ffdb7d' stroke-width='2' stroke-dasharray='3 3' d='M57 56Q59 69 82 62M107 46Q111 60 122 65'/%3E%3Cpath fill='%23174b3a' d='M64 92Q66 78 76 82L80 89 86 80Q97 81 97 92zm36 0q6-15 12-6l4 4 5-5 7 7z'/%3E%3Cpath fill='%23b82c42' d='M72 14l5-5 5 5-5 5zm90 47 5-5 5 5-5 5z'/%3E%3C/svg%3E");
+
+	/* IV. The four-eyed orchard moth. */
+	--moth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='200' height='100' viewBox='0 0 200 100'%3E%3Cdefs%3E%3Cg id='wing'%3E%3Cpath fill='%237d2148' d='M98 42Q78 8 34 10Q24 42 51 57Q44 86 71 91Q91 87 99 60Z'/%3E%3Cpath fill='%23f9d058' d='M92 43Q70 16 40 17Q37 41 56 50Q75 58 92 48Z'/%3E%3Cpath fill='%231a574b' d='M87 44Q65 23 46 23Q46 43 62 47Q75 51 87 44Z'/%3E%3Cpath fill='%23f87762' d='M57 55Q48 78 71 84Q86 81 92 57Q75 63 57 55Z'/%3E%3Cpath fill='%23ffedb2' d='M66 61Q59 76 72 78Q82 75 84 63Z'/%3E%3Ccircle cx='61' cy='35' r='9' fill='%23ffedb2'/%3E%3Ccircle cx='61' cy='35' r='5' fill='%237d2148'/%3E%3Ccircle cx='72' cy='69' r='4.5' fill='%231a574b'/%3E%3Cpath fill='none' stroke='%23ffedb2' stroke-width='2' stroke-dasharray='3 3' d='M35 20Q31 48 57 53M54 63Q52 81 68 87M70 17Q81 21 93 35'/%3E%3Cpath fill='none' stroke='%23451c36' stroke-width='2.5' stroke-linecap='round' d='M99 32Q97 16 84 10'/%3E%3Ccircle cx='83' cy='10' r='3.5' fill='%23451c36'/%3E%3C/g%3E%3Cg id='bud'%3E%3Cpath stroke='%231a574b' stroke-width='3' fill='none' d='M0 88V31'/%3E%3Cpath fill='%231a574b' d='M0 77Q-23 77-22 55Q-3 56 0 77M0 77Q23 77 22 55Q3 56 0 77M0 56Q-18 55-17 40Q-4 39 0 56M0 56Q18 55 17 40Q4 39 0 56'/%3E%3Cpath fill='%23a92742' d='M0 40Q-15 32-12 16L-5 21 0 9 5 21 12 16Q15 32 0 40'/%3E%3Cpath fill='%23ffedb2' d='M0 34l-5-7 5-5 5 5z'/%3E%3C/g%3E%3C/defs%3E%3Cuse xlink:href='%23bud'/%3E%3Cuse xlink:href='%23bud' x='200'/%3E%3Cuse xlink:href='%23wing'/%3E%3Cuse xlink:href='%23wing' transform='translate(200 0) scale(-1 1)'/%3E%3Cpath fill='%23451c36' d='M100 26Q117 43 100 87Q83 43 100 26'/%3E%3Ccircle cx='100' cy='30' r='7' fill='%23451c36'/%3E%3Cpath fill='none' stroke='%23ffdb77' stroke-width='3' d='M94 43h12M94 51h12M95 59h10M96 67h8M98 75h4'/%3E%3Cpath fill='%23a92742' d='M25 84l5-6 5 6-5 6zm140 0 5-6 5 6-5 6z'/%3E%3C/svg%3E");
+
+	--ribbon: var(--hen);
+	font-family: "PressPrimer Flashcards DM Sans", sans-serif;
+	font-weight: 500;
+	font-optical-sizing: auto;
+}
+
+[data-theme="selvedge"][data-tint="0"] {
+	--ribbon: var(--hen);
+}
+
+[data-theme="selvedge"][data-tint="1"] {
+	--card: #fa9886;
+	--dye: #fa9886;
+	--card-back: #ffcec0;
+	--card-text: #42172e;
+	--card-muted: #632139;
+	--thread: #90213f;
+	--binding: #18564e;
+	--stack: #f8c742;
+	--second: #a6d3a8;
+	--ribbon: var(--carp);
+}
+
+[data-theme="selvedge"][data-tint="2"] {
+	--card: #a6d9af;
+	--dye: #a6d9af;
+	--card-back: #d6efcf;
+	--card-text: #133e31;
+	--card-muted: #215239;
+	--thread: #236049;
+	--binding: #8d2442;
+	--stack: #ffac87;
+	--second: #ffcf49;
+	--ribbon: var(--hare);
+}
+
+[data-theme="selvedge"][data-tint="3"] {
+	--card: #ffb16c;
+	--dye: #ffb16c;
+	--card-back: #ffddaa;
+	--card-text: #481933;
+	--card-muted: #6b2343;
+	--thread: #8b2047;
+	--binding: #782043;
+	--stack: #a6d9af;
+	--second: #ef846e;
+	--ribbon: var(--moth);
+}
+
+/* A dark plum cloth case, with bound edges. */
+[data-theme="selvedge"] .surface {
+	background: var(--weave), var(--page);
+	border-radius: clamp(19px, 4.5cqi, 32px);
+	box-shadow:
+		inset 0 1px 0 #ffffff21,
+		inset 0 -3px 0 #2e1027;
+	isolation: isolate;
+	overflow: clip;
+}
+
+[data-theme="selvedge"] .study {
+	min-inline-size: 0;
+	gap: clamp(13px, 2.5cqi, 18px);
+}
+
+[data-theme="selvedge"] .bar {
+	gap: clamp(8px, 2.3cqi, 16px);
+}
+
+[data-theme="selvedge"] .place {
+	color: #fff0d3;
+	font-weight: 650;
+	font-size: clamp(13px, 2.35cqi, 15px);
+}
+
+[data-theme="selvedge"] .track {
+	block-size: 12px;
+	background:
+		var(--pick) left center / 18px 12px repeat-x,
+		#9c617a;
+	border-radius: 4px;
+	box-shadow:
+		0 1px 0 #ffffff29,
+		inset 0 2px 2px #2a0d244d;
+}
+
+[data-theme="selvedge"] .track i {
+	background:
+		var(--pick) left center / 18px 12px repeat-x,
+		#ffcd51;
+	border-radius: 3px;
+	box-shadow: inset 0 1px 0 #fff3b8;
+}
+
+/* A solid field for reading, with the illustration in its own row. */
+[data-theme="selvedge"] .card {
+	block-size: clamp(328px, 64cqi, 446px);
+}
+
+[data-theme="selvedge"][data-full] .card {
+	block-size: 100%;
+}
+
+[data-theme="selvedge"] .stage {
+	margin-block-end: 15px;
+	min-inline-size: 0;
+}
+
+[data-theme="selvedge"] .stage::before,
+[data-theme="selvedge"] .stage::after {
+	background:
+		var(--braid) center bottom / 42px 12px repeat-x,
+		var(--stack);
+	box-shadow: 0 2px 0 #2e1128;
+}
+
+[data-theme="selvedge"] .stage::before {
+	background-color: var(--second);
+	transform: translateY(16px) scale(0.93);
+}
+
+[data-theme="selvedge"] .stage::after {
+	transform: translateY(8px) scale(0.965);
+}
+
+[data-theme="selvedge"] .side {
+	--art-height: clamp(68px, 15cqi, 102px);
+	--hem-height: 12px;
+	--focus: var(--card-text);
+	background: var(--card);
+}
+
+[data-theme="selvedge"] .side.back {
+	background: var(--card-back);
+}
+
+[data-theme="selvedge"] .side::before {
+	content: "";
+	display: block;
+	flex: none;
+	block-size: 7px;
+	background:
+		var(--stitches) center / 12px 4px repeat-x,
+		var(--binding);
+}
+
+[data-theme="selvedge"] .side::after {
+	content: "";
+	display: block;
+	flex: none;
+	block-size: calc(var(--art-height) + var(--hem-height));
+	background:
+		var(--weave),
+		var(--braid) center bottom / 42px var(--hem-height) repeat-x,
+		var(--ribbon) center top / auto var(--art-height) repeat-x,
+		linear-gradient(
+			to top,
+			var(--binding) var(--hem-height),
+			var(--dye) var(--hem-height)
+		);
+}
+
+[data-theme="selvedge"] .side[data-size="short"] {
+	--art-height: clamp(84px, 18cqi, 124px);
+	--hem-height: 14px;
+}
+
+[data-theme="selvedge"] .back[data-size="medium"],
+[data-theme="selvedge"] .side:has(.explanation) {
+	--art-height: clamp(49px, 10cqi, 73px);
+}
+
+[data-theme="selvedge"] .side[data-size="long"] {
+	--art-height: 0px;
+	--hem-height: 15px;
+}
+
+[data-theme="selvedge"] .side[data-size="long"]::after {
+	background:
+		var(--braid) center / 48px 14px repeat-x,
+		var(--binding);
+}
+
+[data-theme="selvedge"] .side-label {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	padding: clamp(13px, 3.3cqi, 23px) 20px 0;
+	color: var(--card-muted);
+	font-size: 12px;
+	font-weight: 800;
+	line-height: 1.4;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+}
+
+[data-theme="selvedge"] .side-label::before,
+[data-theme="selvedge"] .side-label::after {
+	content: "";
+	inline-size: clamp(25px, 7cqi, 50px);
+	block-size: 5px;
+	background: repeating-linear-gradient(
+			90deg,
+			currentColor 0 5px,
+			transparent 5px 9px
+		)
+		center / 100% 2px no-repeat;
+	opacity: 0.74;
+}
+
+[data-theme="selvedge"] .back .side-label {
+	color: var(--binding);
+}
+
+[data-theme="selvedge"] .side[data-size="long"] .side-label {
+	padding-block-start: 11px;
+}
+
+[data-theme="selvedge"] .scroll {
+	padding: 14px clamp(20px, 6cqi, 46px) 18px;
+	scrollbar-width: thin;
+	scrollbar-color: var(--thread) transparent;
+	overscroll-behavior: contain;
+}
+
+[data-theme="selvedge"] .side[data-size="long"] .scroll {
+	padding: 13px clamp(18px, 5cqi, 36px) 20px;
+}
+
+[data-theme="selvedge"] .content {
+	flex: none;
+	letter-spacing: -0.025em;
+}
+
+[data-theme="selvedge"] [data-size="short"] .content {
+	font-size: calc(clamp(33px, 8.1cqi, 57px) * var(--scale));
+	letter-spacing: -0.045em;
+	font-weight: 750;
+	line-height: 1.08;
+}
+
+[data-theme="selvedge"] [data-size="medium"] .content {
+	font-size: calc(clamp(21px, 4.3cqi, 30px) * var(--scale));
+	line-height: 1.22;
+}
+
+[data-theme="selvedge"] [data-size="long"] .content,
+[data-theme="selvedge"] .explanation {
+	font-family: inherit;
+	font-weight: 500;
+	letter-spacing: -0.008em;
+	line-height: 1.5;
+}
+
+[data-theme="selvedge"] [data-size="long"] .content {
+	font-size: calc(clamp(16px, 2.9cqi, 18px) * var(--scale));
+}
+
+[data-theme="selvedge"] .explanation {
+	margin-block-start: 16px;
+	padding-block-start: 12px;
+	border-block-start: 2px dashed
+		color-mix(in srgb, var(--thread) 55%, transparent);
+	font-size: calc(16px * var(--scale));
+}
+
+[data-theme="selvedge"] .explanation strong:first-child {
+	color: var(--card-muted);
+	font-weight: 800;
+	font-size: 0.87em;
+	letter-spacing: 0.035em;
+}
+
+[data-theme="selvedge"] .content :is(ul, ol),
+[data-theme="selvedge"] .explanation :is(ul, ol) {
+	padding-inline-start: 1.3em;
+	text-align: start;
+}
+
+[data-theme="selvedge"] .content li::marker,
+[data-theme="selvedge"] .explanation li::marker {
+	color: var(--thread);
+	font-weight: 800;
+}
+
+/* Woven tabs and padded keys. */
+[data-theme="selvedge"] button {
+	min-inline-size: 0;
+	font-weight: 750;
+	letter-spacing: -0.012em;
+	overflow-wrap: anywhere;
+	box-shadow: 0 3px 0 #270e22;
+}
+
+[data-theme="selvedge"] .quiet {
+	color: #55203c;
+	background: #f7deda;
+	border: 1px solid #f7deda;
+}
+
+[data-theme="selvedge"] .bar .quiet {
+	color: #fff0d9;
+	background: #672c4b;
+	border-color: #a76480;
+	box-shadow: inset 0 -2px 0 #35142e;
+	font-size: 14px;
+}
+
+[data-theme="selvedge"] .bar .quiet:not(.icon) {
+	padding-inline: clamp(13px, 3cqi, 21px);
+}
+
+[data-theme="selvedge"] .icon {
+	border-radius: 50%;
+}
+
+[data-theme="selvedge"] .icon svg {
+	inline-size: 19px;
+}
+
+[data-theme="selvedge"] .primary {
+	background: var(--accent);
+	color: var(--on-accent);
+	border-color: transparent;
+	box-shadow: 0 3px 0 #4d1530;
+}
+
+[data-theme="selvedge"] .controls .primary {
+	background-color: var(--deck-accent, #ffda69);
+	color: var(--deck-on-accent, #48172e);
+	border-color: transparent;
+	box-shadow:
+		0 3px 0 #bc7137,
+		inset 0 1px 0 #fff1b0;
+}
+
+[data-theme="selvedge"] .primary.wide {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: clamp(12px, 3.5cqi, 26px);
+	font-family: var(--card-font);
+	font-size: clamp(19px, 3.5cqi, 23px);
+	font-weight: 750;
+	letter-spacing: -0.025em;
+}
+
+[data-theme="selvedge"] .primary.wide::before,
+[data-theme="selvedge"] .primary.wide::after {
+	content: "";
+	flex: 0 1 49px;
+	block-size: 14px;
+	background: var(--braid) center / 48px 14px repeat-x;
+	background-color: #8d2442;
+	clip-path: polygon(
+		0 50%,
+		12.5% 0,
+		25% 50%,
+		37.5% 0,
+		50% 50%,
+		62.5% 0,
+		75% 50%,
+		87.5% 0,
+		100% 50%,
+		87.5% 100%,
+		75% 50%,
+		62.5% 100%,
+		50% 50%,
+		37.5% 100%,
+		25% 50%,
+		12.5% 100%
+	);
+}
+
+[data-theme="selvedge"] .controls {
+	min-block-size: 63px;
+}
+
+[data-theme="selvedge"] .ratings {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: clamp(6px, 1.6cqi, 11px);
+}
+
+[data-theme="selvedge"] .ratings.two {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-theme="selvedge"] .again {
+	--cloth: #ffb2af;
+	--edge: #e57579;
+}
+
+[data-theme="selvedge"] .hard {
+	--cloth: #ffdb86;
+	--edge: #e5a342;
+}
+
+[data-theme="selvedge"] .good {
+	--cloth: #b2e3b6;
+	--edge: #67ad86;
+}
+
+[data-theme="selvedge"] .easy {
+	--cloth: #c6d9ff;
+	--edge: #869fd6;
+}
+
+[data-theme="selvedge"] .rating {
+	gap: 2px;
+	padding: 8px 2px 9px;
+	color: var(--tone);
+	border: 1px solid var(--cloth);
+	border-block-end: 3px solid var(--edge);
+	border-radius: clamp(10px, 2.3cqi, 15px);
+	background: var(--cloth);
+	box-shadow: 0 2px 0 #280e24;
+	font-size: clamp(15px, 2.9cqi, 18px);
+}
+
+[data-theme="selvedge"] .rating strong {
+	font-weight: 800;
+}
+
+[data-theme="selvedge"] .rating span {
+	color: var(--tone);
+	font-weight: 600;
+	font-size: clamp(12px, 2.1cqi, 14px);
+	letter-spacing: 0;
+}
+
+[data-theme="selvedge"] .pager button {
+	padding-inline: 6px;
+	font-size: clamp(13px, 2.6cqi, 16px);
+}
+
+@media (hover: hover) {
+	[data-theme="selvedge"] button:hover:not(:disabled) {
+		transform: translateY(-1px);
+	}
+
+	[data-theme="selvedge"] .primary:hover:not(:disabled) {
+		box-shadow: 0 4px 0 #401126;
+	}
+
+	[data-theme="selvedge"] .controls .primary:hover:not(:disabled) {
+		box-shadow: 0 4px 0 #bc7137;
+	}
+
+	[data-theme="selvedge"] .quiet:hover:not(:disabled) {
+		border-color: currentColor;
+	}
+
+	[data-theme="selvedge"] .rating:hover:not(:disabled) {
+		border-color: var(--tone);
+		box-shadow: 0 3px 0 #280e24;
+	}
+}
+
+[data-theme="selvedge"] button:active:not(:disabled) {
+	transform: translateY(2px);
+	box-shadow: none;
+}
+
+[data-theme="selvedge"] button:disabled {
+	opacity: 1;
+	background: #764760;
+	color: #fbe1ec;
+	border-color: #9b647e;
+	box-shadow: none;
+}
+
+[data-theme="selvedge"] .feedback {
+	background: #451c36;
+	color: #fff2d7;
+	border: 2px solid #ffda69;
+}
+
+[data-theme="selvedge"] .swipe-hint {
+	opacity: 1;
+}
+
+/* The opening and closing pieces are full-width sampler panels. */
+[data-theme="selvedge"] :is(.start, .finish, .message, .my-decks) {
+	--focus: #762044;
+	--text: #47172e;
+	--line: #c99585;
+	--muted: #674050;
+	--band: clamp(84px, 18cqi, 124px);
+	--inset: clamp(20px, 5.4cqi, 39px);
+	min-inline-size: 0;
+	padding: var(--inset);
+	gap: clamp(19px, 4cqi, 28px);
+	background: var(--panel);
+	color: var(--panel-text);
+	overflow-wrap: anywhere;
+}
+
+[data-theme="selvedge"] :is(.start, .finish) {
+	overflow: hidden;
+	padding-block-start: 0;
+}
+
+[data-theme="selvedge"] :is(.start, .finish)::before {
+	content: "";
+	display: block;
+	align-self: start;
+	justify-self: stretch;
+	margin-inline: calc(-1 * var(--inset));
+	block-size: calc(var(--band) + 14px);
+	background:
+		var(--weave),
+		var(--braid) center bottom / 48px 14px repeat-x,
+		var(--banner) center top / auto var(--band) repeat-x,
+		linear-gradient(to top, #802041 14px, var(--ground) 14px);
+}
+
+[data-theme="selvedge"] .start {
+	--banner: var(--hen);
+	--ground: #ffcd49;
+}
+
+[data-theme="selvedge"] .finish {
+	--banner: var(--moth);
+	--ground: #ffab6a;
+	background-color: #ffe1b4;
+	gap: clamp(15px, 3cqi, 22px);
+}
+
+[data-theme="selvedge"] .start-main {
+	min-inline-size: 0;
+	gap: clamp(12px, 3.5cqi, 24px);
+}
+
+[data-theme="selvedge"] .start-main > div:first-child {
+	min-inline-size: 0;
+}
+
+[data-theme="selvedge"] h2 {
+	font-family: var(--card-font);
+	font-size: clamp(26px, 5.9cqi, 40px);
+	font-weight: 750;
+	line-height: 1.06;
+	letter-spacing: -0.045em;
+}
+
+[data-theme="selvedge"] .description,
+[data-theme="selvedge"] .finish p {
+	color: #63394a;
+	font-size: clamp(15px, 2.8cqi, 17px);
+	line-height: 1.48;
+}
+
+[data-theme="selvedge"] .counts {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 6px;
+	border-block: 2px dashed #b67762;
+	padding-block: 16px;
+}
+
+[data-theme="selvedge"] .counts div {
+	min-inline-size: 0;
+	align-items: center;
+	text-align: center;
+	gap: 3px;
+}
+
+[data-theme="selvedge"] .counts div + div {
+	border-inline-start: 1px solid #cc9475;
+}
+
+[data-theme="selvedge"] .counts dt,
+[data-theme="selvedge"] .ring-box {
+	color: #66364a;
+	font-size: clamp(12px, 2.4cqi, 14px);
+	font-weight: 700;
+}
+
+[data-theme="selvedge"] .counts dd {
+	font-family: var(--card-font);
+	font-size: clamp(29px, 5.8cqi, 40px);
+	font-weight: 750;
+	line-height: 1;
+	letter-spacing: -0.04em;
+	color: #762044;
+}
+
+[data-theme="selvedge"] .ring {
+	font-family: var(--card-font);
+	font-weight: 800;
+	letter-spacing: -0.025em;
+	color: #47172e;
+}
+
+[data-theme="selvedge"] .ring-box .ring {
+	background-color: #fff0c9;
+	border-radius: 50%;
+}
+
+[data-theme="selvedge"] .ring-track {
+	stroke: #e3b18f;
+}
+
+[data-theme="selvedge"] .ring-value {
+	stroke: #8b2244;
+	stroke-linecap: butt;
+}
+
+[data-theme="selvedge"] .ring-started {
+	stroke: #cf6355;
+	stroke-linecap: butt;
+	opacity: 0.65;
+}
+
+[data-theme="selvedge"] .finish .ring {
+	inline-size: clamp(92px, 18cqi, 119px);
+	font-size: clamp(23px, 4.4cqi, 30px);
+}
+
+[data-theme="selvedge"] .streak {
+	padding: 7px 18px;
+	background: #185348;
+	color: #fff3cd;
+	border-radius: 8px;
+	box-shadow: inset 0 -3px 0 #103d34;
+}
+
+[data-theme="selvedge"] .actions {
+	gap: 12px;
+}
+
+[data-theme="selvedge"] .actions button {
+	min-block-size: 49px;
+	padding-inline: clamp(16px, 4cqi, 28px);
+}
+
+[data-theme="selvedge"] :is(.start, .finish, .message, .my-decks) .quiet {
+	background: #fff0cb;
+	border-color: #b06b63;
+	box-shadow: 0 3px 0 #c78d70;
+}
+
+[data-theme="selvedge"] .notice,
+[data-theme="selvedge"] .deck-row {
+	--text: #47172e;
+	--muted: #674050;
+	background-color: #fff0ce;
+	color: #47172e;
+	border-color: #b8786e;
+	box-shadow: none;
+}
+
+[data-theme="selvedge"] .deck-row {
+	gap: 12px;
+	padding: 12px;
+}
+
+[data-theme="selvedge"] .deck-row .ring {
+	inline-size: 46px;
+}
+
+[data-theme="selvedge"] .deck-name span,
+[data-theme="selvedge"] .due:not([data-due]) {
+	color: #674050;
+	font-weight: 500;
+}
+
+[data-theme="selvedge"] .confetti i {
+	border-radius: 0;
+	transform: rotate(45deg);
+}
+
+[data-theme="selvedge"] .confetti [data-hue="1"] {
+	background: #e2a02e;
+}
+
+[data-theme="selvedge"] .confetti [data-hue="2"] {
+	background: #236049;
+}
+
+[data-theme="selvedge"] .confetti [data-hue="3"] {
+	background: #b52b47;
+}
+
+@container (max-width: 380px) {
+	[data-theme="selvedge"] .start .ring {
+		inline-size: 65px;
+		font-size: 15px;
+	}
+
+	[data-theme="selvedge"] .start-main {
+		align-items: start;
+	}
+
+	[data-theme="selvedge"] .counts {
+		padding-block: 13px;
+	}
+
+	[data-theme="selvedge"] .actions button {
+		padding-inline: 14px;
+	}
+
+	[data-theme="selvedge"] .finish .actions {
+		inline-size: 100%;
+	}
+
+	[data-theme="selvedge"] .finish .actions button {
+		flex: 1 1 auto;
+	}
+
+	[data-theme="selvedge"] .deck-row {
+		gap: 8px;
+		padding-inline: 8px;
+	}
+
+	[data-theme="selvedge"] .due[data-due] {
+		padding-inline: 8px;
+		font-size: 12px;
+	}
+}
+
+@media (forced-colors: active) {
+	[data-theme="selvedge"] .side,
+	[data-theme="selvedge"] button,
+	[data-theme="selvedge"] .track {
+		border: 1px solid CanvasText;
+	}
+
+	[data-theme="selvedge"] .side::before,
+	[data-theme="selvedge"] .side::after,
+	[data-theme="selvedge"] :is(.start, .finish)::before {
+		display: none;
+	}
+}

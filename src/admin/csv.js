@@ -112,6 +112,69 @@ export function rowsToCards( rows ) {
 	);
 }
 
+const ANKI_LINE =
+	/^#(separator|html|columns|notetype|deck|tags|(?:guid|notetype|deck|tags) column):(.*?)(?:\r?\n|$)/;
+const ANKI_SEPARATORS = {
+	tab: '\t',
+	comma: ',',
+	semicolon: ';',
+	pipe: '|',
+	colon: ':',
+	space: ' ',
+};
+
+export const isAnki = ( text ) => ANKI_LINE.test( text );
+
+/**
+ * Cards from Anki's "Notes in Plain Text" file. Lines such as #separator:tab
+ * at its start say how to read the rest. Its images and sounds are separate
+ * files, so they are left out.
+ *
+ * @param {string} text File text.
+ * @return {Object} { cards, skipped }
+ */
+export function ankiToCards( text ) {
+	const settings = {};
+	let rest = text;
+	let line = ANKI_LINE.exec( rest );
+
+	while ( line ) {
+		settings[ line[ 1 ] ] = line[ 2 ].trim();
+		rest = rest.slice( line[ 0 ].length );
+		line = ANKI_LINE.exec( rest );
+	}
+
+	const separator = ( settings.separator || 'tab' ).toLowerCase();
+	const column = ( name ) => Number( settings[ `${ name } column` ] ) - 1;
+	const others = [ 'guid', 'notetype', 'deck', 'tags' ].map( column );
+	const field = ( value = '' ) =>
+		fromImport(
+			value
+				.replace( /\[sound:[^\]]*\]/g, '' )
+				.replace( /<img[^>]*src=["']?(?!https?:)[^>]*>/gi, '' )
+		);
+
+	return keepComplete(
+		parseCsv( rest, ANKI_SEPARATORS[ separator ] || separator ).map(
+			( row ) => {
+				const fields = row.filter(
+					( value, index ) => ! others.includes( index )
+				);
+
+				return {
+					front: field( fields[ 0 ] ),
+					back: field( fields[ 1 ] ),
+					explanation: '',
+					categories: [],
+					tags: parseTags(
+						( row[ column( 'tags' ) ] || '' ).replace( /\s+/g, ',' )
+					),
+				};
+			}
+		)
+	);
+}
+
 /**
  * Turn a pasted list into cards, one per line.
  *

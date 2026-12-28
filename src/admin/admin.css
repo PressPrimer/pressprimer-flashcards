@@ -1013,14 +1013,23 @@
 	background: linear-gradient(#1f2744 65%, #9db4ff 65%);
 }
 
+.pressprimer-flashcards-themes [data-swatch="atelier"] {
+	background: linear-gradient(#fafbf9 65%, #163f2c 65%);
+}
+
+.pressprimer-flashcards-themes [data-swatch="studio"] {
+	background: linear-gradient(#fff 35%, #dfe5ec 35% 65%, #10283f 65%);
+}
+
 .pressprimer-flashcards-themes [data-swatch="chalk"] {
 	border: 3px solid #9a7149;
 	background: #34503f;
 }
 
-.pressprimer-flashcards-themes [data-swatch="bloom"] {
-	border-radius: 10px;
-	background: linear-gradient(135deg, #ffd9e6, #fff4ec 50%, #d5dcff);
+.pressprimer-flashcards-themes [data-swatch="selvedge"] {
+	border-color: #451c36;
+	background: linear-gradient(#ffcf49 60%, #8d2442 60% 78%, #a6d9af 78%);
+	box-shadow: inset 0 0 0 2px #451c36;
 }
 
 .pressprimer-flashcards-themes [data-swatch="bold"] {
@@ -1030,12 +1039,14 @@
 	box-shadow: 2px 2px 0 #000;
 }
 
-.pressprimer-flashcards-themes [data-swatch="papercut"] {
-	background: linear-gradient(#ffc987 40%, #f2604d 40% 65%, #8f2650 65%);
-}
-
 .pressprimer-flashcards-themes [data-swatch="riso"] {
-	background: radial-gradient(circle at 100% 0, #ff5a86 14px, transparent 15px), radial-gradient(circle at 0 100%, #ffc91f 11px, transparent 12px), #f8faf7;
+	background: radial-gradient(
+			circle at 100% 0,
+			#ff5a86 14px,
+			transparent 15px
+		),
+		radial-gradient(circle at 0 100%, #ffc91f 11px, transparent 12px),
+		#f8faf7;
 }
 
 /* Add many cards */
@@ -1235,7 +1246,8 @@
 }
 
 /* Radio buttons are labels too. */
-.pressprimer-flashcards-settings .ant-radio-button-wrapper.ant-radio-button-wrapper {
+.pressprimer-flashcards-settings
+	.ant-radio-button-wrapper.ant-radio-button-wrapper {
 	display: inline-block;
 	margin-bottom: 0;
 	font-weight: 400;
@@ -1317,7 +1329,8 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.pressprimer-flashcards-header:not(.pressprimer-flashcards-header--brand) img {
+	.pressprimer-flashcards-header:not(.pressprimer-flashcards-header--brand)
+		img {
 		display: none;
 	}
 
