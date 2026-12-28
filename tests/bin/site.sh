@@ -21,6 +21,7 @@
 #   DB_USER, DB_PASSWORD   (root, root)
 #   SITE         name of the site, so that several can run at once
 #   PORT         port of the web server (8899)
+#   ZIP          release zip to test instead of this folder (full path)
 #
 set -euo pipefail
 
@@ -61,7 +62,14 @@ sql() {
 	' "$1"
 }
 
-sync() { rsync -a --delete --exclude-from="$ROOT/.distignore" "$ROOT/" "$DIR/www/wp-content/plugins/$SLUG/"; }
+sync() {
+	if [ -n "${ZIP:-}" ]; then
+		rm -rf "$DIR/www/wp-content/plugins/$SLUG"
+		unzip -q "$ZIP" -d "$DIR/www/wp-content/plugins/"
+	else
+		rsync -a --delete --exclude-from="$ROOT/.distignore" "$ROOT/" "$DIR/www/wp-content/plugins/$SLUG/"
+	fi
+}
 
 up() {
 	[ -f "$WP_CLI" ] || { echo "WP-CLI not found. Install it, or set WP_CLI to its phar file."; exit 1; }
@@ -182,5 +190,5 @@ case "$COMMAND" in
 		SEED_ALSO=theme serve "$NAME"
 		(cd "$ROOT" && npx playwright test theme.spec.js --project=chromium "$@")
 		log_is_clean;;
-	*) sed -n '3,26p' "$0"; exit 1;;
+	*) sed -n '3,27p' "$0"; exit 1;;
 esac
