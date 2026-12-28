@@ -109,7 +109,7 @@ Not yet. Reports show results for all learners together. Each learner sees their
 == Screenshots ==
 
 1. Spaced repetition: learners rate a flashcard, and each button shows when it will come back
-2. Eight flashcard themes, for the whole site or for one deck, or use your own colors
+2. Eight flashcard themes, for the whole site or for one deck, with your own accent color and font
 3. The deck editor, with import and AI drafts that wait for your approval
 4. Flashcards in a LearnDash lesson, and full screen on a phone
 5. Reports show study activity, mastery and what learners miss

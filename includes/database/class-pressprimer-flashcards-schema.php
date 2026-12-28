@@ -188,7 +188,7 @@ class PressPrimer_Flashcards_Schema {
 				$values[] = $replace;
 			}
 
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Only placeholders are put together above.
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Only placeholders are put together above.
 			$wpdb->query( $wpdb->prepare( $sql, $values ) );
 		}
 	}
