@@ -140,7 +140,10 @@ export default function Frame( {
 			) }
 			<div
 				className="surface"
-				data-waiting={ stylesheet !== loaded || undefined }
+				// Only some themes have a stylesheet to wait for.
+				data-waiting={
+					( stylesheet && stylesheet !== loaded ) || undefined
+				}
 			>
 				{ children }
 			</div>
