@@ -5,7 +5,9 @@
 #   tests/bin/site.sh integration         data layer, REST and uninstall
 #   tests/bin/site.sh e2e [options]       Playwright; options are passed on
 #   tests/bin/site.sh with PLUGIN         with another plugin: sfwd-lms, lifterlms,
-#                                         tutor, learnpress or pressprimer-quiz
+#                                         tutor, learnpress or pressprimer-quiz;
+#                                         ALSO names one more to turn on
+#   tests/bin/site.sh theme NAME          the player in a WordPress theme
 #   tests/bin/site.sh up | sync | down    keep one site running while you work
 #
 # Settings come from the environment, or from tests/tmp/env (not in git):
@@ -14,6 +16,7 @@
 #   WP_CLI       wp-cli phar or script (found on the PATH)
 #   WP_CORE      WordPress folder to copy; downloaded when empty
 #   PLUGINS      folder to copy the other plugin from
+#   THEMES       folder to copy the theme from
 #   DB_HOST      host, host:port or localhost:/path/to/socket (127.0.0.1)
 #   DB_USER, DB_PASSWORD   (root, root)
 #   SITE         name of the site, so that several can run at once
@@ -159,10 +162,25 @@ case "$COMMAND" in
 		up
 		rsync -aL --exclude=.git --exclude=node_modules --exclude=/pressprimer-quiz/docs "$PLUGINS/$WITH" "$DIR/www/wp-content/plugins/"
 		wp plugin activate "$WITH" --quiet
+		if [ -n "${ALSO:-}" ]; then
+			rsync -aL --exclude=.git --exclude=node_modules "$PLUGINS/$ALSO" "$DIR/www/wp-content/plugins/"
+			wp plugin activate "$ALSO" --quiet
+		fi
 		wp rewrite structure '/%postname%/' --quiet
 		SEED_ALSO="$TESTS" serve "$WITH"
 		PRESSPRIMER_FLASHCARDS_THROWAWAY_SITE=1 wp eval-file "$ROOT/tests/integration/$TESTS.php"
 		(cd "$ROOT" && npx playwright test "$TESTS.spec.js" --project=chromium "$@")
 		log_is_clean;;
-	*) sed -n '3,23p' "$0"; exit 1;;
+	theme)
+		NAME="${1:-}"
+		[ $# -gt 0 ] && shift
+		[ -n "$NAME" ] && [ -d "${THEMES:-}/$NAME" ] || { echo "Theme '$NAME' not found. Set THEMES to a folder that has it."; exit 1; }
+		trap down EXIT
+		up
+		rsync -aL "$THEMES/$NAME" "$DIR/www/wp-content/themes/"
+		wp theme activate "$NAME" --quiet
+		SEED_ALSO=theme serve "$NAME"
+		(cd "$ROOT" && npx playwright test theme.spec.js --project=chromium "$@")
+		log_is_clean;;
+	*) sed -n '3,26p' "$0"; exit 1;;
 esac

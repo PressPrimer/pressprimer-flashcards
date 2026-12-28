@@ -2,6 +2,7 @@ import {
 	button,
 	cookiesOf,
 	expect,
+	lowContrast,
 	noSidewaysScroll,
 	seed,
 	shot,
@@ -10,87 +11,6 @@ import {
 } from './helpers';
 
 const PHONE = { width: 390, height: 780 };
-
-/**
- * Visible text whose contrast with its background is under 4.5 to 1.
- *
- * @param {Object} page Page.
- * @return {Promise<string[]>} Descriptions.
- */
-const lowContrast = ( page ) =>
-	page.evaluate( () => {
-		const root = document.querySelector(
-			'.pressprimer-flashcards-player'
-		).shadowRoot;
-		const parse = ( color ) => {
-			const parts = color.match( /[\d.]+/g ).map( Number );
-			return parts.length < 4 ? [ ...parts, 1 ] : parts;
-		};
-		const luminance = ( color ) =>
-			color
-				.slice( 0, 3 )
-				.map( ( v ) => v / 255 )
-				.map( ( v ) =>
-					v <= 0.03928 ? v / 12.92 : ( ( v + 0.055 ) / 1.055 ) ** 2.4
-				)
-				.reduce(
-					( sum, v, i ) => sum + v * [ 0.2126, 0.7152, 0.0722 ][ i ],
-					0
-				);
-		// The red margin line of the notebook theme is never behind text.
-		const isLine = ( color ) =>
-			String( color.slice( 0, 3 ) ) === '217,115,122';
-		const low = [];
-
-		for ( const element of root.querySelectorAll(
-			'button, h2, p, dt, dd, .place, .side:not([aria-hidden=true]) .side-label, .side:not([aria-hidden=true]) .content, .rating span, .ring span'
-		) ) {
-			let colors = [];
-
-			for (
-				let box = element;
-				box && ! colors.length;
-				box = box.parentElement
-			) {
-				const style = window.getComputedStyle( box );
-				const gradient =
-					style.backgroundImage.match( /rgba?\([^)]+\)/g ) || [];
-
-				colors = [ ...gradient, style.backgroundColor ]
-					.map( parse )
-					.filter(
-						( color ) => color[ 3 ] === 1 && ! isLine( color )
-					);
-			}
-
-			const text = luminance(
-				parse( window.getComputedStyle( element ).color )
-			);
-
-			for ( const color of colors.length
-				? colors
-				: [ [ 255, 255, 255 ] ] ) {
-				const back = luminance( color );
-				const ratio =
-					( Math.max( back, text ) + 0.05 ) /
-					( Math.min( back, text ) + 0.05 );
-
-				if ( ratio < 4.5 ) {
-					low.push(
-						`${
-							element.className || element.tagName
-						} "${ element.textContent.slice(
-							0,
-							15
-						) }" ${ ratio.toFixed( 2 ) }`
-					);
-					break;
-				}
-			}
-		}
-
-		return low;
-	} );
 
 const focusIn = ( page, name ) =>
 	page.evaluate(

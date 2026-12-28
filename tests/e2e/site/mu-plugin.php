@@ -8,6 +8,19 @@
  */
 
 add_filter( 'pre_wp_mail', '__return_false' );
+
+// Right to left, for browsers with this cookie.
+if ( isset( $_COOKIE['tests_rtl'] ) ) {
+	add_action(
+		'init',
+		static function () {
+			$GLOBALS['wp_locale']->text_direction = 'rtl';
+			wp_styles()->text_direction           = 'rtl';
+		},
+		0
+	);
+}
+
 add_filter( 'pressprimer_flashcards_ai_retry_delay', '__return_zero' );
 add_filter(
 	'pre_http_request',

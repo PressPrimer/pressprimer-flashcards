@@ -93,8 +93,7 @@ class PressPrimer_Flashcards_LearnPress extends PressPrimer_Flashcards_LMS {
 			|| ( $user && $user->has_enrolled_or_finished( $course_id ) );
 
 		if ( $may_see ) {
-			// Escaped in PressPrimer_Flashcards_Frontend::container().
-			echo PressPrimer_Flashcards_Lessons::render( $lesson_id, $course_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo wp_kses( PressPrimer_Flashcards_Lessons::render( $lesson_id, $course_id ), PressPrimer_Flashcards_Frontend::ALLOWED_HTML );
 		}
 	}
 

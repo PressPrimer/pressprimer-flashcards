@@ -123,7 +123,7 @@ export default function Tour( { step, onStep, deck } ) {
 
 	const place = ( current ) =>
 		sprintf(
-			/* translators: 1: current step, 2: number of steps */
+			/* translators: 1: number so far, 2: total number */
 			__( '%1$d of %2$d', 'pressprimer-flashcards' ),
 			STEPS.indexOf( current ) + 1,
 			STEPS.length

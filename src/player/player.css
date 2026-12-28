@@ -376,8 +376,9 @@ h2:focus:not(:focus-visible),
 	transition: inline-size 0.35s ease-out;
 }
 
+/* It sits on the site's own page, whatever color that is. */
 .place {
-	color: var(--muted);
+	color: var(--text);
 	font-size: 14px;
 	font-variant-numeric: lining-nums tabular-nums;
 	white-space: nowrap;
@@ -574,6 +575,11 @@ h2:focus:not(:focus-visible),
 .content pre {
 	overflow: auto;
 	text-align: start;
+}
+
+/* Math reads from left to right in every language. */
+.katex {
+	direction: ltr;
 }
 
 .katex-display {
@@ -886,6 +892,15 @@ h2:focus:not(:focus-visible),
 	}
 }
 
+/*
+ * On a dark page. Themes that show the page behind the card get a surface of
+ * their own, or their text would be dark on dark.
+ */
+.app[data-on-dark]:is([data-theme="clean"], [data-theme="bloom"], [data-theme="bold"]) {
+	--page: var(--room, #f3f5f9);
+	--space: clamp(14px, 4cqi, 28px);
+}
+
 /* Theme: Midnight. Dark, for any page. */
 
 [data-theme="midnight"] {
@@ -910,37 +925,7 @@ h2:focus:not(:focus-visible),
 }
 
 [data-theme="midnight"] .swipe-hint,
-[data-theme="chalk"] .katex-display {
-	overflow: auto hidden;
-	margin-block: 0.5em;
-	padding-block: 2px;
-}
-
-.feedback {
-	position: absolute;
-	inset-block-end: 12px;
-	inset-inline: 12px;
-	z-index: 3;
-	inline-size: fit-content;
-	max-inline-size: 100%;
-	margin-inline: auto;
-	padding: 6px 16px;
-	border-radius: 99px;
-	background: var(--text);
-	color: var(--room, #fff);
-	font-size: 14px;
-	font-weight: 600;
-	text-align: center;
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity 0.2s;
-}
-
-.feedback[data-show] {
-	opacity: 1;
-}
-
-.swipe-hint {
+[data-theme="chalk"] .swipe-hint {
 	color: #10141f;
 }
 

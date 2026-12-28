@@ -66,8 +66,7 @@ class PressPrimer_Flashcards_LifterLMS extends PressPrimer_Flashcards_LMS {
 	 */
 	public function show_before_buttons() {
 		if ( ! self::is_not_page_body() ) {
-			// Escaped in PressPrimer_Flashcards_Frontend::container().
-			echo $this->render( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo wp_kses( $this->render( get_the_ID() ), PressPrimer_Flashcards_Frontend::ALLOWED_HTML );
 		}
 	}
 

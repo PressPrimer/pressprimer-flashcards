@@ -383,7 +383,7 @@ export default function IntegrationsTab( { settings, onChange, onSaved } ) {
 					percent={ ( state.hour / state.per_hour ) * 100 }
 					format={ () =>
 						sprintf(
-							/* translators: 1: requests made, 2: most requests per hour */
+							/* translators: 1: number so far, 2: total number */
 							__( '%1$d of %2$d', 'pressprimer-flashcards' ),
 							state.hour,
 							state.per_hour

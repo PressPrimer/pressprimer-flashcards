@@ -26,6 +26,22 @@ class PressPrimer_Flashcards_Frontend {
 	const HANDLE = 'pressprimer-flashcards-player';
 
 	/**
+	 * What render_deck() and render_my_decks() can return, for wp_kses()
+	 */
+	const ALLOWED_HTML = [
+		'div'      => [
+			'class'       => true,
+			'data-view'   => true,
+			'data-deck'   => true,
+			'data-theme'  => true,
+			'data-lesson' => true,
+			'data-course' => true,
+		],
+		'noscript' => [],
+		'p'        => [],
+	];
+
+	/**
 	 * Register shortcodes and assets
 	 *
 	 * @since 1.0.0

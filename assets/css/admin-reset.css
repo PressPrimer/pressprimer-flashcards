@@ -46,3 +46,8 @@
 	cursor: pointer !important;
 	pointer-events: auto !important;
 }
+
+/* Math reads from left to right in every language. */
+.katex {
+	direction: ltr;
+}

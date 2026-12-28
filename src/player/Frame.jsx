@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from '@wordpress/element';
 import config from './api';
 import { themeStylesheet } from './artwork';
-import { textOn } from './color';
+import { isOnDark, textOn } from './color';
 
 /**
  * Outer element that carries the theme, the deck's accent color and the look
@@ -26,6 +26,34 @@ export default function Frame( {
 	const ref = useRef();
 	const stylesheet = themeStylesheet( theme );
 	const [ loaded, setLoaded ] = useState( '' );
+	const [ onDark, setOnDark ] = useState( false );
+
+	// Sites can switch between light and dark while the page is open.
+	useLayoutEffect( () => {
+		const { host } = ref.current.getRootNode();
+
+		if ( ! host ) {
+			return;
+		}
+
+		const page = host.ownerDocument;
+		const check = () => setOnDark( isOnDark( host ) );
+		const observer = new page.defaultView.MutationObserver( check );
+		const system = page.defaultView.matchMedia(
+			'(prefers-color-scheme: dark)'
+		);
+
+		check();
+		system.addEventListener( 'change', check );
+		[ page.documentElement, page.body ].forEach( ( element ) =>
+			observer.observe( element, { attributes: true } )
+		);
+
+		return () => {
+			observer.disconnect();
+			system.removeEventListener( 'change', check );
+		};
+	}, [] );
 
 	// The top layer puts the player above everything on the page, even inside
 	// a container that would trap a fixed element. Older browsers fall back
@@ -82,6 +110,7 @@ export default function Frame( {
 			className="app"
 			data-theme={ theme || 'clean' }
 			data-full={ full || undefined }
+			data-on-dark={ onDark || undefined }
 			role={ full ? 'dialog' : props.role }
 			aria-modal={ full || undefined }
 			style={ {

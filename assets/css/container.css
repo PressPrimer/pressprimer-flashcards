@@ -2,3 +2,25 @@
 .pressprimer-flashcards-player {
 	min-height: 320px;
 }
+
+/* Many themes only space their own paragraphs. A theme's own rule still wins. */
+:where(.pressprimer-flashcards-player) {
+	margin-block: 1.75em;
+}
+
+/*
+ * Some themes make wide blocks stick out past the edges of all but large
+ * screens, each in its own way. The player has no use for the extra room.
+ */
+@media (max-width: 1400px) {
+	.wp-block-pressprimer-flashcards-deck.alignwide,
+	.wp-block-pressprimer-flashcards-my-decks.alignwide {
+		inline-size: auto !important;
+		margin-inline: auto !important;
+	}
+}
+
+/* The part in use inside has its own outline. */
+.pressprimer-flashcards-player:focus {
+	outline: none;
+}

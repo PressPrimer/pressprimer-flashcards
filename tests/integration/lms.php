@@ -47,8 +47,18 @@ $call     = static function ( $method, $path, $params = [] ) {
 $active = new ReflectionProperty( 'PressPrimer_Flashcards_Lessons', 'active' );
 $active->setAccessible( true );
 $active = $active->getValue();
-$check( 'only this LMS is active', [ $class ], array_map( 'get_class', $active ) );
-$lms = $active[0];
+$also   = 'tutor' === getenv( 'ALSO' ) ? 'PressPrimer_Flashcards_TutorLMS' : 'PressPrimer_Flashcards_LifterLMS';
+$names  = array_map( 'get_class', $active );
+$expect = getenv( 'ALSO' ) ? [ $class, $also ] : [ $class ];
+sort( $names );
+sort( $expect );
+$check( 'only the LMS plugins that run are active', $expect, $names );
+$lms = $active[ array_search( $class, array_map( 'get_class', $active ), true ) ];
+
+// Both LifterLMS and Tutor LMS call their lessons "lesson".
+$get_lms = new ReflectionMethod( 'PressPrimer_Flashcards_Lessons', 'get_lms' );
+$get_lms->setAccessible( true );
+$check( 'the lesson belongs to this LMS', $class, get_class( $get_lms->invoke( null, $lesson ) ) );
 
 $check( 'courses of a lesson', [ $course ], array_values( $lms->get_course_ids( $lesson ) ) );
 $check( 'enrolled', [ true, false ], [ $lms->is_enrolled( $learner, $course ), $lms->is_enrolled( $outsider, $course ) ] );
