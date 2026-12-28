@@ -13,9 +13,23 @@ import {
 	streakLength,
 	waitLabel,
 } from './dates';
-import { cardProgress, forgetDeck, readStore, saveCard } from './guest-store';
+import {
+	cardProgress,
+	forgetDeck,
+	readOptions,
+	readStore,
+	saveCard,
+	saveOptions,
+} from './guest-store';
 import { prefersReducedMotion } from './motion';
-import { advanceQueue, buildQueue, deckCounts } from './session';
+import {
+	advanceQueue,
+	buildQueue,
+	deckCounts,
+	shuffled,
+	swapSides,
+} from './session';
+import { buttonTexts } from '../shared/buttons';
 import {
 	AGAIN,
 	HARD,
@@ -69,6 +83,31 @@ function feedbackFor( days, before ) {
 	);
 }
 
+/**
+ * A button that turns something on or off.
+ *
+ * @param {Object}   props
+ * @param {boolean}  props.on       Whether it is on.
+ * @param {string}   props.icon     SVG path.
+ * @param {Element}  props.children Label.
+ * @param {Function} props.onChange Called with the new state.
+ */
+function Option( { on, icon, children, onChange } ) {
+	return (
+		<button
+			className="quiet option"
+			aria-pressed={ on }
+			onClick={ () => onChange( ! on ) }
+		>
+			<svg viewBox="0 0 20 20" aria-hidden="true">
+				<path d={ icon } />
+			</svg>
+			{ children }
+			<i aria-hidden="true" />
+		</button>
+	);
+}
+
 const missedLabel = ( count ) =>
 	sprintf(
 		/* translators: %d: number of cards */
@@ -108,6 +147,12 @@ export default function Player( {
 	const [ queue, setQueue ] = useState( [] );
 	const [ planned, setPlanned ] = useState( 0 );
 	const [ index, setIndex ] = useState( 0 );
+	// Card ids in the order they are browsed.
+	const [ order, setOrder ] = useState( [] );
+	// Shuffle and swap, when the learner chose them.
+	const [ options, setOptions ] = useState( () =>
+		readOptions( config.siteId, deckId )
+	);
 	const [ turn, setTurn ] = useState( 0 );
 	const [ flipped, setFlipped ] = useState( false );
 	const [ leaving, setLeaving ] = useState( '' );
@@ -224,6 +269,15 @@ export default function Player( {
 	}
 
 	const { cards, today, study_mode: mode } = deck;
+	const shuffle = options.shuffle ?? deck.shuffle;
+	const swap = options.swap ?? deck.swap_sides;
+	const arrange = ( ids ) => ( shuffle ? shuffled( ids ) : ids );
+	const choose = ( values ) => {
+		const next = { ...options, ...values };
+
+		setOptions( next );
+		saveOptions( config.siteId, deckId, next );
+	};
 	const counts = deckCounts( cards, progress, today );
 	const checking = screen === 'check';
 	// Both have a queue and ask something after the answer.
@@ -233,9 +287,8 @@ export default function Player( {
 	const toRepeat = cards
 		.map( ( { id } ) => id )
 		.filter( ( id ) => progress[ id ] && ! progress[ id ].mastered );
-	const card = reviewing
-		? cards.find( ( { id } ) => id === queue[ 0 ] )
-		: cards[ index ];
+	const cardId = reviewing ? queue[ 0 ] : order[ index ];
+	const card = cards.find( ( { id } ) => id === cardId );
 
 	// On a phone a session fills the screen, like a study app.
 	const open = ( next ) => {
@@ -277,11 +330,13 @@ export default function Player( {
 			};
 		}
 
-		const next = buildQueue(
-			current.cards,
-			current.progress,
-			current.today,
-			config.newCards || 20
+		const next = arrange(
+			buildQueue(
+				current.cards,
+				current.progress,
+				current.today,
+				config.newCards || 20
+			)
 		);
 
 		setQueue( next );
@@ -295,7 +350,7 @@ export default function Player( {
 		clearTimeout( feedbackTimer.current );
 		setFeedback( '' );
 		setMissed( [] );
-		setQueue( ids );
+		setQueue( arrange( ids ) );
 		setPlanned( ids.length );
 		setFlipped( false );
 		setTurn( ( value ) => value + 1 );
@@ -305,6 +360,7 @@ export default function Player( {
 
 	const startBrowse = () => {
 		setFeedback( '' );
+		setOrder( arrange( cards.map( ( { id } ) => id ) ) );
 		setIndex( 0 );
 		setFlipped( false );
 		setTurn( ( value ) => value + 1 );
@@ -548,15 +604,17 @@ export default function Player( {
 		/>
 	);
 
+	const usual = buttonTexts();
+	const text = ( key ) => deck.labels[ key ] || usual[ key ];
 	const ratings = [
-		[ AGAIN, 'again', __( 'Again', 'pressprimer-flashcards' ) ],
-		[ HARD, 'hard', __( 'Hard', 'pressprimer-flashcards' ) ],
-		[ GOOD, 'good', __( 'Good', 'pressprimer-flashcards' ) ],
-		[ EASY, 'easy', __( 'Easy', 'pressprimer-flashcards' ) ],
+		[ AGAIN, 'again', text( 'again' ) ],
+		[ HARD, 'hard', text( 'hard' ) ],
+		[ GOOD, 'good', text( 'good' ) ],
+		[ EASY, 'easy', text( 'easy' ) ],
 	];
 	const answers = [
-		[ false, 'again', __( 'Missed it', 'pressprimer-flashcards' ) ],
-		[ true, 'good', __( 'Got it', 'pressprimer-flashcards' ) ],
+		[ false, 'again', text( 'missed' ) ],
+		[ true, 'good', text( 'got' ) ],
 	];
 	const done = planned - queue.length;
 	const place =
@@ -732,6 +790,41 @@ export default function Player( {
 									</p>
 								) }
 							{ lessonNote }
+							<div
+								className="options"
+								role="group"
+								aria-label={ __(
+									'Options',
+									'pressprimer-flashcards'
+								) }
+							>
+								{ cards.length > 1 && (
+									<Option
+										on={ shuffle }
+										icon="M2 6h3.5l8 9H18m-3-3 3 3-3 3M2 15h3.5l2-2.3M11 8.3 13.5 6H18m-3-3 3 3-3 3"
+										onChange={ ( on ) =>
+											choose( { shuffle: on } )
+										}
+									>
+										{ __(
+											'Shuffle',
+											'pressprimer-flashcards'
+										) }
+									</Option>
+								) }
+								<Option
+									on={ swap }
+									icon="M3 7h13m-4-4 4 4-4 4M17 14H4m4-4-4 4 4 4"
+									onChange={ ( on ) =>
+										choose( { swap: on } )
+									}
+								>
+									{ __(
+										'Swap sides',
+										'pressprimer-flashcards'
+									) }
+								</Option>
+							</div>
 							<div className="actions">
 								{ mode !== 'spaced' && (
 									<button
@@ -833,7 +926,7 @@ export default function Player( {
 					>
 						<Card
 							key={ turn }
-							card={ card }
+							card={ swap ? swapSides( card ) : card }
 							flipped={ flipped }
 							position={ place }
 							leaving={ leaving }

@@ -32,6 +32,8 @@ Some people want cards to flip through. Others want a score, or a schedule that 
 
 * Cards only: flip through the deck, with nothing to answer
 * Right or wrong: choose Got it or Missed it, see the score, and go over the missed cards
+* Shuffle the cards, or swap sides to go from the answer to the question
+* Your own text on the answer buttons, for the whole site or one deck
 * Spaced practice: review the cards that are due, or browse the whole deck without changing the schedule
 * An explanation under the answer, when the author adds one
 * Cards due, day streak and a mastery ring in spaced practice
@@ -128,7 +130,7 @@ No. AI drafts are an extra for authors. Without a key, the plugin never connects
 
 = Can I bring in cards I already have? =
 
-Yes, from a CSV file or by pasting a list with one card on each line. Decks exported from this plugin as JSON or XML also keep their description, design and study mode.
+Yes, from a CSV file or by pasting a list with one card on each line. Decks exported from this plugin as JSON or XML also keep their description, design, study mode and other options.
 
 = Can one card be in several decks? =
 

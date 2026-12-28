@@ -4,6 +4,7 @@
  * Unlike CSV, these also hold the deck's own details, and names of
  * categories and tags may contain commas.
  */
+import { BUTTONS as MODES } from '../shared/buttons';
 import { themes } from '../shared/themes';
 import { cardsToCsv, decodeFile, parseCsv, rowsToCards } from './csv';
 import { studyModes } from './studyModes';
@@ -11,6 +12,8 @@ import { cleanHtml } from './text';
 
 const FORMAT = 1;
 const DECK_FIELDS = [ 'title', 'description', 'theme', 'accent', 'study_mode' ];
+const DECK_SWITCHES = [ 'shuffle', 'swap_sides' ];
+const BUTTONS = Object.values( MODES ).flat();
 const CARD_FIELDS = [ 'front', 'back', 'explanation' ];
 const ROOT = 'pressprimer-flashcards';
 
@@ -25,9 +28,20 @@ function toData( deck, terms ) {
 	const paths = new Map( terms.map( ( { id, path } ) => [ id, path ] ) );
 
 	return {
-		deck: Object.fromEntries(
-			DECK_FIELDS.map( ( key ) => [ key, deck[ key ] || '' ] )
-		),
+		deck: {
+			...Object.fromEntries(
+				DECK_FIELDS.map( ( key ) => [ key, deck[ key ] || '' ] )
+			),
+			...Object.fromEntries(
+				DECK_SWITCHES.map( ( key ) => [ key, !! deck[ key ] ] )
+			),
+			button_labels: Object.fromEntries(
+				BUTTONS.map( ( key ) => [
+					key,
+					deck.button_labels?.[ key ] || '',
+				] )
+			),
+		},
 		cards: deck.cards.map( ( card ) => ( {
 			...Object.fromEntries(
 				CARD_FIELDS.map( ( key ) => [ key, card[ key ] || '' ] )
@@ -66,6 +80,15 @@ export function deckToXml( deck, terms = [] ) {
 
 	xml.documentElement.setAttribute( 'format', FORMAT );
 	DECK_FIELDS.forEach( ( key ) => add( info, key, data.deck[ key ] ) );
+	DECK_SWITCHES.forEach( ( key ) =>
+		add( info, key, String( data.deck[ key ] ) )
+	);
+
+	const labels = add( info, 'button_labels' );
+
+	BUTTONS.forEach( ( key ) =>
+		add( labels, key, data.deck.button_labels[ key ] )
+	);
 	data.cards.forEach( ( card ) => {
 		const element = add( cards, 'card' );
 		const categories = add( element, 'categories' );
@@ -106,9 +129,13 @@ function readXml( text ) {
 			( { textContent } ) => textContent
 		);
 	const info = child( root, 'deck' );
+	const labels = info && child( info, 'button_labels' );
 
 	return {
-		deck: info && read( info, DECK_FIELDS ),
+		deck: info && {
+			...read( info, [ ...DECK_FIELDS, ...DECK_SWITCHES ] ),
+			button_labels: labels && read( labels, BUTTONS ),
+		},
 		cards: [ ...( child( root, 'cards' )?.children || [] ) ].map(
 			( card ) => ( {
 				...read( card, CARD_FIELDS ),
@@ -153,6 +180,18 @@ function cleanDeck( deck ) {
 		theme: known( themes(), deck.theme ),
 		accent: /^#[0-9a-f]{6}$/i.test( deck.accent ) ? deck.accent : '',
 		study_mode: known( studyModes(), deck.study_mode ),
+		...Object.fromEntries(
+			DECK_SWITCHES.map( ( key ) => [
+				key,
+				String( deck[ key ] ) === 'true',
+			] )
+		),
+		button_labels: Object.fromEntries(
+			BUTTONS.map( ( key ) => [
+				key,
+				asText( deck.button_labels?.[ key ] ).trim().slice( 0, 20 ),
+			] )
+		),
 	};
 }
 

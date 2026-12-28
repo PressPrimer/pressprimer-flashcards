@@ -25,6 +25,37 @@ export function buildQueue( cards, progress, today, newLimit ) {
 }
 
 /**
+ * A list in random order.
+ *
+ * @param {Array}    list   List; it stays as it is.
+ * @param {Function} random Returns a number from 0 up to 1.
+ * @return {Array} New list.
+ */
+export function shuffled( list, random = Math.random ) {
+	const next = [ ...list ];
+
+	for ( let last = next.length - 1; last > 0; last-- ) {
+		const pick = Math.floor( random() * ( last + 1 ) );
+
+		[ next[ last ], next[ pick ] ] = [ next[ pick ], next[ last ] ];
+	}
+
+	return next;
+}
+
+/**
+ * A card with its sides changed over. The explanation stays with the answer.
+ *
+ * @param {Object} card Card.
+ * @return {Object} New card.
+ */
+export const swapSides = ( card ) => ( {
+	...card,
+	front: card.back,
+	back: card.front,
+} );
+
+/**
  * The queue after the first card is rated. A card rated Again comes back
  * after a few others.
  *

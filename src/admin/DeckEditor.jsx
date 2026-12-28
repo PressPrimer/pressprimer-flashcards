@@ -12,6 +12,7 @@ import {
 	Input,
 	Select,
 	Spin,
+	Switch,
 	Typography,
 	message,
 } from 'antd';
@@ -24,6 +25,7 @@ import {
 } from '@ant-design/icons';
 import AddManyModal from './AddManyModal';
 import AiModal from './AiModal';
+import ButtonLabels from './ButtonLabels';
 import { fieldId } from './CardFields';
 import CardPreview from './CardPreview';
 import CardRow from './CardRow';
@@ -47,6 +49,8 @@ import { studyModes } from './studyModes';
 import { toPlain } from './text';
 import ThemePicker from './ThemePicker';
 import { useUnsaved } from './unsaved';
+import { swapSides } from '../player/session';
+import { BUTTONS } from '../shared/buttons';
 
 // A longer deck opens as a list, so it is easy to look over.
 const OPEN_CARDS = 25;
@@ -57,6 +61,9 @@ const NEW_DECK = {
 	theme: '',
 	accent: '',
 	study_mode: '',
+	button_labels: {},
+	shuffle: false,
+	swap_sides: false,
 };
 
 const findMode = ( mode ) =>
@@ -501,6 +508,7 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 		front: __( 'Question', 'pressprimer-flashcards' ),
 		back: __( 'Answer', 'pressprimer-flashcards' ),
 	};
+	const mode = deck.study_mode || boot.studyMode;
 	const anyOpen = written.some( ( { open } ) => open );
 	const buttons = {
 		label: __( 'Save Deck', 'pressprimer-flashcards' ),
@@ -820,13 +828,63 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 							},
 							...studyModes(),
 						] }
-						onChange={ ( mode ) =>
-							changeDeck( { study_mode: mode } )
+						onChange={ ( value ) =>
+							changeDeck( { study_mode: value } )
 						}
 					/>
-					<p>
-						{ findMode( deck.study_mode || boot.studyMode ).help }
-					</p>
+					<p>{ findMode( mode ).help }</p>
+					{ BUTTONS[ mode ].length > 0 && (
+						<ButtonLabels
+							mode={ mode }
+							value={ deck.button_labels }
+							fallback={ boot.buttonLabels }
+							label={ __(
+								'Button text',
+								'pressprimer-flashcards'
+							) }
+							onChange={ ( labels ) =>
+								changeDeck( { button_labels: labels } )
+							}
+						/>
+					) }
+					{ [
+						[
+							'shuffle',
+							__( 'Shuffle cards', 'pressprimer-flashcards' ),
+							__(
+								'Shows the cards in a new random order each time. Learners can turn this on or off on the start screen.',
+								'pressprimer-flashcards'
+							),
+						],
+						[
+							'swap_sides',
+							__( 'Swap sides', 'pressprimer-flashcards' ),
+							__(
+								'Shows the back first and asks for the front, for example the meaning before the word. Learners can turn this on or off on the start screen.',
+								'pressprimer-flashcards'
+							),
+						],
+					].map( ( [ key, label, help ] ) => (
+						<div
+							key={ key }
+							className="pressprimer-flashcards-inline pressprimer-flashcards-option"
+						>
+							<Switch
+								size="small"
+								id={ `pressprimer-flashcards-${ key }` }
+								checked={ deck[ key ] }
+								onChange={ ( on ) =>
+									changeDeck( { [ key ]: on } )
+								}
+							/>
+							<label
+								htmlFor={ `pressprimer-flashcards-${ key }` }
+							>
+								{ label }
+							</label>
+							<Help about={ label } text={ help } />
+						</div>
+					) ) }
 					<WithHelp
 						about={ __( 'Shortcode', 'pressprimer-flashcards' ) }
 						text={ __(
@@ -859,7 +917,9 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 					<CardPreview
 						theme={ deck.theme || boot.theme }
 						accent={ deck.accent }
-						card={ preview }
+						card={
+							deck.swap_sides ? swapSides( preview ) : preview
+						}
 						tint={ Math.max( 0, cards.indexOf( sample ) ) % 4 }
 					/>
 					<ThemePicker

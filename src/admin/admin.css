@@ -117,6 +117,23 @@
 	margin-top: 18px;
 }
 
+/* Texts for the answer buttons, side by side like the buttons */
+
+.pressprimer-flashcards-buttontexts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+	gap: 8px;
+	max-width: 640px;
+}
+
+.pressprimer-flashcards-wrap .pressprimer-flashcards-option {
+	margin-top: 16px;
+}
+
+.pressprimer-flashcards-wrap .pressprimer-flashcards-option label {
+	margin: 0;
+}
+
 /* Choices with an explanation each */
 
 .pressprimer-flashcards-choices.ant-radio-group {

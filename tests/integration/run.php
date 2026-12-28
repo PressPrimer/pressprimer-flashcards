@@ -176,9 +176,10 @@ $check( 'missing deck shows guests nothing', '', do_shortcode( '[pressprimer_fla
 $check( 'block matches shortcode', true, false !== strpos( do_blocks( "<!-- wp:pressprimer-flashcards/deck {\"deckId\":{$id},\"theme\":\"bold\"} /-->" ), do_shortcode( "[pressprimer_flashcards_deck id='{$id}' theme='bold']" ) ) );
 
 // Settings.
+$no_labels = [ 'missed' => '', 'got' => '', 'again' => '', 'hard' => '', 'good' => '', 'easy' => '' ];
 $check( 'teacher cannot read settings', 403, $call( 'GET', '/settings', [], $teacher )[0] );
 $check( 'teacher cannot save settings', 403, $call( 'POST', '/settings', [ 'new_cards_per_session' => 5 ], $teacher )[0] );
-$check( 'settings cleaned', [ 'default_theme' => 'clean', 'accent' => '', 'font' => '', 'font_size' => 0, 'study_mode' => 'cards', 'new_cards_per_session' => 200, 'ai_provider' => 'openai', 'ai_model_openai' => '', 'ai_model_anthropic' => '', 'ai_user_limit_enabled' => false, 'ai_user_limit' => 1, 'remove_data_on_uninstall' => false ], $call( 'POST', '/settings', [ 'default_theme' => 'nope', 'accent' => 'red;x', 'font' => 'Comic', 'font_size' => 99, 'study_mode' => 'x', 'new_cards_per_session' => 9999, 'remove_data_on_uninstall' => 'false', 'ai_provider' => 'x', 'ai_model_openai' => '<b>', 'ai_user_limit' => 0, 'junk' => 1 ], $admin )[1] );
+$check( 'settings cleaned', [ 'default_theme' => 'clean', 'accent' => '', 'font' => '', 'font_size' => 0, 'study_mode' => 'cards', 'button_labels' => [ 'missed' => 'No', 'got' => '' ] + $no_labels, 'new_cards_per_session' => 200, 'ai_provider' => 'openai', 'ai_model_openai' => '', 'ai_model_anthropic' => '', 'ai_user_limit_enabled' => false, 'ai_user_limit' => 1, 'remove_data_on_uninstall' => false ], $call( 'POST', '/settings', [ 'default_theme' => 'nope', 'accent' => 'red;x', 'font' => 'Comic', 'font_size' => 99, 'study_mode' => 'x', 'button_labels' => [ 'missed' => ' <b>No</b> ', 'got' => [ 1 ], 'junk' => 'x' ], 'new_cards_per_session' => 9999, 'remove_data_on_uninstall' => 'false', 'ai_provider' => 'x', 'ai_model_openai' => '<b>', 'ai_user_limit' => 0, 'junk' => 1 ], $admin )[1] );
 update_option( 'pressprimer_flashcards_study_mode', 'spaced' );
 $check( 'unknown setting not stored', false, get_option( 'pressprimer_flashcards_junk' ) );
 $call( 'POST', '/settings', [ 'default_theme' => 'riso' ], $admin );
@@ -294,6 +295,24 @@ $check( 'viewed', 200, $call( 'POST', "/study/decks/{$simple['id']}/viewed", [],
 $check( 'counted as cards studied', 2, PressPrimer_Flashcards_Progress::get_reviewed( $looker, $simple['id'], PressPrimer_Flashcards_Progress::today() ) );
 $check( 'in My Decks without any answer', [ [ 'seen' => 0, 'due' => 0, 'mastered' => 0, 'id' => $simple['id'], 'title' => 'Simple', 'cards' => 2, 'mode' => 'cards' ] ], $call( 'GET', '/study/summary', [], $looker )[1]['decks'] );
 $call( 'DELETE', "/decks/{$simple['id']}", [], $teacher );
+
+// Order, sides and the text of the answer buttons.
+$own = $call( 'POST', '/decks', [ 'title' => 'Own', 'status' => 'published' ], $teacher )[1];
+$check( 'usual order and sides', [ false, false, $no_labels ], [ $own['shuffle'], $own['swap_sides'], $own['button_labels'] ] );
+$own = $call( 'PUT', "/decks/{$own['id']}", [ 'shuffle' => true, 'swap_sides' => 'true', 'button_labels' => [ 'again' => 'Не "знаю"', 'easy' => str_repeat( 'é', 30 ), 'junk' => 'x', 'hard' => [] ] ], $teacher )[1];
+$check( 'own order and sides', [ true, true ], [ $own['shuffle'], $own['swap_sides'] ] );
+$check( 'own button texts', [ 'again' => 'Не "знаю"', 'easy' => str_repeat( 'é', 20 ) ], array_filter( $own['button_labels'] ) );
+$call( 'POST', '/settings', [ 'button_labels' => [ 'again' => 'Nope', 'got' => 'Knew it' ] ], $admin );
+$study = $call( 'GET', "/study/decks/{$own['id']}" )[1];
+$check( 'the deck’s text goes before the site’s', [ '', 'Knew it', 'Не "знаю"' ], [ $study['labels']['missed'], $study['labels']['got'], $study['labels']['again'] ] );
+$check( 'learners get order and sides', [ true, true ], [ $study['shuffle'], $study['swap_sides'] ] );
+$copy = PressPrimer_Flashcards_Deck::duplicate( $own, $teacher );
+$check( 'a copy keeps them', [ $own['button_labels'], true, true ], [ $copy['button_labels'], $copy['shuffle'], $copy['swap_sides'] ] );
+$own = $call( 'PUT', "/decks/{$own['id']}", [ 'shuffle' => false, 'button_labels' => $no_labels ], $teacher )[1];
+$check( 'and back', [ false, true, $no_labels ], [ $own['shuffle'], $own['swap_sides'], $own['button_labels'] ] );
+$call( 'POST', '/settings', [ 'button_labels' => [] ], $admin );
+$call( 'DELETE', "/decks/{$own['id']}", [], $teacher );
+$call( 'DELETE', "/decks/{$copy['id']}", [], $teacher );
 
 // Copying a deck.
 $copy = PressPrimer_Flashcards_Deck::duplicate( PressPrimer_Flashcards_Deck::get( $report ), $stranger );

@@ -3,6 +3,7 @@ import {
 	cookiesOf,
 	expect,
 	lowContrast,
+	newDeck,
 	noSidewaysScroll,
 	seed,
 	shot,
@@ -270,6 +271,76 @@ test( 'simple cards, without ratings @browsers', async ( { as } ) => {
 	const row = page.getByRole( 'button', { name: /Deck with cards/ } );
 	await row.waitFor();
 	await expect( row ).not.toContainText( /due|%|know/i );
+} );
+
+test( 'shuffle, swapped sides and own button texts @browsers', async ( {
+	as,
+} ) => {
+	const admin = await as( 'admin' );
+	const id = await newDeck( admin, `Options ${ Date.now() }`, 12, {
+		status: 'published',
+		study_mode: 'check',
+		swap_sides: true,
+		button_labels: { missed: 'Not yet', got: 'Easy one' },
+	} );
+	const link = await admin.evaluate(
+		( deck ) =>
+			window.wp
+				.apiFetch( {
+					path: '/wp/v2/pages',
+					method: 'POST',
+					data: {
+						title: 'Options',
+						status: 'publish',
+						content: `[pressprimer_flashcards_deck id="${ deck }"]`,
+					},
+				} )
+				.then( ( page ) => page.link ),
+		id
+	);
+	const page = await as( '' );
+	const shuffle = button( page, 'Shuffle' );
+	const swap = button( page, 'Swap sides' );
+	const question = page.getByRole( 'group', { name: /^Question/ } );
+
+	await page.goto( link );
+	// As the author set them.
+	await expect( shuffle ).toHaveAttribute( 'aria-pressed', 'false' );
+	await expect( swap ).toHaveAttribute( 'aria-pressed', 'true' );
+	await shot( page, 'options' );
+	await button( page, 'Start' ).click();
+	await expect( question ).toContainText( 'Meaning 1' );
+	await button( page, 'Show answer' ).click();
+	await expect(
+		page.getByRole( 'group', { name: /^Answer/ } )
+	).toContainText( 'Term 1' );
+	await button( page, 'Easy one' ).waitFor();
+	await shot( page, 'options-buttons' );
+	await button( page, 'Not yet' ).click();
+	await page.waitForTimeout( 450 );
+	await button( page, 'End' ).click();
+
+	// The learner's own choice stays on this device.
+	await swap.click();
+	await shuffle.click();
+	await page.reload();
+	await expect( shuffle ).toHaveAttribute( 'aria-pressed', 'true' );
+	await expect( swap ).toHaveAttribute( 'aria-pressed', 'false' );
+	await button( page, 'Browse cards' ).click();
+	const seen = [];
+	for ( let i = 0; i < 12; i++ ) {
+		await page
+			.getByText( `Card ${ i + 1 } of 12` )
+			.first()
+			.waitFor();
+		seen.push(
+			( await question.locator( '.content' ).textContent() ).trim()
+		);
+		await page.keyboard.press( 'ArrowRight' );
+	}
+	const terms = Array.from( { length: 12 }, ( _, i ) => `Term ${ i + 1 }` );
+	expect( [ ...seen ].sort() ).toEqual( [ ...terms ].sort() );
+	expect( seen ).not.toEqual( terms );
 } );
 
 for ( const who of [ '', 'studier' ] ) {

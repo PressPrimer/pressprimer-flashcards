@@ -356,6 +356,12 @@ test( 'study mode, integrations, danger zone and tooltips', async ( {
 	await page.getByRole( 'tooltip' ).waitFor();
 	await shot( page, 'settings-general', { fullPage: true } );
 
+	await expect( field( page, 'Text for “Again”' ) ).toHaveAttribute(
+		'placeholder',
+		'Again'
+	);
+	await expect( field( page, 'Text for “Got it”' ) ).toBeVisible();
+
 	await button( page, 'Integrations' ).click();
 	for ( const name of [
 		'LearnDash',

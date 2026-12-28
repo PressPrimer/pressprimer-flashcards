@@ -172,6 +172,48 @@ h2:focus:not(:focus-visible),
 	stroke-width: 2;
 }
 
+/* Shuffle and swap: a small switch shows whether each is on. */
+
+.options {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.option {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	padding-inline: 14px;
+	font-size: 15px;
+}
+
+.option svg {
+	inline-size: 18px;
+	fill: none;
+	stroke: currentcolor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.8;
+}
+
+.option i {
+	box-sizing: border-box;
+	inline-size: 32px;
+	block-size: 18px;
+	border: 2px solid;
+	border-radius: 99px;
+	background: radial-gradient(circle at 7px 50%, currentcolor 4.5px, transparent 5px);
+}
+
+.option[aria-pressed="true"] i {
+	background: radial-gradient(circle at calc(100% - 7px) 50%, var(--button) 4.5px, currentcolor 5px);
+}
+
+:host(:dir(rtl)) .option i {
+	transform: scaleX(-1);
+}
+
 /* Start, finish and messages */
 
 .start,

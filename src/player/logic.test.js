@@ -1,9 +1,21 @@
-import { advanceQueue, buildQueue, deckCounts } from './session';
+import {
+	advanceQueue,
+	buildQueue,
+	deckCounts,
+	shuffled,
+	swapSides,
+} from './session';
 import { addDays, localToday, streakLength, waitLabel } from './dates';
 import { check, initialState } from '../shared/scheduler';
 import { buildUrl } from './api';
 import { textOn } from './color';
-import { forgetDeck, readStore, saveCard } from './guest-store';
+import {
+	forgetDeck,
+	readOptions,
+	readStore,
+	saveCard,
+	saveOptions,
+} from './guest-store';
 
 const cards = [ 1, 2, 3, 4, 5 ].map( ( id ) => ( { id } ) );
 const progress = {
@@ -25,6 +37,20 @@ describe( 'session', () => {
 		] );
 		expect( advanceQueue( [ 1 ], true ) ).toEqual( [ 1 ] );
 		expect( advanceQueue( [ 1, 2 ], false ) ).toEqual( [ 2 ] );
+	} );
+
+	it( 'shuffles a copy, with every card in it', () => {
+		const ids = [ 1, 2, 3, 4 ];
+		expect( shuffled( ids, () => 0 ) ).toEqual( [ 2, 3, 4, 1 ] );
+		expect( shuffled( ids, () => 0.999 ) ).toEqual( ids );
+		expect( shuffled( ids ).sort() ).toEqual( ids );
+		expect( ids ).toEqual( [ 1, 2, 3, 4 ] );
+	} );
+
+	it( 'swaps sides, and leaves the explanation with the answer', () => {
+		expect(
+			swapSides( { id: 1, front: 'a', back: 'b', explanation: 'c' } )
+		).toEqual( { id: 1, front: 'b', back: 'a', explanation: 'c' } );
 	} );
 
 	it( 'counts a deck', () => {
@@ -105,6 +131,14 @@ describe( 'helpers', () => {
 		expect( textOn( '#ffee00' ) ).toBe( '#000000' );
 		expect( textOn( '#1e1b4b' ) ).toBe( '#ffffff' );
 		expect( textOn( '#fff' ) ).toBe( '#000000' );
+	} );
+
+	it( 'remembers options for each deck', () => {
+		saveOptions( 1, 7, { shuffle: true } );
+		saveOptions( 1, 8, { swap: false } );
+		expect( readOptions( 1, 7 ) ).toEqual( { shuffle: true } );
+		expect( readOptions( 1, 8 ) ).toEqual( { swap: false } );
+		expect( readOptions( 2, 7 ) ).toEqual( {} );
 	} );
 
 	it( 'saves guest progress and survives damaged storage', () => {

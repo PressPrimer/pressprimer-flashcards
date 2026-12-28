@@ -599,7 +599,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 * @return array Raw values; the deck model sanitizes them.
 	 */
 	private function deck_fields( $request ) {
-		return $this->present( $request, [ 'title', 'description', 'status', 'theme', 'accent', 'study_mode' ] );
+		return $this->present( $request, [ 'title', 'description', 'status', 'theme', 'accent', 'study_mode', 'button_labels', 'shuffle', 'swap_sides' ] );
 	}
 
 	/**
@@ -617,7 +617,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 		foreach ( $keys as $key ) {
 			$value = $request->get_param( $key );
 
-			if ( is_scalar( $value ) || ( in_array( $key, [ 'categories', 'tags' ], true ) && is_array( $value ) ) ) {
+			if ( is_scalar( $value ) || ( in_array( $key, [ 'categories', 'tags', 'button_labels' ], true ) && is_array( $value ) ) ) {
 				$fields[ $key ] = $value;
 			}
 		}

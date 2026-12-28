@@ -40,6 +40,23 @@ class PressPrimer_Flashcards_Deck {
 	const STUDY_MODES = [ 'cards', 'check', 'spaced' ];
 
 	/**
+	 * Answer buttons whose text can be changed: two for right or wrong, four
+	 * for spaced practice
+	 *
+	 * @since 1.0.0
+	 * @var string[]
+	 */
+	const BUTTONS = [ 'missed', 'got', 'again', 'hard', 'good', 'easy' ];
+
+	/**
+	 * Longest text for a button; four have to fit next to each other
+	 *
+	 * @since 1.0.0
+	 * @var int
+	 */
+	const BUTTON_LENGTH = 20;
+
+	/**
 	 * Get a deck
 	 *
 	 * @since 1.0.0
@@ -136,7 +153,8 @@ class PressPrimer_Flashcards_Deck {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param array $data      Deck fields: title, description, status, theme, accent, study_mode.
+	 * @param array $data      Deck fields: title, description, status, theme, accent, study_mode,
+	 *                         button_labels, shuffle, swap_sides.
 	 * @param int   $author_id Author's user id.
 	 * @return array|WP_Error The new deck.
 	 */
@@ -152,11 +170,14 @@ class PressPrimer_Flashcards_Deck {
 		$now    = current_time( 'mysql', true );
 		$fields = array_merge(
 			[
-				'description' => '',
-				'status'      => 'draft',
-				'theme'       => '',
-				'accent'      => '',
-				'study_mode'  => '',
+				'description'   => '',
+				'status'        => 'draft',
+				'theme'         => '',
+				'accent'        => '',
+				'study_mode'    => '',
+				'button_labels' => '',
+				'shuffle'       => 0,
+				'swap_sides'    => 0,
 			],
 			$fields,
 			[
@@ -275,7 +296,49 @@ class PressPrimer_Flashcards_Deck {
 			$clean['study_mode'] = in_array( $data['study_mode'], self::STUDY_MODES, true ) ? $data['study_mode'] : '';
 		}
 
+		if ( isset( $data['button_labels'] ) ) {
+			$labels                 = array_filter( self::sanitize_labels( $data['button_labels'] ), 'strlen' );
+			$clean['button_labels'] = $labels ? wp_json_encode( $labels, JSON_UNESCAPED_UNICODE ) : '';
+		}
+
+		foreach ( [ 'shuffle', 'swap_sides' ] as $key ) {
+			if ( isset( $data[ $key ] ) ) {
+				$clean[ $key ] = rest_sanitize_boolean( $data[ $key ] ) ? 1 : 0;
+			}
+		}
+
 		return $clean;
+	}
+
+	/**
+	 * Clean the texts for the answer buttons
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param mixed $labels Texts by button.
+	 * @return array<string,string> A text for each of BUTTONS; empty for the usual one.
+	 */
+	public static function sanitize_labels( $labels ) {
+		$clean = [];
+
+		foreach ( self::BUTTONS as $button ) {
+			$label            = is_array( $labels ) && is_string( $labels[ $button ] ?? null ) ? $labels[ $button ] : '';
+			$clean[ $button ] = trim( mb_substr( self::plain_text( sanitize_text_field( $label ) ), 0, self::BUTTON_LENGTH ) );
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * Texts for a deck's answer buttons: its own, or else the site's
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array $deck Deck.
+	 * @return array<string,string> Empty for the usual, translated text.
+	 */
+	public static function get_button_labels( array $deck ) {
+		return array_merge( PressPrimer_Flashcards_Settings::get( 'button_labels' ), array_filter( $deck['button_labels'], 'strlen' ) );
 	}
 
 	/**
@@ -350,6 +413,10 @@ class PressPrimer_Flashcards_Deck {
 		foreach ( [ 'id', 'author_id', 'card_count' ] as $key ) {
 			$row[ $key ] = (int) $row[ $key ];
 		}
+
+		$row['shuffle']       = (bool) $row['shuffle'];
+		$row['swap_sides']    = (bool) $row['swap_sides'];
+		$row['button_labels'] = self::sanitize_labels( json_decode( $row['button_labels'], true ) );
 
 		return $row;
 	}

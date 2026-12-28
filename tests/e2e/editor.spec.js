@@ -339,6 +339,37 @@ test( 'a deck moves to another site as JSON and XML', async ( { as } ) => {
 	}
 } );
 
+test( 'a deck has its own mode, buttons, order and sides', async ( { as } ) => {
+	const page = await as( 'admin' );
+	const id = await newDeck( page, 'Own options', 2 );
+
+	await openDeck( page, id );
+	await field( page, 'Text for “Good”' ).fill( 'I knew it' );
+	await page.getByRole( 'switch', { name: 'Shuffle cards' } ).click();
+	await page.getByRole( 'switch', { name: 'Swap sides' } ).click();
+	await expect(
+		page.locator( '.pressprimer-flashcards-preview .front' )
+	).toContainText( 'Meaning 1' );
+	await shot( page, 'editor-options' );
+	await save( page );
+	await openDeck( page, id );
+	await expect( field( page, 'Text for “Good”' ) ).toHaveValue( 'I knew it' );
+	expect( await rest( page, `/decks/${ id }` ) ).toMatchObject( {
+		shuffle: true,
+		swap_sides: true,
+		button_labels: { good: 'I knew it', again: '' },
+	} );
+
+	// Cards only has no answer buttons, so there is no text to set.
+	await page
+		.locator( '#pressprimer-flashcards-mode' )
+		.click( { force: true } );
+	await page
+		.locator( '.ant-select-item:visible', { hasText: /^Cards only$/ } )
+		.click();
+	await expect( field( page, 'Text for “Good”' ) ).toHaveCount( 0 );
+} );
+
 test( 'reorder, delete and find cards', async ( { as } ) => {
 	const page = await as( 'admin' );
 	const id = await newDeck( page, 'Order', 8 );

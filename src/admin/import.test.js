@@ -112,6 +112,16 @@ describe( 'JSON and XML', () => {
 		theme: 'riso',
 		accent: '#0a7d5a',
 		study_mode: 'check',
+		shuffle: true,
+		swap_sides: false,
+		button_labels: {
+			missed: 'Not <yet>',
+			got: '',
+			again: '',
+			hard: '',
+			good: '',
+			easy: '',
+		},
 	};
 	const cards = [
 		{
@@ -171,6 +181,16 @@ describe( 'JSON and XML', () => {
 				theme: '',
 				accent: '',
 				study_mode: '',
+				shuffle: false,
+				swap_sides: false,
+				button_labels: {
+					missed: '',
+					got: '',
+					again: '',
+					hard: '',
+					good: '',
+					easy: '',
+				},
 			},
 		} );
 	} );

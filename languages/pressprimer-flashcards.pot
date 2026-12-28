@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T03:46:45+00:00\n"
+"POT-Creation-Date: 2026-12-28T13:49:25+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: pressprimer-flashcards\n"
@@ -121,8 +121,8 @@ msgstr ""
 
 #: includes/admin/class-pressprimer-flashcards-admin-terms.php:239
 #: includes/admin/class-pressprimer-flashcards-terms-list-table.php:66
-#: src/admin/DeckEditor.jsx:568
-#: src/admin/DeckEditor.jsx:575
+#: src/admin/DeckEditor.jsx:576
+#: src/admin/DeckEditor.jsx:583
 msgid "Description"
 msgstr ""
 
@@ -211,7 +211,7 @@ msgid "Reports"
 msgstr ""
 
 #: includes/admin/class-pressprimer-flashcards-admin.php:85
-#: includes/admin/class-pressprimer-flashcards-admin.php:514
+#: includes/admin/class-pressprimer-flashcards-admin.php:515
 msgid "Settings"
 msgstr ""
 
@@ -405,21 +405,21 @@ msgid "Private"
 msgstr ""
 
 #: includes/admin/class-pressprimer-flashcards-decks-list-table.php:68
-#: src/admin/DeckEditor.jsx:538
+#: src/admin/DeckEditor.jsx:546
 msgid "Title"
 msgstr ""
 
 #: includes/admin/class-pressprimer-flashcards-decks-list-table.php:69
-#: src/admin/DeckEditor.jsx:769
-#: src/admin/DeckEditor.jsx:776
+#: src/admin/DeckEditor.jsx:777
+#: src/admin/DeckEditor.jsx:784
 #: src/admin/LmsStatus.jsx:59
-#: src/admin/Settings.jsx:95
+#: src/admin/Settings.jsx:96
 msgid "Status"
 msgstr ""
 
 #: includes/admin/class-pressprimer-flashcards-decks-list-table.php:71
-#: src/admin/DeckEditor.jsx:831
-#: src/admin/DeckEditor.jsx:838
+#: src/admin/DeckEditor.jsx:889
+#: src/admin/DeckEditor.jsx:896
 msgid "Shortcode"
 msgstr ""
 
@@ -440,7 +440,7 @@ msgid "Duplicate"
 msgstr ""
 
 #: includes/admin/class-pressprimer-flashcards-decks-list-table.php:211
-#: src/admin/DeckEditor.jsx:683
+#: src/admin/DeckEditor.jsx:691
 #: src/admin/ExportModal.jsx:47
 msgid "Export"
 msgstr ""
@@ -516,7 +516,7 @@ msgid "Add between 1 and %d cards at a time."
 msgstr ""
 
 #: includes/api/class-pressprimer-flashcards-rest-decks-controller.php:496
-#: includes/api/class-pressprimer-flashcards-rest-study-controller.php:336
+#: includes/api/class-pressprimer-flashcards-rest-study-controller.php:339
 #: includes/services/class-pressprimer-flashcards-lessons.php:212
 msgid "Deck not found."
 msgstr ""
@@ -595,19 +595,19 @@ msgstr ""
 msgid "The card could not be saved."
 msgstr ""
 
-#: includes/models/class-pressprimer-flashcards-deck.php:170
-#: includes/models/class-pressprimer-flashcards-deck.php:197
+#: includes/models/class-pressprimer-flashcards-deck.php:191
+#: includes/models/class-pressprimer-flashcards-deck.php:218
 msgid "The deck could not be saved."
 msgstr ""
 
 #. translators: %s: deck title
-#: includes/models/class-pressprimer-flashcards-deck.php:304
+#: includes/models/class-pressprimer-flashcards-deck.php:367
 #, php-format
 msgid "%s (Copy)"
 msgstr ""
 
-#: includes/models/class-pressprimer-flashcards-deck.php:365
-#: src/admin/DeckEditor.jsx:561
+#: includes/models/class-pressprimer-flashcards-deck.php:432
+#: src/admin/DeckEditor.jsx:569
 msgid "Give the deck a title."
 msgstr ""
 
@@ -787,7 +787,7 @@ msgid "Largest request"
 msgstr ""
 
 #: includes/services/class-pressprimer-flashcards-status.php:76
-#: src/admin/Settings.jsx:90
+#: src/admin/Settings.jsx:91
 msgid "Integrations"
 msgstr ""
 
@@ -902,35 +902,35 @@ msgstr ""
 msgid "Lesson"
 msgstr ""
 
-#: includes/utilities/class-pressprimer-flashcards-settings.php:67
+#: includes/utilities/class-pressprimer-flashcards-settings.php:68
 msgid "Your site’s font"
 msgstr ""
 
-#: includes/utilities/class-pressprimer-flashcards-settings.php:71
+#: includes/utilities/class-pressprimer-flashcards-settings.php:72
 msgid "Georgia (Serif)"
 msgstr ""
 
-#: includes/utilities/class-pressprimer-flashcards-settings.php:75
+#: includes/utilities/class-pressprimer-flashcards-settings.php:76
 msgid "Palatino (Serif)"
 msgstr ""
 
-#: includes/utilities/class-pressprimer-flashcards-settings.php:79
+#: includes/utilities/class-pressprimer-flashcards-settings.php:80
 msgid "Arial (Sans-serif)"
 msgstr ""
 
-#: includes/utilities/class-pressprimer-flashcards-settings.php:83
+#: includes/utilities/class-pressprimer-flashcards-settings.php:84
 msgid "Verdana (Sans-serif)"
 msgstr ""
 
-#: includes/utilities/class-pressprimer-flashcards-settings.php:87
+#: includes/utilities/class-pressprimer-flashcards-settings.php:88
 msgid "Tahoma (Sans-serif)"
 msgstr ""
 
-#: includes/utilities/class-pressprimer-flashcards-settings.php:91
+#: includes/utilities/class-pressprimer-flashcards-settings.php:92
 msgid "Trebuchet MS (Sans-serif)"
 msgstr ""
 
-#: includes/utilities/class-pressprimer-flashcards-settings.php:95
+#: includes/utilities/class-pressprimer-flashcards-settings.php:96
 msgid "Courier New (Monospace)"
 msgstr ""
 
@@ -1077,7 +1077,7 @@ msgid "No cards found. Choose a JSON or XML file exported from this plugin, or a
 msgstr ""
 
 #: src/admin/AddManyModal.jsx:109
-#: src/admin/DeckEditor.jsx:649
+#: src/admin/DeckEditor.jsx:657
 msgid "Add Many Cards"
 msgstr ""
 
@@ -1223,7 +1223,7 @@ msgid "Draft Cards"
 msgstr ""
 
 #: src/admin/AiModal.jsx:154
-#: src/admin/DeckEditor.jsx:672
+#: src/admin/DeckEditor.jsx:680
 msgid "Draft with AI"
 msgstr ""
 
@@ -1294,6 +1294,16 @@ msgstr ""
 msgid "What you enter here and the fronts of the cards in this deck are sent to %s."
 msgstr ""
 
+#: src/admin/ButtonLabels.jsx:30
+msgid "Write your own text, or leave a field empty to keep the text shown in gray. The buttons keep their order, color and meaning."
+msgstr ""
+
+#. translators: %s: usual text of a button, such as Again
+#: src/admin/ButtonLabels.jsx:46
+#, js-format
+msgid "Text for “%s”"
+msgstr ""
+
 #: src/admin/CardEditor.jsx:54
 msgid "All Cards"
 msgstr ""
@@ -1319,13 +1329,13 @@ msgid "Create New Card"
 msgstr ""
 
 #: src/admin/CardEditor.jsx:164
-#: src/admin/DeckEditor.jsx:501
+#: src/admin/DeckEditor.jsx:508
 #: src/player/Card.jsx:189
 msgid "Question"
 msgstr ""
 
 #: src/admin/CardEditor.jsx:167
-#: src/admin/DeckEditor.jsx:502
+#: src/admin/DeckEditor.jsx:509
 #: src/player/Card.jsx:195
 msgid "Answer"
 msgstr ""
@@ -1411,7 +1421,7 @@ msgid "Choose or type a tag"
 msgstr ""
 
 #: src/admin/CardPreview.jsx:34
-#: src/player/Player.jsx:945
+#: src/player/Player.jsx:1038
 msgid "Flip"
 msgstr ""
 
@@ -1550,158 +1560,179 @@ msgstr ""
 msgid "Dismiss"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:287
+#: src/admin/DeckEditor.jsx:294
 msgid "All Decks"
 msgstr ""
 
 #. translators: %d: number of cards
-#: src/admin/DeckEditor.jsx:322
+#: src/admin/DeckEditor.jsx:329
 #, js-format
 msgid "%d card added. Save the deck to keep it."
 msgid_plural "%d cards added. Save the deck to keep them."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/DeckEditor.jsx:352
+#: src/admin/DeckEditor.jsx:359
 msgid "Add a back to this card, or remove it."
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:356
+#: src/admin/DeckEditor.jsx:363
 msgid "Add a front to this card, or remove it."
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:469
+#: src/admin/DeckEditor.jsx:476
 msgid "Deck saved."
 msgstr ""
 
 #. translators: %s: reason
-#: src/admin/DeckEditor.jsx:474
+#: src/admin/DeckEditor.jsx:481
 #, js-format
 msgid "Not everything was saved. %s"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:506
+#: src/admin/DeckEditor.jsx:514
 msgid "Save Deck"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:518
+#: src/admin/DeckEditor.jsx:526
 msgid "Edit Deck"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:519
+#: src/admin/DeckEditor.jsx:527
 msgid "Create New Deck"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:547
+#: src/admin/DeckEditor.jsx:555
 msgid "Enter deck title"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:569
+#: src/admin/DeckEditor.jsx:577
 msgid "Learners see this on the deck’s start screen. Say what the deck covers and who it is for."
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:582
+#: src/admin/DeckEditor.jsx:590
 msgid "Shown to learners before they start (optional)"
 msgstr ""
 
 #. translators: %d: number of cards
-#: src/admin/DeckEditor.jsx:600
+#: src/admin/DeckEditor.jsx:608
 #: src/player/MyDecks.jsx:140
-#: src/player/Player.jsx:698
+#: src/player/Player.jsx:756
 #, js-format
 msgid "%d card"
 msgid_plural "%d cards"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/DeckEditor.jsx:609
+#: src/admin/DeckEditor.jsx:617
 msgid "Adding cards"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:613
+#: src/admin/DeckEditor.jsx:621
 msgid "Type cards below, reuse ones from your library, or add many at once from a list or file. A card can be in several decks. Editing it changes it in all of them."
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:623
-#: src/admin/DeckEditor.jsx:627
+#: src/admin/DeckEditor.jsx:631
+#: src/admin/DeckEditor.jsx:635
 msgid "Find a card"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:640
+#: src/admin/DeckEditor.jsx:648
 #: src/admin/LibraryModal.jsx:59
 msgid "Add from Library"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:658
+#: src/admin/DeckEditor.jsx:666
 #: src/admin/QuizBankModal.jsx:95
 msgid "Add from Quiz Bank"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:688
+#: src/admin/DeckEditor.jsx:696
 msgid "To draft cards with AI, add an OpenAI or Anthropic API key."
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:695
+#: src/admin/DeckEditor.jsx:703
 msgid "Add a Key"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:701
+#: src/admin/DeckEditor.jsx:709
 msgid "Press Enter to go to the back, and Enter again for the next card. Shift+Enter starts a new line."
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:721
+#: src/admin/DeckEditor.jsx:729
 msgid "Collapse All"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:725
+#: src/admin/DeckEditor.jsx:733
 msgid "Expand All"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:751
+#: src/admin/DeckEditor.jsx:759
 msgid "No cards match."
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:770
+#: src/admin/DeckEditor.jsx:778
 msgid "Only published decks can be studied by everyone. Pages that show a deck stay empty for visitors until you publish it."
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:796
-#: src/admin/DeckEditor.jsx:803
+#: src/admin/DeckEditor.jsx:804
+#: src/admin/DeckEditor.jsx:811
 msgid "Study mode"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:797
+#: src/admin/DeckEditor.jsx:805
 msgid "Decides what learners do after they see an answer. Changing it later keeps their progress."
 msgstr ""
 
 #. translators: %s: name of the site's choice
 #. translators: %s: theme name
-#: src/admin/DeckEditor.jsx:814
+#: src/admin/DeckEditor.jsx:822
 #: src/admin/ThemePicker.jsx:22
 #, js-format
 msgid "Site default (%s)"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:832
+#: src/admin/DeckEditor.jsx:841
+msgid "Button text"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:853
+msgid "Shuffle cards"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:854
+msgid "Shows the cards in a new random order each time. Learners can turn this on or off on the start screen."
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:861
+#: src/player/Player.jsx:822
+msgid "Swap sides"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:862
+msgid "Shows the back first and asks for the front, for example the meaning before the word. Learners can turn this on or off on the start screen."
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:890
 msgid "Paste this into any page, post or lesson to show the deck. In the block editor you can use the Flashcard Deck block instead."
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:847
+#: src/admin/DeckEditor.jsx:905
 msgid "Save the deck to get its shortcode."
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:872
-#: src/admin/DeckEditor.jsx:875
-#: src/admin/Settings.jsx:218
-#: src/admin/Settings.jsx:228
+#: src/admin/DeckEditor.jsx:932
+#: src/admin/DeckEditor.jsx:935
+#: src/admin/Settings.jsx:257
+#: src/admin/Settings.jsx:267
 msgid "Accent color"
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:879
+#: src/admin/DeckEditor.jsx:939
 msgid "Used for buttons and highlights in this deck. Leave it empty to use the site’s color."
 msgstr ""
 
-#: src/admin/DeckEditor.jsx:899
+#: src/admin/DeckEditor.jsx:959
 msgid "Site default"
 msgstr ""
 
@@ -2141,7 +2172,7 @@ msgstr ""
 #: src/admin/Reports.jsx:277
 #: src/player/Lesson.jsx:41
 #: src/player/MyDecks.jsx:107
-#: src/player/Player.jsx:209
+#: src/player/Player.jsx:254
 msgid "Try again"
 msgstr ""
 
@@ -2177,124 +2208,142 @@ msgstr ""
 msgid "Math"
 msgstr ""
 
-#: src/admin/Settings.jsx:67
+#: src/admin/Settings.jsx:68
 msgid "Settings saved."
 msgstr ""
 
-#: src/admin/Settings.jsx:80
+#: src/admin/Settings.jsx:81
 msgid "General"
 msgstr ""
 
-#: src/admin/Settings.jsx:85
+#: src/admin/Settings.jsx:86
 msgid "Appearance"
 msgstr ""
 
-#: src/admin/Settings.jsx:100
+#: src/admin/Settings.jsx:101
 msgid "Advanced"
 msgstr ""
 
-#: src/admin/Settings.jsx:108
+#: src/admin/Settings.jsx:109
 msgid "Flashcards Settings"
 msgstr ""
 
-#: src/admin/Settings.jsx:109
+#: src/admin/Settings.jsx:110
 msgid "Set the defaults for every deck and choose what happens to your data."
 msgstr ""
 
-#: src/admin/Settings.jsx:133
-#: src/admin/Settings.jsx:142
+#: src/admin/Settings.jsx:134
+#: src/admin/Settings.jsx:143
 msgid "Study Mode"
 msgstr ""
 
-#: src/admin/Settings.jsx:136
+#: src/admin/Settings.jsx:137
 msgid "What learners do after they see an answer. A deck can choose its own mode."
 msgstr ""
 
-#: src/admin/Settings.jsx:153
+#: src/admin/Settings.jsx:154
+msgid "Answer Buttons"
+msgstr ""
+
+#: src/admin/Settings.jsx:160
+msgid "A deck can have its own text for these. Cards only has no answer buttons."
+msgstr ""
+
+#: src/admin/Settings.jsx:168
+#: src/admin/studyModes.js:17
+msgid "Right or wrong"
+msgstr ""
+
+#: src/admin/Settings.jsx:175
+#: src/admin/studyModes.js:25
+msgid "Spaced practice"
+msgstr ""
+
+#: src/admin/Settings.jsx:192
 msgid "Spaced Practice"
 msgstr ""
 
-#: src/admin/Settings.jsx:159
-#: src/admin/Settings.jsx:169
+#: src/admin/Settings.jsx:198
+#: src/admin/Settings.jsx:208
 msgid "New cards in each review session"
 msgstr ""
 
-#: src/admin/Settings.jsx:163
+#: src/admin/Settings.jsx:202
 msgid "A lower number keeps daily reviews short, because every new card comes back several times in its first weeks. 20 suits most learners."
 msgstr ""
 
-#: src/admin/Settings.jsx:188
+#: src/admin/Settings.jsx:227
 msgid "Cards that are due always appear. This limits how many unseen cards join them. Decks in other study modes always show every card."
 msgstr ""
 
-#: src/admin/Settings.jsx:198
+#: src/admin/Settings.jsx:237
 msgid "Card Design"
 msgstr ""
 
-#: src/admin/Settings.jsx:204
+#: src/admin/Settings.jsx:243
 msgid "Used by every deck and the My Decks block. A deck can still choose its own theme and accent color."
 msgstr ""
 
-#: src/admin/Settings.jsx:222
+#: src/admin/Settings.jsx:261
 msgid "Used for buttons and highlights. Choose one that stands out from the theme’s background."
 msgstr ""
 
-#: src/admin/Settings.jsx:253
+#: src/admin/Settings.jsx:292
 msgid "Reset to Default"
 msgstr ""
 
-#: src/admin/Settings.jsx:260
-#: src/admin/Settings.jsx:290
+#: src/admin/Settings.jsx:299
+#: src/admin/Settings.jsx:329
 msgid "From the theme"
 msgstr ""
 
-#: src/admin/Settings.jsx:268
-#: src/admin/Settings.jsx:278
+#: src/admin/Settings.jsx:307
+#: src/admin/Settings.jsx:317
 msgid "Font"
 msgstr ""
 
-#: src/admin/Settings.jsx:272
+#: src/admin/Settings.jsx:311
 msgid "These fonts are already on your visitors’ devices, so pages don’t get slower. From the theme keeps the font each card theme was designed with."
 msgstr ""
 
-#: src/admin/Settings.jsx:319
-#: src/admin/Settings.jsx:329
+#: src/admin/Settings.jsx:358
+#: src/admin/Settings.jsx:368
 msgid "Text size"
 msgstr ""
 
-#: src/admin/Settings.jsx:323
+#: src/admin/Settings.jsx:362
 msgid "Larger text helps on phones and for younger learners. Long answers scroll inside the card."
 msgstr ""
 
 #. translators: %d: number of pixels
-#: src/admin/Settings.jsx:348
+#: src/admin/Settings.jsx:387
 #, js-format
 msgid "%d px (default)"
 msgstr ""
 
 #. translators: %d: number of pixels
-#: src/admin/Settings.jsx:356
+#: src/admin/Settings.jsx:395
 #, js-format
 msgid "%d px"
 msgstr ""
 
-#: src/admin/Settings.jsx:373
+#: src/admin/Settings.jsx:412
 msgid "Short questions are always shown larger. Everything grows or shrinks together."
 msgstr ""
 
-#: src/admin/Settings.jsx:390
+#: src/admin/Settings.jsx:429
 msgid "What does a cell use to make energy?"
 msgstr ""
 
-#: src/admin/Settings.jsx:394
+#: src/admin/Settings.jsx:433
 msgid "Mitochondria"
 msgstr ""
 
-#: src/admin/Settings.jsx:398
+#: src/admin/Settings.jsx:437
 msgid "They turn sugar and oxygen into energy the cell can use."
 msgstr ""
 
-#: src/admin/Settings.jsx:434
+#: src/admin/Settings.jsx:473
 msgid "Save Settings"
 msgstr ""
 
@@ -2350,16 +2399,8 @@ msgstr ""
 msgid "Learners flip through the cards. Nothing to answer and no schedule."
 msgstr ""
 
-#: src/admin/studyModes.js:17
-msgid "Right or wrong"
-msgstr ""
-
 #: src/admin/studyModes.js:18
 msgid "After each answer, learners choose Got it or Missed it. They see a score at the end and can go over the ones they missed."
-msgstr ""
-
-#: src/admin/studyModes.js:25
-msgid "Spaced practice"
 msgstr ""
 
 #: src/admin/studyModes.js:26
@@ -2467,7 +2508,7 @@ msgid "Close Tour"
 msgstr ""
 
 #: src/admin/Tour.jsx:345
-#: src/player/Player.jsx:956
+#: src/player/Player.jsx:1049
 msgid "Next"
 msgstr ""
 
@@ -2688,64 +2729,40 @@ msgstr ""
 msgid "Caught up"
 msgstr ""
 
-#: src/player/Player.jsx:51
+#: src/player/Player.jsx:65
 msgid "No problem. You’ll see this card again soon."
 msgstr ""
 
 #. translators: %s: a length of time, such as 1 month
-#: src/player/Player.jsx:60
+#: src/player/Player.jsx:74
 #, js-format
 msgid "Mastered! Back in %s."
 msgstr ""
 
 #. translators: %s: a length of time, such as 3 days
-#: src/player/Player.jsx:67
+#: src/player/Player.jsx:81
 #, js-format
 msgid "Got it. Back in %s."
 msgstr ""
 
 #. translators: %d: number of cards
-#: src/player/Player.jsx:75
+#: src/player/Player.jsx:114
 #, js-format
 msgid "Study the %d you missed"
 msgid_plural "Study the %d you missed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/player/Player.jsx:203
+#: src/player/Player.jsx:248
 msgid "These flashcards could not be loaded."
 msgstr ""
 
-#: src/player/Player.jsx:220
+#: src/player/Player.jsx:265
 msgid "Loading flashcards…"
 msgstr ""
 
-#: src/player/Player.jsx:552
-msgid "Again"
-msgstr ""
-
-#: src/player/Player.jsx:553
-msgid "Hard"
-msgstr ""
-
-#: src/player/Player.jsx:554
-msgid "Good"
-msgstr ""
-
-#: src/player/Player.jsx:555
-msgid "Easy"
-msgstr ""
-
-#: src/player/Player.jsx:558
-msgid "Missed it"
-msgstr ""
-
-#: src/player/Player.jsx:559
-msgid "Got it"
-msgstr ""
-
 #. translators: %d: number of cards
-#: src/player/Player.jsx:566
+#: src/player/Player.jsx:624
 #, js-format
 msgid "%d card left"
 msgid_plural "%d cards left"
@@ -2753,104 +2770,112 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: card number, 2: number of cards
-#: src/player/Player.jsx:576
+#: src/player/Player.jsx:634
 #, js-format
 msgid "Card %1$d of %2$d"
 msgstr ""
 
-#: src/player/Player.jsx:594
+#: src/player/Player.jsx:652
 msgid "Some answers were not saved."
 msgstr ""
 
-#: src/player/Player.jsx:599
+#: src/player/Player.jsx:657
 msgid "Save again"
 msgstr ""
 
-#: src/player/Player.jsx:608
+#: src/player/Player.jsx:666
 msgid "All my decks"
 msgstr ""
 
-#: src/player/Player.jsx:631
+#: src/player/Player.jsx:689
 msgid "You studied this deck before you logged in. Add that progress to your account?"
 msgstr ""
 
-#: src/player/Player.jsx:640
+#: src/player/Player.jsx:698
 msgid "Add it"
 msgstr ""
 
-#: src/player/Player.jsx:646
+#: src/player/Player.jsx:704
 msgid "Discard it"
 msgstr ""
 
-#: src/player/Player.jsx:656
+#: src/player/Player.jsx:714
 msgid "This deck has no cards yet."
 msgstr ""
 
-#: src/player/Player.jsx:667
+#: src/player/Player.jsx:725
 msgid "Due"
 msgstr ""
 
-#: src/player/Player.jsx:676
+#: src/player/Player.jsx:734
 msgid "New"
 msgstr ""
 
-#: src/player/Player.jsx:685
+#: src/player/Player.jsx:743
 msgid "Day streak"
 msgstr ""
 
 #. translators: %d: number of cards
-#: src/player/Player.jsx:711
+#: src/player/Player.jsx:769
 #, js-format
 msgid "You know %d"
 msgid_plural "You know %d"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/player/Player.jsx:724
+#: src/player/Player.jsx:782
 msgid "You are caught up."
 msgstr ""
 
-#: src/player/Player.jsx:745
+#: src/player/Player.jsx:796
+msgid "Options"
+msgstr ""
+
+#: src/player/Player.jsx:809
+msgid "Shuffle"
+msgstr ""
+
+#: src/player/Player.jsx:838
 msgid "Start"
 msgstr ""
 
-#: src/player/Player.jsx:765
+#: src/player/Player.jsx:858
 msgid "Start review"
 msgstr ""
 
-#: src/player/Player.jsx:776
+#: src/player/Player.jsx:869
 msgid "Browse cards"
 msgstr ""
 
-#: src/player/Player.jsx:792
+#: src/player/Player.jsx:885
 msgid "End"
 msgstr ""
 
-#: src/player/Player.jsx:802
+#: src/player/Player.jsx:895
 msgid "Exit full screen"
 msgstr ""
 
-#: src/player/Player.jsx:806
+#: src/player/Player.jsx:899
 msgid "Full screen"
 msgstr ""
 
-#: src/player/Player.jsx:877
+#: src/player/Player.jsx:970
 msgid "Show answer"
 msgstr ""
 
-#: src/player/Player.jsx:888
+#: src/player/Player.jsx:981
 msgid "Did you know it?"
 msgstr ""
 
-#: src/player/Player.jsx:909
+#: src/player/Player.jsx:1002
 msgid "How well did you know it?"
 msgstr ""
 
-#: src/player/Player.jsx:942
+#: src/player/Player.jsx:1035
 msgid "Previous"
 msgstr ""
 
-#: src/player/Player.jsx:955
+#: src/player/Player.jsx:1048
 msgid "Finish"
 msgstr ""
 
@@ -2862,6 +2887,30 @@ msgstr ""
 
 #: src/player/Ring.jsx:59
 msgid "Mastered"
+msgstr ""
+
+#: src/shared/buttons.js:8
+msgid "Missed it"
+msgstr ""
+
+#: src/shared/buttons.js:9
+msgid "Got it"
+msgstr ""
+
+#: src/shared/buttons.js:10
+msgid "Again"
+msgstr ""
+
+#: src/shared/buttons.js:11
+msgid "Hard"
+msgstr ""
+
+#: src/shared/buttons.js:12
+msgid "Good"
+msgstr ""
+
+#: src/shared/buttons.js:13
+msgid "Easy"
 msgstr ""
 
 #: blocks/deck/block.json

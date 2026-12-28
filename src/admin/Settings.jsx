@@ -12,6 +12,7 @@ import {
 import AdvancedTab from './AdvancedTab';
 import { api, boot } from './api';
 import CardPreview from './CardPreview';
+import ButtonLabels from './ButtonLabels';
 import { Choices } from './ExportModal';
 import { WithHelp } from './Help';
 import IntegrationsTab from './IntegrationsTab';
@@ -150,6 +151,44 @@ export default function Settings() {
 								}
 							/>
 							<h3>
+								{ __(
+									'Answer Buttons',
+									'pressprimer-flashcards'
+								) }
+							</h3>
+							<p>
+								{ __(
+									'A deck can have its own text for these. Cards only has no answer buttons.',
+									'pressprimer-flashcards'
+								) }
+							</p>
+							{ [
+								[
+									'check',
+									__(
+										'Right or wrong',
+										'pressprimer-flashcards'
+									),
+								],
+								[
+									'spaced',
+									__(
+										'Spaced practice',
+										'pressprimer-flashcards'
+									),
+								],
+							].map( ( [ mode, label ] ) => (
+								<ButtonLabels
+									key={ mode }
+									mode={ mode }
+									label={ label }
+									value={ settings.button_labels }
+									onChange={ ( labels ) =>
+										change( { button_labels: labels } )
+									}
+								/>
+							) ) }
+							<h3 className="pressprimer-flashcards-next">
 								{ __(
 									'Spaced Practice',
 									'pressprimer-flashcards'
