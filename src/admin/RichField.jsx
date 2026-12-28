@@ -46,7 +46,7 @@ function caretOffset( element ) {
 	return range.toString().length;
 }
 
-function placeCaret( editor, element, offset ) {
+function placeCaret( element, offset ) {
 	const range = element.ownerDocument.createRange();
 	const walker = document.createTreeWalker(
 		element,
@@ -69,7 +69,10 @@ function placeCaret( editor, element, offset ) {
 		left -= length;
 	}
 
-	editor.selection.setRng( range );
+	const selection = element.ownerDocument.defaultView.getSelection();
+
+	selection.removeAllRanges();
+	selection.addRange( range );
 }
 
 function chooseImage( editor ) {
@@ -213,8 +216,15 @@ function RichField( { id, label, name, value, live, onChange, onEnter } ) {
 							caret = caretOffset( element );
 						}
 					} );
+					// It is not ready yet, but someone may be typing already.
+					created.on( 'SetContent', ( event ) => {
+						if ( event.initial && caret >= 0 ) {
+							placeCaret( element, caret );
+						}
+					} );
 					created.on( 'init', () => {
 						editor.current = created;
+						caret = caretOffset( element );
 
 						// Someone is already in the field. The focus event came
 						// before TinyMCE listened.
@@ -222,7 +232,7 @@ function RichField( { id, label, name, value, live, onChange, onEnter } ) {
 							created.fire( 'focusin' );
 
 							if ( caret >= 0 ) {
-								placeCaret( created, element, caret );
+								placeCaret( element, caret );
 							}
 						}
 
