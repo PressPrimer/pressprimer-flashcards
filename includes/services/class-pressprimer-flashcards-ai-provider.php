@@ -26,12 +26,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 abstract class PressPrimer_Flashcards_AI_Provider {
 
 	/**
-	 * Seconds to wait for cards
+	 * Seconds to wait for cards, as in PressPrimer Quiz
 	 *
 	 * @since 1.0.0
 	 * @var int
 	 */
-	const DRAFT_TIMEOUT = 180;
+	const DRAFT_TIMEOUT = 300;
+
+	/**
+	 * How often to try again after a short failure, as in PressPrimer Quiz
+	 *
+	 * @since 1.0.0
+	 * @var int
+	 */
+	const MAX_RETRIES = 2;
+
+	/**
+	 * Seconds to wait before trying again
+	 *
+	 * @since 1.0.0
+	 * @var int
+	 */
+	const RETRY_DELAY = 5;
 
 	/**
 	 * Seconds to wait for the list of models
@@ -104,7 +120,10 @@ abstract class PressPrimer_Flashcards_AI_Provider {
 	abstract protected function get_headers( $key );
 
 	/**
-	 * Send a request
+	 * Send a request, and for drafts try again when the provider fails briefly
+	 *
+	 * A timeout isn't tried again: the author has waited five minutes, and the
+	 * provider may bill for the lost answer.
 	 *
 	 * @since 1.0.0
 	 *
@@ -115,6 +134,51 @@ abstract class PressPrimer_Flashcards_AI_Provider {
 	 * @return array|WP_Error Decoded answer.
 	 */
 	protected function request( $url, $key, $body = null, array $headers = [] ) {
+		$answer = $this->send( $url, $key, $body, $headers );
+
+		for ( $retry = 0; $retry < self::MAX_RETRIES; $retry++ ) {
+			if ( null === $body || ! $this->is_brief( $answer ) ) {
+				break;
+			}
+
+			/**
+			 * Filters the seconds to wait before an AI request is tried again.
+			 *
+			 * @since 1.0.0
+			 *
+			 * @param int $seconds Seconds.
+			 */
+			sleep( absint( apply_filters( 'pressprimer_flashcards_ai_retry_delay', self::RETRY_DELAY ) ) );
+			$answer = $this->send( $url, $key, $body, $headers );
+		}
+
+		return $answer;
+	}
+
+	/**
+	 * Whether a failure may be over in a few seconds
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array|WP_Error $answer Answer to a request.
+	 * @return bool
+	 */
+	private function is_brief( $answer ) {
+		return is_wp_error( $answer ) && in_array( $answer->get_error_code(), [ 'pressprimer_flashcards_ai_down', 'pressprimer_flashcards_ai_connection' ], true );
+	}
+
+	/**
+	 * Send a request once
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string     $url     Address.
+	 * @param string     $key     API key.
+	 * @param array|null $body    Body to post; null to only read.
+	 * @param array      $headers More headers.
+	 * @return array|WP_Error Decoded answer.
+	 */
+	private function send( $url, $key, $body, array $headers ) {
 		$response = wp_remote_request(
 			$url,
 			[
@@ -177,8 +241,12 @@ abstract class PressPrimer_Flashcards_AI_Provider {
 			return self::error( 'timeout' );
 		}
 
-		if ( 429 === $status || $status >= 500 ) {
+		if ( 429 === $status ) {
 			return self::error( 'busy' );
+		}
+
+		if ( $status >= 500 ) {
+			return self::error( 'down' );
 		}
 
 		$message = isset( $error['message'] ) && is_string( $error['message'] ) ? sanitize_text_field( $error['message'] ) : '';
@@ -214,6 +282,7 @@ abstract class PressPrimer_Flashcards_AI_Provider {
 	public static function error( $kind, $message = '' ) {
 		$messages = [
 			'busy'       => __( 'The AI service is busy. Wait a moment and try again.', 'pressprimer-flashcards' ),
+			'down'       => __( 'The AI service has a problem right now. Try again in a few minutes.', 'pressprimer-flashcards' ),
 			'timeout'    => __( 'The AI took too long to answer. Try fewer cards or a shorter text.', 'pressprimer-flashcards' ),
 			'too_long'   => __( 'That is too much for one request. Try fewer cards or a shorter text.', 'pressprimer-flashcards' ),
 			'refused'    => __( 'The AI declined to write cards about this. Try other text or another topic.', 'pressprimer-flashcards' ),

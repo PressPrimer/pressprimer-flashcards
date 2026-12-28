@@ -8,6 +8,7 @@
  */
 
 add_filter( 'pre_wp_mail', '__return_false' );
+add_filter( 'pressprimer_flashcards_ai_retry_delay', '__return_zero' );
 add_filter(
 	'pre_http_request',
 	static function ( $response, $args, $url ) {
@@ -46,6 +47,12 @@ function tests_ai_answer( $provider, $args, $url ) {
 			'filename' => null,
 		];
 	};
+
+	// Fail this many times first.
+	if ( ! empty( $GLOBALS['tests_ai_down'] ) ) {
+		--$GLOBALS['tests_ai_down'];
+		return $answer( 503, '' );
+	}
 
 	if ( isset( $GLOBALS['tests_ai'] ) ) {
 		return is_wp_error( $GLOBALS['tests_ai'] ) ? $GLOBALS['tests_ai'] : $answer( ...$GLOBALS['tests_ai'] );

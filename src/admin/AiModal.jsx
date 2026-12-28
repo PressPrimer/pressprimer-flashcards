@@ -260,7 +260,7 @@ export default function AiModal( {
 				<Spin
 					spinning={ waiting }
 					tip={ __(
-						'Writing cards. This can take a minute.',
+						'Writing cards. This may take a few minutes for long texts.',
 						'pressprimer-flashcards'
 					) }
 				>

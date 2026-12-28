@@ -500,7 +500,7 @@ $cases = [
 	'other'        => [ [ 403, [ 'error' => [ 'message' => 'Project proj_1 not allowed' ] ] ], $away ],
 	'unreachable'  => [ new WP_Error( 'http_request_failed', 'cURL error 6: Could not resolve host' ), $away ],
 	'busy'         => [ [ 429, [ 'error' => [ 'type' => 'rate_limit' ] ] ], 'The AI service is busy. Wait a moment and try again.' ],
-	'overloaded'   => [ [ 529, 'not JSON' ], 'The AI service is busy. Wait a moment and try again.' ],
+	'overloaded'   => [ [ 529, 'not JSON' ], 'The AI service has a problem right now. Try again in a few minutes.' ],
 	'slow'         => [ new WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' ), 'The AI took too long to answer. Try fewer cards or a shorter text.' ],
 	'cut off'      => [ [ 200, [ 'status' => 'incomplete', 'incomplete_details' => [ 'reason' => 'max_output_tokens' ] ] ], 'That is too much for one request. Try fewer cards or a shorter text.' ],
 	'filtered'     => [ [ 200, [ 'status' => 'incomplete', 'incomplete_details' => [ 'reason' => 'content_filter' ] ] ], 'The AI declined to write cards about this. Try other text or another topic.' ],
@@ -511,12 +511,15 @@ $cases = [
 foreach ( $cases as $label => list( $answer, $message ) ) {
 	$GLOBALS['tests_ai'] = $answer;
 	$check( "AI problem: $label", $message, $send()[1]['message'] ?? null );
+	$check( "tries: $label", in_array( $label, [ 'unreachable', 'overloaded' ], true ) ? 3 : 1, count( $GLOBALS['tests_ai_sent'] ) );
 }
 $GLOBALS['tests_ai'] = $cases['billing'][0];
 $check( 'administrators read the reason', 'Your OpenAI account is out of credit or has a billing problem.', $send( [], $admin )[1]['message'] );
 $GLOBALS['tests_ai'] = $cases['busy'][0];
 $check( 'a key is kept when the provider is only busy', [ 200, 'The AI service is busy. Wait a moment and try again.' ], [ $call( 'POST', '/ai/key', [ 'provider' => 'openai', 'key' => $key ], $admin )[0], $call( 'POST', '/ai/key', [ 'provider' => 'openai', 'key' => $key ], $admin )[1]['problem'] ] );
 unset( $GLOBALS['tests_ai'] );
+$GLOBALS['tests_ai_down'] = 2;
+$check( 'works on the third try', [ 200, 3, 300 ], [ $send( [], $admin )[0], count( $GLOBALS['tests_ai_sent'] ), end( $GLOBALS['tests_ai_sent'] )[1]['timeout'] ] );
 $check( 'failures cost no cards', $used, $usage::get_month( $teacher ) );
 
 // AI: drafting with Anthropic.
