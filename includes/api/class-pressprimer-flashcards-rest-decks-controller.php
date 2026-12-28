@@ -141,17 +141,27 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param WP_REST_Request $request Request.
+	 * @param WP_REST_Request $request Request. With `include`, a list of ids,
+	 *                                 those decks come back instead of a search.
 	 * @return WP_REST_Response
 	 */
 	public function get_deck_options( $request ) {
-		$decks = PressPrimer_Flashcards_Deck::query(
-			[
-				'status'   => 'published',
-				'search'   => PressPrimer_Flashcards_Deck::plain_text( sanitize_text_field( (string) $request['search'] ) ),
-				'per_page' => 50,
-			]
-		);
+		if ( $request['include'] ) {
+			$decks = array_filter(
+				array_map( [ PressPrimer_Flashcards_Deck::class, 'get' ], array_slice( wp_parse_id_list( $request['include'] ), 0, 100 ) ),
+				static function ( $deck ) {
+					return $deck && 'published' === $deck['status'];
+				}
+			);
+		} else {
+			$decks = PressPrimer_Flashcards_Deck::query(
+				[
+					'status'   => 'published',
+					'search'   => PressPrimer_Flashcards_Deck::plain_text( sanitize_text_field( (string) $request['search'] ) ),
+					'per_page' => 50,
+				]
+			)['items'];
+		}
 
 		return rest_ensure_response(
 			array_map(
@@ -161,7 +171,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 						'title' => $deck['title'],
 					];
 				},
-				$decks['items']
+				array_values( $decks )
 			)
 		);
 	}

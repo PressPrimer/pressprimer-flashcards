@@ -32,12 +32,14 @@ function guestSummary() {
 }
 
 /**
- * The decks a learner has started, with what is due.
+ * Decks with the learner's progress and what is due.
  *
- * @param {Object} props
- * @param {string} props.theme Theme id.
+ * @param {Object}   props
+ * @param {string}   props.theme  Theme id.
+ * @param {Object[]} props.chosen Decks to list. When empty, the ones the
+ *                                learner has started.
  */
-export default function MyDecks( { theme } ) {
+export default function MyDecks( { theme, chosen } ) {
 	const [ summary, setSummary ] = useState( null );
 	const [ failed, setFailed ] = useState( false );
 	const [ open, setOpen ] = useState( 0 );
@@ -77,11 +79,27 @@ export default function MyDecks( { theme } ) {
 		);
 	}
 
+	const decks = ! chosen.length
+		? summary?.decks
+		: chosen.map( ( deck ) => {
+				const started = summary?.decks.find(
+					( { id } ) => id === deck.id
+				);
+
+				return started
+					? { ...started, ...deck }
+					: { ...deck, due: 0, mastered: 0, isNew: true };
+		  } );
+
 	return (
 		<Frame theme={ theme }>
 			<div className="my-decks">
 				<div className="my-decks-head">
-					<h2>{ __( 'My decks', 'pressprimer-flashcards' ) }</h2>
+					<h2>
+						{ chosen.length
+							? __( 'Flashcard decks', 'pressprimer-flashcards' )
+							: __( 'My decks', 'pressprimer-flashcards' ) }
+					</h2>
 					{ summary && summary.streak > 1 && (
 						<p className="streak">
 							{ sprintf(
@@ -108,7 +126,7 @@ export default function MyDecks( { theme } ) {
 						</button>
 					</div>
 				) }
-				{ summary && ! failed && summary.decks.length === 0 && (
+				{ summary && ! failed && decks.length === 0 && (
 					<p>
 						{ __(
 							'Decks appear here once you start studying them.',
@@ -118,7 +136,7 @@ export default function MyDecks( { theme } ) {
 				) }
 				{ summary && ! failed && (
 					<ul>
-						{ summary.decks.map( ( deck ) => (
+						{ decks.map( ( deck ) => (
 							<li key={ deck.id }>
 								<button
 									className="deck-row"
@@ -147,7 +165,15 @@ export default function MyDecks( { theme } ) {
 											) }
 										</span>
 									</span>
-									{ deck.mode === 'check' && (
+									{ deck.isNew && (
+										<span className="due">
+											{ __(
+												'Not started',
+												'pressprimer-flashcards'
+											) }
+										</span>
+									) }
+									{ ! deck.isNew && deck.mode === 'check' && (
 										<span className="due">
 											{ sprintf(
 												/* translators: 1: cards they know, 2: cards in the deck */
@@ -160,28 +186,29 @@ export default function MyDecks( { theme } ) {
 											) }
 										</span>
 									) }
-									{ deck.mode === 'spaced' && (
-										<span
-											className="due"
-											data-due={
-												deck.due > 0 || undefined
-											}
-										>
-											{ deck.due > 0
-												? sprintf(
-														/* translators: %d: number of cards */
-														__(
-															'%d due',
+									{ ! deck.isNew &&
+										deck.mode === 'spaced' && (
+											<span
+												className="due"
+												data-due={
+													deck.due > 0 || undefined
+												}
+											>
+												{ deck.due > 0
+													? sprintf(
+															/* translators: %d: number of cards */
+															__(
+																'%d due',
+																'pressprimer-flashcards'
+															),
+															deck.due
+													  )
+													: __(
+															'Caught up',
 															'pressprimer-flashcards'
-														),
-														deck.due
-												  )
-												: __(
-														'Caught up',
-														'pressprimer-flashcards'
-												  ) }
-										</span>
-									) }
+													  ) }
+											</span>
+										) }
 								</button>
 							</li>
 						) ) }

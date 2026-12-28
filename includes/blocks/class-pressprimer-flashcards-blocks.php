@@ -34,7 +34,7 @@ class PressPrimer_Flashcards_Blocks {
 				return self::wrap( PressPrimer_Flashcards_Frontend::render_deck( absint( $attributes['deckId'] ), $attributes['theme'] ) );
 			},
 			'my-decks' => static function ( $attributes ) {
-				return self::wrap( PressPrimer_Flashcards_Frontend::render_my_decks( $attributes['theme'] ) );
+				return self::wrap( PressPrimer_Flashcards_Frontend::render_my_decks( $attributes['theme'], $attributes['decks'] ) );
 			},
 		];
 

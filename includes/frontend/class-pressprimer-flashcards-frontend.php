@@ -29,16 +29,16 @@ class PressPrimer_Flashcards_Frontend {
 	 * What render_deck() and render_my_decks() can return, for wp_kses()
 	 */
 	const ALLOWED_HTML = [
-		'div'      => [
+		'div' => [
 			'class'       => true,
 			'data-view'   => true,
 			'data-deck'   => true,
 			'data-theme'  => true,
 			'data-lesson' => true,
 			'data-course' => true,
+			'data-decks'  => true,
 		],
-		'noscript' => [],
-		'p'        => [],
+		'p'   => [],
 	];
 
 	/**
@@ -152,7 +152,7 @@ class PressPrimer_Flashcards_Frontend {
 	}
 
 	/**
-	 * The My Decks shortcode: [pressprimer_flashcards_my_decks theme="bold"]
+	 * The My Decks shortcode: [pressprimer_flashcards_my_decks decks="12,15" theme="bold"]
 	 *
 	 * @since 1.0.0
 	 *
@@ -160,9 +160,16 @@ class PressPrimer_Flashcards_Frontend {
 	 * @return string
 	 */
 	public static function my_decks_shortcode( $atts ) {
-		$atts = shortcode_atts( [ 'theme' => '' ], $atts, 'pressprimer_flashcards_my_decks' );
+		$atts = shortcode_atts(
+			[
+				'decks' => '',
+				'theme' => '',
+			],
+			$atts,
+			'pressprimer_flashcards_my_decks'
+		);
 
-		return self::render_my_decks( sanitize_key( $atts['theme'] ) );
+		return self::render_my_decks( sanitize_key( $atts['theme'] ), wp_parse_id_list( $atts['decks'] ) );
 	}
 
 	/**
@@ -190,19 +197,48 @@ class PressPrimer_Flashcards_Frontend {
 	}
 
 	/**
-	 * Render the learner's own decks
+	 * Render a list of decks with the learner's own progress
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string $theme Theme id; empty uses the default.
+	 * @param string $theme    Theme id; empty uses the default.
+	 * @param int[]  $deck_ids Decks to list, in this order, whether or not the
+	 *                         learner has started them. Empty lists the ones
+	 *                         they have started.
 	 * @return string
 	 */
-	public static function render_my_decks( $theme = '' ) {
-		return self::container( 'my-decks', $theme ? $theme : PressPrimer_Flashcards_Settings::get( 'default_theme' ) );
+	public static function render_my_decks( $theme = '', array $deck_ids = [] ) {
+		$chosen = [];
+
+		foreach ( array_filter( wp_parse_id_list( $deck_ids ) ) as $deck_id ) {
+			$deck = PressPrimer_Flashcards_Deck::get( $deck_id );
+
+			if ( $deck && PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) ) {
+				$chosen[] = [
+					'id'    => $deck['id'],
+					'title' => $deck['title'],
+					'cards' => $deck['card_count'],
+					'mode'  => PressPrimer_Flashcards_Deck::get_study_mode( $deck ),
+				];
+			}
+		}
+
+		if ( $deck_ids && ! $chosen ) {
+			// Only people who can fix it are told that something is missing.
+			return current_user_can( 'edit_posts' )
+				? '<p>' . esc_html__( 'None of the chosen flashcard decks is published. Visitors see nothing here.', 'pressprimer-flashcards' ) . '</p>'
+				: '';
+		}
+
+		return self::container( 'my-decks', $theme ? $theme : PressPrimer_Flashcards_Settings::get( 'default_theme' ), 0, 0, 0, $chosen );
 	}
 
 	/**
 	 * Print a container for the player script
+	 *
+	 * The text shows only when the script has not started; container.css
+	 * holds it back for a moment. It is not in a noscript element, because
+	 * wp_kses() in WordPress 7.2 drops everything from there on.
 	 *
 	 * @since 1.0.0
 	 *
@@ -211,19 +247,21 @@ class PressPrimer_Flashcards_Frontend {
 	 * @param int    $deck_id   Deck id, for the deck view.
 	 * @param int    $lesson_id LMS lesson that the deck completes.
 	 * @param int    $course_id Course the lesson is shown in.
+	 * @param array  $decks     Chosen decks, for the my-decks view.
 	 * @return string
 	 */
-	private static function container( $view, $theme, $deck_id = 0, $lesson_id = 0, $course_id = 0 ) {
+	private static function container( $view, $theme, $deck_id = 0, $lesson_id = 0, $course_id = 0, array $decks = [] ) {
 		wp_enqueue_script( self::HANDLE );
 		wp_enqueue_style( self::HANDLE );
 
 		return sprintf(
-			'<div class="pressprimer-flashcards-player" data-view="%1$s" data-deck="%2$d" data-theme="%3$s" data-lesson="%4$d" data-course="%5$d"><noscript>%6$s</noscript></div>',
+			'<div class="pressprimer-flashcards-player" data-view="%1$s" data-deck="%2$d" data-theme="%3$s" data-lesson="%4$d" data-course="%5$d" data-decks="%6$s"><p>%7$s</p></div>',
 			esc_attr( $view ),
 			absint( $deck_id ),
 			esc_attr( isset( self::get_themes()[ $theme ] ) ? $theme : '' ),
 			absint( $lesson_id ),
 			absint( $course_id ),
+			esc_attr( wp_json_encode( $decks ) ),
 			esc_html__( 'Turn on JavaScript to study these flashcards.', 'pressprimer-flashcards' )
 		);
 	}

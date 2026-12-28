@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T13:49:25+00:00\n"
+"POT-Creation-Date: 2026-12-28T14:36:39+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: pressprimer-flashcards\n"
@@ -179,7 +179,7 @@ msgstr[1] ""
 
 #: includes/admin/class-pressprimer-flashcards-admin.php:61
 #: blocks/deck/index.js:61
-#: blocks/my-decks/index.js:13
+#: blocks/my-decks/index.js:67
 msgid "Flashcards"
 msgstr ""
 
@@ -510,18 +510,18 @@ msgid "AI isn’t available right now. Ask your site administrator."
 msgstr ""
 
 #. translators: %d: most cards that can be added at once
-#: includes/api/class-pressprimer-flashcards-rest-decks-controller.php:264
+#: includes/api/class-pressprimer-flashcards-rest-decks-controller.php:274
 #, php-format
 msgid "Add between 1 and %d cards at a time."
 msgstr ""
 
-#: includes/api/class-pressprimer-flashcards-rest-decks-controller.php:496
+#: includes/api/class-pressprimer-flashcards-rest-decks-controller.php:506
 #: includes/api/class-pressprimer-flashcards-rest-study-controller.php:339
 #: includes/services/class-pressprimer-flashcards-lessons.php:212
 msgid "Deck not found."
 msgstr ""
 
-#: includes/api/class-pressprimer-flashcards-rest-decks-controller.php:590
+#: includes/api/class-pressprimer-flashcards-rest-decks-controller.php:600
 msgid "Card not found."
 msgstr ""
 
@@ -560,11 +560,15 @@ msgstr ""
 msgid "Riso print"
 msgstr ""
 
-#: includes/frontend/class-pressprimer-flashcards-frontend.php:185
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:192
 msgid "This flashcard deck is not published or no longer exists. Visitors see nothing here."
 msgstr ""
 
-#: includes/frontend/class-pressprimer-flashcards-frontend.php:227
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:229
+msgid "None of the chosen flashcard decks is published. Visitors see nothing here."
+msgstr ""
+
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:265
 msgid "Turn on JavaScript to study these flashcards."
 msgstr ""
 
@@ -749,7 +753,7 @@ msgstr ""
 
 #: includes/services/class-pressprimer-flashcards-status.php:59
 #: blocks/deck/index.js:67
-#: blocks/my-decks/index.js:22
+#: blocks/my-decks/index.js:127
 #: src/admin/ThemePicker.jsx:32
 msgid "Theme"
 msgstr ""
@@ -968,20 +972,36 @@ msgstr ""
 msgid "Choose a published deck."
 msgstr ""
 
-#: blocks/my-decks/index.js:16
-msgid "You don’t choose decks here. Put decks on pages or in lessons with the Flashcard Deck block; the ones a learner has started show up in this list."
+#. translators: %d: deck id
+#: blocks/my-decks/index.js:59
+#, js-format
+msgid "Deck %d (not published)"
 msgstr ""
 
-#: blocks/my-decks/index.js:27
+#: blocks/my-decks/index.js:70
+msgid "Decks to show"
+msgstr ""
+
+#: blocks/my-decks/index.js:88
+msgid "Everyone sees the decks you add, in this order. With none, each learner sees the decks they have started."
+msgstr ""
+
+#. translators: %s: deck title
+#: blocks/my-decks/index.js:109
+#, js-format
+msgid "Remove %s"
+msgstr ""
+
+#: blocks/my-decks/index.js:132
 msgid "Default"
 msgstr ""
 
-#: blocks/my-decks/index.js:42
+#: blocks/my-decks/index.js:147
 msgid "My Flashcard Decks"
 msgstr ""
 
-#: blocks/my-decks/index.js:43
-msgid "Each learner sees the decks they have started. A deck is added when they study its first card, on any page."
+#: blocks/my-decks/index.js:151
+msgid "Each learner sees the decks they have started. To show certain decks to everyone, add them in the block settings."
 msgstr ""
 
 #: src/admin/Activity.jsx:59
@@ -1616,7 +1636,7 @@ msgstr ""
 
 #. translators: %d: number of cards
 #: src/admin/DeckEditor.jsx:608
-#: src/player/MyDecks.jsx:140
+#: src/player/MyDecks.jsx:158
 #: src/player/Player.jsx:756
 #, js-format
 msgid "%d card"
@@ -2171,7 +2191,7 @@ msgstr ""
 
 #: src/admin/Reports.jsx:277
 #: src/player/Lesson.jsx:41
-#: src/player/MyDecks.jsx:107
+#: src/player/MyDecks.jsx:125
 #: src/player/Player.jsx:254
 msgid "Try again"
 msgstr ""
@@ -2652,7 +2672,7 @@ msgstr ""
 
 #. translators: %d: number of days in a row
 #: src/player/Finish.jsx:123
-#: src/player/MyDecks.jsx:89
+#: src/player/MyDecks.jsx:107
 #, js-format
 msgid "%d days in a row"
 msgstr ""
@@ -2701,31 +2721,39 @@ msgstr[1] ""
 msgid "Finish a review to complete this lesson."
 msgstr ""
 
-#: src/player/MyDecks.jsx:84
-msgid "My decks"
+#: src/player/MyDecks.jsx:100
+msgid "Flashcard decks"
 msgstr ""
 
 #: src/player/MyDecks.jsx:101
+msgid "My decks"
+msgstr ""
+
+#: src/player/MyDecks.jsx:119
 msgid "Your decks could not be loaded."
 msgstr ""
 
-#: src/player/MyDecks.jsx:113
+#: src/player/MyDecks.jsx:131
 msgid "Decks appear here once you start studying them."
 msgstr ""
 
+#: src/player/MyDecks.jsx:170
+msgid "Not started"
+msgstr ""
+
 #. translators: 1: cards they know, 2: cards in the deck
-#: src/player/MyDecks.jsx:154
+#: src/player/MyDecks.jsx:180
 #, js-format
 msgid "You know %1$d of %2$d"
 msgstr ""
 
 #. translators: %d: number of cards
-#: src/player/MyDecks.jsx:173
+#: src/player/MyDecks.jsx:200
 #, js-format
 msgid "%d due"
 msgstr ""
 
-#: src/player/MyDecks.jsx:179
+#: src/player/MyDecks.jsx:206
 msgid "Caught up"
 msgstr ""
 
@@ -2948,5 +2976,5 @@ msgstr ""
 
 #: blocks/my-decks/block.json
 msgctxt "block description"
-msgid "Show each learner the decks they have started."
+msgid "List flashcard decks with each learner’s progress."
 msgstr ""

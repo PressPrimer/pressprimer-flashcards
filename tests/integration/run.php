@@ -172,6 +172,15 @@ $check( 'learner cannot list decks for the block', 403, $call( 'GET', '/deck-opt
 $check( 'block options', [ [ 'id' => $id, 'title' => 'Capitals' ] ], $call( 'GET', '/deck-options', [], $admin )[1] );
 wp_set_current_user( 0 );
 $check( 'shortcode', true, false !== strpos( do_shortcode( "[pressprimer_flashcards_deck id='{$id}' theme='bold']" ), "data-deck=\"{$id}\" data-theme=\"bold\"" ) );
+$list = do_shortcode( "[pressprimer_flashcards_my_decks decks='999999,{$id}, {$id}']" );
+$check( 'chosen decks, once each and only real ones', 1, preg_match_all( '/&quot;id&quot;:(\d+)/', $list, $listed ) );
+$check( 'the chosen deck', [ (string) $id ], $listed[1] );
+$check( 'chosen decks in the block', true, false !== strpos( do_blocks( "<!-- wp:pressprimer-flashcards/my-decks {\"decks\":[{$id}]} /-->" ), $list ) );
+// The order of attributes may change, but nothing may go missing.
+$kept = wp_kses( $list, PressPrimer_Flashcards_Frontend::ALLOWED_HTML );
+$check( 'the container survives wp_kses', [ strlen( $list ), '</p></div>' ], [ strlen( $kept ), substr( $kept, -10 ) ] );
+$check( 'no chosen deck is published', '', do_shortcode( '[pressprimer_flashcards_my_decks decks="999999"]' ) );
+$check( 'nothing chosen', true, false !== strpos( do_shortcode( '[pressprimer_flashcards_my_decks]' ), 'data-decks="[]"' ) );
 $check( 'missing deck shows guests nothing', '', do_shortcode( '[pressprimer_flashcards_deck id="999999"]' ) );
 $check( 'block matches shortcode', true, false !== strpos( do_blocks( "<!-- wp:pressprimer-flashcards/deck {\"deckId\":{$id},\"theme\":\"bold\"} /-->" ), do_shortcode( "[pressprimer_flashcards_deck id='{$id}' theme='bold']" ) ) );
 

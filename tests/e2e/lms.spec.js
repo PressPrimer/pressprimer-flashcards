@@ -23,6 +23,12 @@ const visit = async ( page, lesson ) => {
 	expect( ( await player( page ).boundingBox() ).width ).toBeGreaterThan(
 		500
 	);
+	// The lesson's own content must not end up inside the player.
+	expect(
+		await player( page ).evaluate( ( host ) =>
+			[ ...host.children ].map( ( { tagName } ) => tagName ).join()
+		)
+	).toBe( 'P' );
 };
 const answer = async ( page ) => {
 	await button( page, 'Show answer' ).click();

@@ -6,7 +6,7 @@
 	"title": "My Flashcard Decks",
 	"category": "widgets",
 	"icon": "portfolio",
-	"description": "Show each learner the decks they have started.",
+	"description": "List flashcard decks with each learner’s progress.",
 	"keywords": [
 		"flashcards",
 		"study",
@@ -20,6 +20,13 @@
 		]
 	},
 	"attributes": {
+		"decks": {
+			"type": "array",
+			"items": {
+				"type": "integer"
+			},
+			"default": []
+		},
 		"theme": {
 			"type": "string",
 			"default": ""

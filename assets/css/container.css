@@ -24,3 +24,16 @@
 .pressprimer-flashcards-player:focus {
 	outline: none;
 }
+
+/* "Turn on JavaScript": only when the player has not started by then. */
+.pressprimer-flashcards-player > p {
+	visibility: hidden;
+	animation: pressprimer-flashcards-no-script 0s 4s forwards;
+}
+
+@keyframes pressprimer-flashcards-no-script {
+
+	to {
+		visibility: visible;
+	}
+}

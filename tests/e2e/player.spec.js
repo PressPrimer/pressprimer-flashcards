@@ -343,6 +343,68 @@ test( 'shuffle, swapped sides and own button texts @browsers', async ( {
 	expect( seen ).not.toEqual( terms );
 } );
 
+test( 'chosen decks are listed before anyone starts them', async ( { as } ) => {
+	const admin = await as( 'admin' );
+	const stamp = Date.now();
+	const first = await newDeck( admin, `B ${ stamp }`, 2, {
+		status: 'published',
+		study_mode: 'spaced',
+	} );
+	const second = await newDeck( admin, `A ${ stamp }`, 1, {
+		status: 'published',
+		study_mode: 'cards',
+	} );
+	const link = await admin.evaluate(
+		( decks ) =>
+			window.wp
+				.apiFetch( {
+					path: '/wp/v2/pages',
+					method: 'POST',
+					data: {
+						title: 'Chosen',
+						status: 'publish',
+						content: `[pressprimer_flashcards_my_decks decks="${ decks }"]`,
+					},
+				} )
+				.then( ( page ) => page.link ),
+		`${ first },${ second }`
+	);
+
+	for ( const who of [ '', 'studier' ] ) {
+		const page = await as( who );
+		const rows = page.locator( '.deck-row' );
+
+		await page.goto( link );
+		await expect( rows ).toHaveCount( 2 );
+		await expect( rows.nth( 0 ) ).toContainText( `B ${ stamp }` );
+		await expect( rows.nth( 0 ) ).toContainText( 'Not started' );
+		await expect( rows.nth( 1 ) ).toContainText( `A ${ stamp }` );
+		await shot( page, `chosen-decks-${ who || 'guest' }` );
+		await rows.nth( 0 ).click();
+		await button( page, 'Start review' ).click();
+		await button( page, 'Show answer' ).click();
+		await page.getByRole( 'button', { name: /^Good/ } ).click();
+		await page.waitForTimeout( 600 );
+		await page.reload();
+		await expect( rows.nth( 0 ) ).toContainText( 'Caught up' );
+		await expect( rows.nth( 1 ) ).toContainText( 'Not started' );
+	}
+} );
+
+test( 'without JavaScript a message shows', async ( { browser, baseURL } ) => {
+	const context = await browser.newContext( {
+		javaScriptEnabled: false,
+		baseURL,
+	} );
+	const page = await context.newPage();
+
+	await page.goto( studyPage( 'default' ) );
+	const message = page.getByText( 'Turn on JavaScript to study' ).first();
+	await expect( message ).toBeHidden();
+	await expect( message ).toBeVisible( { timeout: 8000 } );
+	await context.close();
+} );
+
 for ( const who of [ '', 'studier' ] ) {
 	test( `right or wrong, as ${ who || 'a guest' } @browsers`, async ( {
 		as,
@@ -547,4 +609,29 @@ test( 'choose a deck in the block editor', async ( { as } ) => {
 					.attributes.deckId
 		)
 	).toBe( seed.decks.study );
+
+	// The other block takes a list.
+	await page.evaluate( () => {
+		const { select, dispatch } = window.wp.data;
+		const [ , list ] = select( 'core/block-editor' ).getBlocks();
+
+		dispatch( 'core/block-editor' ).selectBlock( list.clientId );
+	} );
+	const picker = page.getByRole( 'combobox', { name: 'Decks to show' } );
+	if ( ! ( await picker.isVisible() ) ) {
+		await page
+			.getByRole( 'button', { name: 'Settings', exact: true } )
+			.click();
+	}
+	await picker.fill( 'Cell biology five' );
+	await page.getByRole( 'option', { name: 'Cell biology five' } ).click();
+	await button( page, 'Remove Cell biology five' ).waitFor();
+	await shot( page, 'block-my-decks' );
+	expect(
+		await page.evaluate(
+			() =>
+				window.wp.data.select( 'core/block-editor' ).getBlocks()[ 1 ]
+					.attributes.decks
+		)
+	).toEqual( [ seed.decks.study ] );
 } );

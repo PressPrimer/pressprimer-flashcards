@@ -85,9 +85,9 @@ Turn a question bank from [PressPrimer Quiz](https://wordpress.org/plugins/press
 = Blocks and shortcodes =
 
 * **Flashcard Deck** block, or `[pressprimer_flashcards_deck id="12" theme="papercut"]`
-* **My Flashcard Decks** block, or `[pressprimer_flashcards_my_decks]`
+* **My Flashcard Decks** block, or `[pressprimer_flashcards_my_decks decks="12,15" theme="papercut"]`
 
-The theme is optional in both.
+The theme is optional in both. My Flashcard Decks lists the decks you choose, in that order. Without `decks`, each learner sees the ones they have started.
 
 == Installation ==
 
