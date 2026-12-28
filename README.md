@@ -91,7 +91,7 @@ Work happens on `develop`; `main` holds released code.
 
 ## Questions and bugs
 
-Open an [issue](https://github.com/PressPrimer/pressprimer-flashcards/issues), or visit [pressprimer.com](https://pressprimer.com).
+Open an [issue](https://github.com/PressPrimer/pressprimer-flashcards/issues), or visit the [plugin page](https://pressprimer.com/pressprimer-flashcards/).
 
 ## License
 

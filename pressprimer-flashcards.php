@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       PressPrimer Flashcards
- * Plugin URI:        https://pressprimer.com/flashcards
+ * Plugin URI:        https://pressprimer.com/pressprimer-flashcards/
  * Description:       Flashcards with spaced practice. Build decks and let learners review each card when it is due.
  * Version:           1.0.0
  * Requires at least: 6.4
