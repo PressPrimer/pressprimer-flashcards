@@ -2,7 +2,7 @@
 
 Flashcards with spaced practice for WordPress. Part of the PressPrimer suite (Quiz, Assignment, Certificate).
 
-This is the development repository. The plugin is in development and not yet released. The WordPress.org readme is `readme.txt`.
+This is the development repository. The plugin is not yet released. The WordPress.org readme is `readme.txt`.
 
 ## Development setup
 
@@ -20,7 +20,10 @@ npm install        # @wordpress/scripts and admin app dependencies
 | `npm run build` | Compile `src/` into `build/` |
 | `npm run lint:js` | JavaScript lint |
 | `npm run test:js` | JavaScript unit tests |
-| `tests/integration/run.php` | Data and REST tests, for throwaway sites only (see the file) |
+| `tests/bin/site.sh integration` | Data and REST tests on a throwaway WordPress |
+| `tests/bin/site.sh e2e` | Browser tests, right to left included |
+| `tests/bin/site.sh with PLUGIN` | The same, with a real LMS plugin or PressPrimer Quiz |
+| `tests/bin/site.sh theme NAME` | The player in a real WordPress theme |
 | `npm run pot` | Regenerate the translation template |
 | `npm run plugin-zip` | Production ZIP in `dist/` (needs a local `composer.phar`) |
 

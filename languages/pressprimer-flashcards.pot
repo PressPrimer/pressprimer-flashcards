@@ -1,0 +1,2589 @@
+# Copyright (C) 2026 PressPrimer
+# This file is distributed under the GPL v2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: PressPrimer Flashcards 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/pressprimer-flashcards\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-28T02:37:49+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: pressprimer-flashcards\n"
+
+#. Plugin Name of the plugin
+#: pressprimer-flashcards.php
+#: includes/services/class-pressprimer-flashcards-lessons.php:247
+#: src/lesson/TutorBox.jsx:90
+msgid "PressPrimer Flashcards"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: pressprimer-flashcards.php
+msgid "https://pressprimer.com/flashcards"
+msgstr ""
+
+#. Description of the plugin
+#: pressprimer-flashcards.php
+msgid "Flashcards with spaced practice. Build decks and let learners review each card when it is due."
+msgstr ""
+
+#. Author of the plugin
+#: pressprimer-flashcards.php
+msgid "PressPrimer"
+msgstr ""
+
+#. Author URI of the plugin
+#: pressprimer-flashcards.php
+msgid "https://pressprimer.com"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:79
+#: includes/admin/class-pressprimer-flashcards-admin.php:82
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:63
+#: src/admin/CardFields.jsx:130
+#: src/admin/Reports.jsx:106
+msgid "Categories"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:80
+msgid "Add New Category"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:81
+msgid "Edit Category"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:82
+msgid "Update Category"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:83
+msgid "Categories group your cards by subject. Use them to find cards for a new deck and to compare results in reports."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:86
+#: includes/admin/class-pressprimer-flashcards-admin.php:83
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:64
+#: src/admin/AddManyModal.jsx:313
+#: src/admin/CardFields.jsx:145
+#: src/admin/Reports.jsx:117
+msgid "Tags"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:87
+msgid "Add New Tag"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:88
+msgid "Edit Tag"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:89
+msgid "Update Tag"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:90
+msgid "Tags are short labels for details that cut across categories, such as a chapter or a skill. You can also type new tags while you write cards."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:109
+msgid "You can’t change this."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:196
+msgid "Search Categories"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:196
+msgid "Search Tags"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:229
+#: includes/admin/class-pressprimer-flashcards-terms-list-table.php:65
+msgid "Name"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:233
+msgid "Parent Category"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:234
+msgid "None"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:236
+msgid "Optional. For example, Cells could sit under Biology."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:239
+#: includes/admin/class-pressprimer-flashcards-terms-list-table.php:66
+#: src/admin/DeckEditor.jsx:559
+msgid "Description"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:241
+msgid "Optional. Only people who write cards see it."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:245
+#: src/admin/AddManyModal.jsx:131
+#: src/admin/AiModal.jsx:109
+#: src/admin/AiModal.jsx:136
+#: src/admin/CardRow.jsx:212
+#: src/admin/EditorHeader.jsx:21
+#: src/admin/IntegrationsTab.jsx:90
+#: src/admin/LibraryModal.jsx:74
+#: src/admin/ListActions.jsx:74
+#: src/admin/MathModal.jsx:48
+#: src/admin/QuizBankModal.jsx:110
+msgid "Cancel"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:280
+msgid "Category added."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:280
+msgid "Tag added."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:281
+msgid "Category updated."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:281
+msgid "Tag updated."
+msgstr ""
+
+#. translators: %s: number of categories
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:284
+#, php-format
+msgid "%s category deleted. Its cards are still in your library."
+msgid_plural "%s categories deleted. Their cards are still in your library."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of tags
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:286
+#, php-format
+msgid "%s tag deleted. Its cards are still in your library."
+msgid_plural "%s tags deleted. Their cards are still in your library."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:61
+#: blocks/deck/index.js:61
+#: blocks/my-decks/index.js:13
+msgid "Flashcards"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:79
+msgid "Dashboard"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:80
+#: includes/admin/class-pressprimer-flashcards-admin.php:351
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:65
+#: src/admin/CardEditor.jsx:171
+#: src/admin/LibraryModal.jsx:180
+#: src/admin/Reports.jsx:95
+msgid "Decks"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:81
+#: includes/admin/class-pressprimer-flashcards-admin.php:322
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:70
+#: includes/admin/class-pressprimer-flashcards-terms-list-table.php:67
+#: src/admin/Reports.jsx:314
+#: src/admin/results.jsx:23
+msgid "Cards"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:84
+#: src/admin/Reports.jsx:139
+msgid "Reports"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:85
+#: includes/admin/class-pressprimer-flashcards-admin.php:512
+msgid "Settings"
+msgstr ""
+
+#. translators: %s: number of decks
+#: includes/admin/class-pressprimer-flashcards-admin.php:179
+#, php-format
+msgid "Delete %s deck?"
+msgid_plural "Delete %s decks?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:181
+#: src/admin/ListActions.jsx:11
+msgid "The cards stay in your card library. You can’t undo this."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:236
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:241
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:212
+#: includes/admin/class-pressprimer-flashcards-terms-list-table.php:93
+#: includes/admin/class-pressprimer-flashcards-terms-list-table.php:186
+#: src/admin/CardRow.jsx:210
+#: src/admin/ListActions.jsx:73
+msgid "Delete"
+msgstr ""
+
+#. translators: %s: number of cards
+#: includes/admin/class-pressprimer-flashcards-admin.php:273
+#, php-format
+msgid "Delete %s card?"
+msgid_plural "Delete %s cards?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:275
+#: src/admin/ListActions.jsx:31
+msgid "This removes them from every deck and deletes learners’ progress on them. You can’t undo this."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:322
+#: includes/admin/class-pressprimer-flashcards-admin.php:351
+msgid "Add New"
+msgstr ""
+
+#. translators: %s: number of cards
+#: includes/admin/class-pressprimer-flashcards-admin.php:326
+#, php-format
+msgid "%s card deleted."
+msgid_plural "%s cards deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of cards
+#: includes/admin/class-pressprimer-flashcards-admin.php:328
+#, php-format
+msgid "%s card added to the category."
+msgid_plural "%s cards added to the category."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:332
+msgid "Search Cards"
+msgstr ""
+
+#. translators: %s: number of decks
+#: includes/admin/class-pressprimer-flashcards-admin.php:355
+#, php-format
+msgid "%s deck deleted. The cards are still in your library."
+msgid_plural "%s decks deleted. The cards are still in your library."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of decks
+#: includes/admin/class-pressprimer-flashcards-admin.php:357
+#, php-format
+msgid "%s deck duplicated. The copy is a draft with the same cards."
+msgid_plural "%s decks duplicated. The copies are drafts with the same cards."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/admin/class-pressprimer-flashcards-admin.php:361
+msgid "Search Decks"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:61
+#: src/admin/AddManyModal.jsx:307
+#: src/admin/CardFields.jsx:56
+#: src/admin/LibraryModal.jsx:170
+msgid "Front"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:62
+#: src/admin/AddManyModal.jsx:310
+#: src/admin/AiModal.jsx:112
+#: src/admin/CardFields.jsx:68
+#: src/admin/LibraryModal.jsx:175
+#: src/admin/Tour.jsx:336
+msgid "Back"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:66
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:72
+#: src/admin/IntegrationsTab.jsx:406
+msgid "Author"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:67
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:73
+msgid "Last Updated"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:100
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:107
+msgid "Delete permanently"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:108
+msgid "Add to category"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:166
+msgid "No cards found. Click \"Add New\" to write one, or change the filters above."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:182
+#: src/admin/LibraryModal.jsx:113
+msgid "Filter by category"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:182
+#: src/admin/LibraryModal.jsx:109
+msgid "All categories"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:183
+#: src/admin/LibraryModal.jsx:129
+msgid "Filter by tag"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:183
+#: src/admin/LibraryModal.jsx:128
+msgid "All tags"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:198
+msgid "Filter by deck"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:199
+msgid "In any deck or none"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:200
+msgid "Not in a deck"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:208
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:179
+msgid "Filter"
+msgstr ""
+
+#. translators: %s: card front
+#. translators: %s: deck title
+#. translators: %s: category or tag name
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:222
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:193
+#: includes/admin/class-pressprimer-flashcards-terms-list-table.php:159
+#, php-format
+msgid "Select %s"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-cards-list-table.php:240
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:206
+#: includes/admin/class-pressprimer-flashcards-terms-list-table.php:185
+msgid "Edit"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:52
+#: src/admin/statuses.js:6
+msgid "Draft"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:53
+#: src/admin/statuses.js:14
+msgid "Published"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:54
+#: src/admin/statuses.js:22
+msgid "Private"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:68
+#: src/admin/DeckEditor.jsx:529
+msgid "Title"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:69
+#: src/admin/DeckEditor.jsx:752
+#: src/admin/Settings.jsx:99
+msgid "Status"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:71
+#: src/admin/DeckEditor.jsx:771
+msgid "Shortcode"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:153
+msgid "No decks found. Click \"Add New\" to make one, or change the filters above."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:171
+msgid "Filter by status"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:172
+msgid "All statuses"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:210
+msgid "Duplicate"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-decks-list-table.php:211
+#: src/admin/DeckEditor.jsx:666
+msgid "Export CSV"
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-terms-list-table.php:139
+#: src/admin/Reports.jsx:108
+msgid "No categories found."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-terms-list-table.php:141
+#: src/admin/Reports.jsx:119
+msgid "No tags found."
+msgstr ""
+
+#: includes/admin/class-pressprimer-flashcards-terms-list-table.php:181
+msgid "Delete this? Its cards stay in your library."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-admin-controller.php:127
+msgid "Unknown answer."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-admin-controller.php:171
+msgid "This deck does not exist."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-admin-controller.php:240
+msgid "The tables could not be created. Ask your host whether the database user may create tables."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-admin-controller.php:272
+msgid "Email signup is not available on this site."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-admin-controller.php:284
+msgid "Enter a valid email address."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:89
+msgid "Enter a text or topic first."
+msgstr ""
+
+#. translators: %s: number of characters
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:94
+#, php-format
+msgid "Use at most %s characters."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:178
+msgid "Add an API key first."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:200
+msgid "Enter the whole API key."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:211
+msgid "The key can’t be stored safely, because PHP’s OpenSSL extension is missing. Ask your host to turn it on."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:253
+msgid "Unknown AI provider."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:271
+msgid "AI isn’t available right now. Ask your site administrator."
+msgstr ""
+
+#. translators: %d: most cards that can be added at once
+#: includes/api/class-pressprimer-flashcards-rest-decks-controller.php:264
+#, php-format
+msgid "Add between 1 and %d cards at a time."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-decks-controller.php:496
+#: includes/api/class-pressprimer-flashcards-rest-study-controller.php:247
+#: includes/services/class-pressprimer-flashcards-lessons.php:209
+msgid "Deck not found."
+msgstr ""
+
+#: includes/api/class-pressprimer-flashcards-rest-decks-controller.php:590
+msgid "Card not found."
+msgstr ""
+
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:68
+#: src/shared/themes.js:7
+msgid "Clean"
+msgstr ""
+
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:69
+#: src/shared/themes.js:8
+msgid "Midnight"
+msgstr ""
+
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:70
+#: src/shared/themes.js:9
+msgid "Chalkboard"
+msgstr ""
+
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:71
+#: src/shared/themes.js:10
+msgid "Bloom"
+msgstr ""
+
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:72
+#: src/shared/themes.js:11
+msgid "Bold"
+msgstr ""
+
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:73
+#: src/shared/themes.js:12
+msgid "Papercut"
+msgstr ""
+
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:74
+#: src/shared/themes.js:13
+msgid "Riso print"
+msgstr ""
+
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:185
+msgid "This flashcard deck is not published or no longer exists. Visitors see nothing here."
+msgstr ""
+
+#: includes/frontend/class-pressprimer-flashcards-frontend.php:227
+msgid "Turn on JavaScript to study these flashcards."
+msgstr ""
+
+#: includes/integrations/class-pressprimer-flashcards-learnpress.php:126
+msgid "Finish the flashcards to complete this lesson."
+msgstr ""
+
+#: includes/integrations/class-pressprimer-flashcards-quiz-banks.php:121
+msgid "Question bank not found."
+msgstr ""
+
+#: includes/integrations/class-pressprimer-flashcards-quiz-banks.php:159
+msgid "True or false?"
+msgstr ""
+
+#: includes/models/class-pressprimer-flashcards-card.php:653
+msgid "Each card needs a front and a back."
+msgstr ""
+
+#: includes/models/class-pressprimer-flashcards-card.php:682
+#: src/admin/AddManyModal.jsx:323
+#: src/admin/CardRow.jsx:17
+#: src/admin/LibraryModal.jsx:53
+msgid "(image)"
+msgstr ""
+
+#: includes/models/class-pressprimer-flashcards-card.php:720
+msgid "The card could not be saved."
+msgstr ""
+
+#: includes/models/class-pressprimer-flashcards-deck.php:160
+#: includes/models/class-pressprimer-flashcards-deck.php:187
+msgid "The deck could not be saved."
+msgstr ""
+
+#. translators: %s: deck title
+#: includes/models/class-pressprimer-flashcards-deck.php:278
+#, php-format
+msgid "%s (Copy)"
+msgstr ""
+
+#: includes/models/class-pressprimer-flashcards-deck.php:339
+#: src/admin/DeckEditor.jsx:552
+msgid "Give the deck a title."
+msgstr ""
+
+#: includes/models/class-pressprimer-flashcards-term.php:206
+msgid "Enter a name."
+msgstr ""
+
+#: includes/models/class-pressprimer-flashcards-term.php:210
+msgid "Choose another parent category."
+msgstr ""
+
+#: includes/models/class-pressprimer-flashcards-term.php:216
+msgid "This name is already in use."
+msgstr ""
+
+#: includes/models/class-pressprimer-flashcards-term.php:243
+msgid "This could not be saved."
+msgstr ""
+
+#. translators: 1: company name, 2: technical reason
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:198
+#, php-format
+msgid "Your site could not reach %1$s. %2$s"
+msgstr ""
+
+#. translators: %s: company name
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:222
+#, php-format
+msgid "%s does not accept this API key."
+msgstr ""
+
+#. translators: %s: company name
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:228
+#, php-format
+msgid "Your %s account is out of credit or has a billing problem."
+msgstr ""
+
+#. translators: %s: company name
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:233
+#, php-format
+msgid "%s no longer offers the chosen model to your account. Choose another one in Settings."
+msgstr ""
+
+#. translators: 1: company name, 2: the company's own message or an HTTP status
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:257
+#, php-format
+msgid "%1$s refused the request: %2$s"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:284
+msgid "The AI service is busy. Wait a moment and try again."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:285
+msgid "The AI service has a problem right now. Try again in a few minutes."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:286
+msgid "The AI took too long to answer. Try fewer cards or a shorter text."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:287
+msgid "That is too much for one request. Try fewer cards or a shorter text."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:288
+msgid "The AI declined to write cards about this. Try other text or another topic."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:289
+msgid "The AI’s answer had no usable cards. Try again."
+msgstr ""
+
+#. translators: 1: number of cards, 2: date
+#: includes/services/class-pressprimer-flashcards-ai-usage.php:110
+#: src/admin/AiModal.jsx:375
+#, php-format,js-format
+msgid "You can draft %1$d more card this month. Your limit resets on %2$s."
+msgid_plural "You can draft %1$d more cards this month. Your limit resets on %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: date
+#: includes/services/class-pressprimer-flashcards-ai-usage.php:112
+#: src/admin/AiModal.jsx:391
+#, php-format,js-format
+msgid "You have used all your AI cards for this month. Your limit resets on %s."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-ai-usage.php:118
+msgid "This site has reached its AI limit for this hour. Try again later."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-ai.php:188
+msgid "Add an API key in Settings, under Integrations."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-lessons.php:466
+msgid "Lesson not found."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-progress.php:73
+msgid "Your answer could not be saved."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:38
+msgid "Yes"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:38
+msgid "No"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:45
+msgid "Plugin"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:48
+#: includes/services/class-pressprimer-flashcards-status.php:57
+msgid "Version"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:49
+msgid "Database version"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:53
+msgid "WordPress"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:56
+msgid "Site URL"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:58
+msgid "Multisite"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:59
+#: blocks/deck/index.js:67
+#: blocks/my-decks/index.js:16
+#: src/admin/ThemePicker.jsx:32
+msgid "Theme"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:60
+msgid "Timezone"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:61
+msgid "Persistent object cache"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:65
+msgid "Server"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:68
+msgid "PHP version"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:69
+msgid "Database server"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:70
+msgid "Memory limit"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:71
+msgid "Time limit (seconds)"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:72
+msgid "Largest request"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:76
+#: src/admin/Settings.jsx:94
+msgid "Integrations"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:81
+msgid "AI"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:84
+msgid "Provider"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:85
+msgid "API key added"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:86
+#: src/admin/IntegrationsTab.jsx:218
+msgid "Model"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:87
+#: src/admin/IntegrationsTab.jsx:380
+msgid "Requests this hour"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:91
+msgid "Database Tables"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:96
+msgid "Active Plugins"
+msgstr ""
+
+#. translators: %s: number of rows in a database table
+#: includes/services/class-pressprimer-flashcards-status.php:158
+#, php-format
+msgid "%s row"
+msgid_plural "%s rows"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of rows in a database table
+#: includes/services/class-pressprimer-flashcards-status.php:158
+msgid "Missing"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-status.php:190
+msgid "Not active"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:52
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:69
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:129
+msgid "Flashcard progress"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:85
+msgid "When you study flashcards while logged in, we save when you last reviewed each card, when it is due again, and the days you studied. We use this to show you the right cards at the right time. If you study without logging in, this information stays in your browser."
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:85
+msgid "If this site uses AI to draft flashcards, the text an author enters for that is sent to OpenAI or Anthropic. Information about learners is never sent."
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:132
+msgid "Card"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:133
+msgid "Last reviewed (UTC)"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:134
+msgid "Due again"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:152
+msgid "Flashcard study days"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:155
+#: src/admin/Activity.jsx:105
+msgid "Date"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:156
+msgid "Cards reviewed"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:166
+msgid "PressPrimer email signup"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:168
+msgid "Signed up (UTC)"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:177
+msgid "Flashcards drafted with AI"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:179
+msgid "Cards this month"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:186
+msgid "Lessons with finished flashcards"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-privacy.php:188
+msgid "Lesson"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-settings.php:66
+msgid "Your site’s font"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-settings.php:70
+msgid "Georgia (Serif)"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-settings.php:74
+msgid "Palatino (Serif)"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-settings.php:78
+msgid "Arial (Sans-serif)"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-settings.php:82
+msgid "Verdana (Sans-serif)"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-settings.php:86
+msgid "Tahoma (Sans-serif)"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-settings.php:90
+msgid "Trebuchet MS (Sans-serif)"
+msgstr ""
+
+#: includes/utilities/class-pressprimer-flashcards-settings.php:94
+msgid "Courier New (Monospace)"
+msgstr ""
+
+#. translators: 1: required WordPress version, 2: required PHP version
+#: pressprimer-flashcards.php:57
+#, php-format
+msgid "PressPrimer Flashcards requires WordPress %1$s or higher and PHP %2$s or higher. The plugin is inactive until the server meets these requirements."
+msgstr ""
+
+#: blocks/deck/index.js:35
+#: src/admin/Dashboard.jsx:154
+#: src/admin/Reports.jsx:101
+#: src/lesson/LessonBox.jsx:56
+msgid "Deck"
+msgstr ""
+
+#: blocks/deck/index.js:47
+#: src/lesson/LessonBox.jsx:71
+msgid "No published decks yet. Publish a deck to use it here."
+msgstr ""
+
+#: blocks/deck/index.js:72
+msgid "Use the deck’s theme"
+msgstr ""
+
+#: blocks/deck/index.js:90
+msgid "Flashcard Deck"
+msgstr ""
+
+#: blocks/deck/index.js:94
+msgid "Visitors study the deck here. Preview the page to try it."
+msgstr ""
+
+#: blocks/deck/index.js:98
+msgid "Choose a published deck."
+msgstr ""
+
+#: blocks/my-decks/index.js:21
+msgid "Default"
+msgstr ""
+
+#: blocks/my-decks/index.js:36
+msgid "My Flashcard Decks"
+msgstr ""
+
+#: blocks/my-decks/index.js:37
+msgid "Each learner sees the decks they are studying and what is due."
+msgstr ""
+
+#: src/admin/Activity.jsx:59
+msgid "Cards Reviewed"
+msgstr ""
+
+#: src/admin/Activity.jsx:60
+msgid "Active Learners"
+msgstr ""
+
+#: src/admin/Activity.jsx:84
+msgid "No one studied in this period."
+msgstr ""
+
+#: src/admin/Activity.jsx:139
+msgid "Study Activity"
+msgstr ""
+
+#: src/admin/Activity.jsx:153
+msgid "Period"
+msgstr ""
+
+#: src/admin/Activity.jsx:157
+msgid "Last 7 days"
+msgstr ""
+
+#: src/admin/Activity.jsx:161
+msgid "Last 30 days"
+msgstr ""
+
+#: src/admin/Activity.jsx:165
+msgid "Last 90 days"
+msgstr ""
+
+#: src/admin/Activity.jsx:169
+msgid "Last year"
+msgstr ""
+
+#. translators: %s: number of cards
+#: src/admin/Activity.jsx:181
+#, js-format
+msgid "%s card reviewed in this period"
+msgid_plural "%s cards reviewed in this period"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/Activity.jsx:196
+msgid "Show as chart"
+msgstr ""
+
+#: src/admin/Activity.jsx:197
+msgid "Show as table"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:28
+msgid "Tab"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:29
+msgid "Bar |"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:30
+msgid "Long dash with spaces"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:31
+msgid "Hyphen with spaces -"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:32
+msgid "Equals sign ="
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:33
+msgid "Semicolon ;"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:34
+msgid "Colon :"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:35
+msgid "Comma ,"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:82
+msgid "This file is larger than 10 MB. Split it into smaller files."
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:96
+msgid "No cards found. The file needs a column for the front and one for the back."
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:116
+#: src/admin/DeckEditor.jsx:622
+msgid "Add Many Cards"
+msgstr ""
+
+#. translators: %d: number of cards
+#: src/admin/AddManyModal.jsx:121
+#: src/admin/AiModal.jsx:123
+#: src/admin/LibraryModal.jsx:64
+#: src/admin/QuizBankModal.jsx:100
+#, js-format
+msgid "Add %d card"
+msgid_plural "Add %d cards"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/AddManyModal.jsx:129
+#: src/admin/AiModal.jsx:131
+#: src/admin/LibraryModal.jsx:72
+#: src/admin/QuizBankModal.jsx:108
+msgid "Add cards"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:148
+msgid "Paste a list"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:152
+msgid "One card per line, with the front and back separated by a tab, dash, equals sign or similar."
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:162
+msgid "Paris - Capital of France"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:166
+msgid "Tokyo - Capital of Japan"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:177
+#: src/admin/AddManyModal.jsx:184
+msgid "Separator"
+msgstr ""
+
+#. translators: %s: separator name, such as Tab
+#: src/admin/AddManyModal.jsx:195
+#, js-format
+msgid "Automatic (%s)"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:205
+msgid "Automatic"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:222
+msgid "Import CSV"
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:226
+msgid "Name the columns front and back, and explanation, categories and tags if you use them. Without names, the first column is the front and the second is the back."
+msgstr ""
+
+#: src/admin/AddManyModal.jsx:244
+msgid "Choose a file"
+msgstr ""
+
+#. translators: %d: number of lines
+#: src/admin/AddManyModal.jsx:271
+#, js-format
+msgid "%d line is missing a front or back and will be left out."
+msgid_plural "%d lines are missing a front or back and will be left out."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of cards
+#: src/admin/AddManyModal.jsx:291
+#, js-format
+msgid "Leave out %d card whose front is already in this deck"
+msgid_plural "Leave out %d cards whose fronts are already in this deck"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of cards not listed
+#: src/admin/AddManyModal.jsx:338
+#, js-format
+msgid "and %d more"
+msgid_plural "and %d more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/AiModal.jsx:90
+msgid "Your server stopped waiting for the AI. Try fewer cards or a shorter text."
+msgstr ""
+
+#: src/admin/AiModal.jsx:146
+msgid "Draft Cards"
+msgstr ""
+
+#: src/admin/AiModal.jsx:154
+#: src/admin/DeckEditor.jsx:645
+msgid "Draft with AI"
+msgstr ""
+
+#. translators: %d: number of cards
+#: src/admin/AiModal.jsx:173
+#, js-format
+msgid "%d draft to check"
+msgid_plural "%d drafts to check"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/AiModal.jsx:183
+msgid "AI makes mistakes, so read each card. Clear the ones you don’t want. You can edit the rest once they are in the deck."
+msgstr ""
+
+#: src/admin/AiModal.jsx:190
+msgid "You got fewer cards than you asked for, because the AI found no more to ask about or repeated a card you have."
+msgstr ""
+
+#: src/admin/AiModal.jsx:209
+#: src/admin/QuizBankModal.jsx:208
+msgid "Select all"
+msgstr ""
+
+#: src/admin/AiModal.jsx:244
+msgid "Writing cards. This may take a few minutes for long texts."
+msgstr ""
+
+#: src/admin/AiModal.jsx:256
+msgid "From text"
+msgstr ""
+
+#: src/admin/AiModal.jsx:263
+msgid "Paste a lesson, article or notes"
+msgstr ""
+
+#: src/admin/AiModal.jsx:285
+msgid "From a topic"
+msgstr ""
+
+#: src/admin/AiModal.jsx:292
+msgid "Topic"
+msgstr ""
+
+#: src/admin/AiModal.jsx:301
+msgid "Causes of the First World War"
+msgstr ""
+
+#: src/admin/AiModal.jsx:317
+msgid "Anything else? (optional)"
+msgstr ""
+
+#: src/admin/AiModal.jsx:326
+msgid "For beginners, with a focus on dates"
+msgstr ""
+
+#: src/admin/AiModal.jsx:335
+msgid "Number of cards"
+msgstr ""
+
+#: src/admin/AiModal.jsx:355
+msgid "Write explanations too"
+msgstr ""
+
+#. translators: %s: company name, such as OpenAI
+#: src/admin/AiModal.jsx:365
+#, js-format
+msgid "What you enter here and the fronts of the cards in this deck are sent to %s."
+msgstr ""
+
+#: src/admin/CardEditor.jsx:54
+msgid "All Cards"
+msgstr ""
+
+#: src/admin/CardEditor.jsx:75
+msgid "A card needs a front and a back."
+msgstr ""
+
+#: src/admin/CardEditor.jsx:108
+msgid "Card saved."
+msgstr ""
+
+#: src/admin/CardEditor.jsx:117
+msgid "Save Card"
+msgstr ""
+
+#: src/admin/CardEditor.jsx:129
+msgid "Edit Card"
+msgstr ""
+
+#: src/admin/CardEditor.jsx:130
+msgid "Create New Card"
+msgstr ""
+
+#: src/admin/CardEditor.jsx:164
+#: src/admin/DeckEditor.jsx:492
+#: src/player/Card.jsx:189
+msgid "Question"
+msgstr ""
+
+#: src/admin/CardEditor.jsx:167
+#: src/admin/DeckEditor.jsx:493
+#: src/player/Card.jsx:195
+msgid "Answer"
+msgstr ""
+
+#: src/admin/CardEditor.jsx:184
+msgid "Changes show in each of these decks."
+msgstr ""
+
+#: src/admin/CardEditor.jsx:192
+msgid "This card isn’t in a deck yet. Open a deck and choose Add from Library."
+msgstr ""
+
+#. translators: %d: card number
+#: src/admin/CardFields.jsx:59
+#, js-format
+msgid "Front of card %d"
+msgstr ""
+
+#. translators: %d: card number
+#: src/admin/CardFields.jsx:71
+#, js-format
+msgid "Back of card %d"
+msgstr ""
+
+#: src/admin/CardFields.jsx:82
+msgid "Explanation (optional, shown under the answer)"
+msgstr ""
+
+#. translators: %d: card number
+#: src/admin/CardFields.jsx:88
+#, js-format
+msgid "Explanation for card %d"
+msgstr ""
+
+#. translators: %d: card number
+#: src/admin/CardFields.jsx:108
+#, js-format
+msgid "Add explanation to card %d"
+msgstr ""
+
+#: src/admin/CardFields.jsx:124
+msgid "Add explanation"
+msgstr ""
+
+#. translators: %d: card number
+#: src/admin/CardFields.jsx:133
+#, js-format
+msgid "Categories for card %d"
+msgstr ""
+
+#: src/admin/CardFields.jsx:135
+msgid "Choose or type a category"
+msgstr ""
+
+#. translators: %d: card number
+#: src/admin/CardFields.jsx:148
+#, js-format
+msgid "Tags for card %d"
+msgstr ""
+
+#: src/admin/CardFields.jsx:150
+msgid "Choose or type a tag"
+msgstr ""
+
+#: src/admin/CardPreview.jsx:34
+#: src/player/Player.jsx:759
+msgid "Flip"
+msgstr ""
+
+#. translators: %s: list of deck titles
+#: src/admin/CardRow.jsx:44
+#, js-format
+msgid "Also in: %s. Changes show there too."
+msgstr ""
+
+#. translators: %d: number of decks
+#: src/admin/CardRow.jsx:52
+#, js-format
+msgid "Also in %d other deck. Changes show there too."
+msgid_plural "Also in %d other decks. Changes show there too."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/CardRow.jsx:126
+msgid "Drag to move, or press the up and down arrow keys"
+msgstr ""
+
+#. translators: %d: card number
+#: src/admin/CardRow.jsx:132
+#, js-format
+msgid "Move card %d with the up and down arrow keys"
+msgstr ""
+
+#: src/admin/CardRow.jsx:157
+msgid "New card"
+msgstr ""
+
+#. translators: %d: card number
+#: src/admin/CardRow.jsx:174
+#, js-format
+msgid "Card %d"
+msgstr ""
+
+#: src/admin/CardRow.jsx:190
+msgid "Remove this card from the deck?"
+msgstr ""
+
+#: src/admin/CardRow.jsx:194
+msgid "Delete this card?"
+msgstr ""
+
+#: src/admin/CardRow.jsx:201
+msgid "It stays in your card library."
+msgstr ""
+
+#: src/admin/CardRow.jsx:209
+#: src/admin/IntegrationsTab.jsx:89
+#: src/admin/IntegrationsTab.jsx:110
+msgid "Remove"
+msgstr ""
+
+#. translators: %d: card number
+#: src/admin/CardRow.jsx:223
+#, js-format
+msgid "Remove card %d"
+msgstr ""
+
+#: src/admin/CardRow.jsx:256
+msgid "Someone else wrote this card, so you can’t change it here."
+msgstr ""
+
+#: src/admin/Dashboard.jsx:49
+msgid "Create a Deck"
+msgstr ""
+
+#: src/admin/Dashboard.jsx:54
+msgid "View Decks"
+msgstr ""
+
+#: src/admin/Dashboard.jsx:59
+msgid "View Reports"
+msgstr ""
+
+#: src/admin/Dashboard.jsx:64
+msgid "Open Settings"
+msgstr ""
+
+#: src/admin/Dashboard.jsx:78
+msgid "Welcome to PressPrimer Flashcards! Here’s an overview of your decks."
+msgstr ""
+
+#: src/admin/Dashboard.jsx:97
+msgid "Quick Actions"
+msgstr ""
+
+#: src/admin/Dashboard.jsx:114
+msgid "Restart Onboarding Tour"
+msgstr ""
+
+#: src/admin/Dashboard.jsx:118
+msgid "Watch Onboarding Tour"
+msgstr ""
+
+#: src/admin/Dashboard.jsx:131
+msgid "Deck Results"
+msgstr ""
+
+#: src/admin/Dashboard.jsx:143
+msgid "No decks yet."
+msgstr ""
+
+#: src/admin/Dashboard.jsx:163
+#: src/admin/Reports.jsx:322
+#: src/admin/results.jsx:28
+msgid "Learners"
+msgstr ""
+
+#: src/admin/Dashboard.jsx:172
+#: src/admin/Reports.jsx:330
+#: src/admin/results.jsx:33
+msgid "Average Mastery"
+msgstr ""
+
+#: src/admin/Dashboard.jsx:186
+#: src/admin/Reports.jsx:53
+msgid "Hardest Cards"
+msgstr ""
+
+#. translators: 1: deck titles, 2: number of times
+#: src/admin/Dashboard.jsx:198
+#, js-format
+msgid "%1$s, forgotten %2$s time"
+msgid_plural "%1$s, forgotten %2$s times"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/Dashboard.jsx:213
+msgid "Cards that learners forget after learning them will show here."
+msgstr ""
+
+#: src/admin/Dashboard.jsx:226
+msgid "Dismiss"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:280
+msgid "All Decks"
+msgstr ""
+
+#. translators: %d: number of cards
+#: src/admin/DeckEditor.jsx:315
+#, js-format
+msgid "%d card added. Save the deck to keep it."
+msgid_plural "%d cards added. Save the deck to keep them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/DeckEditor.jsx:345
+msgid "Add a back to this card, or remove it."
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:349
+msgid "Add a front to this card, or remove it."
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:460
+msgid "Deck saved."
+msgstr ""
+
+#. translators: %s: reason
+#: src/admin/DeckEditor.jsx:465
+#, js-format
+msgid "Not everything was saved. %s"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:497
+msgid "Save Deck"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:509
+msgid "Edit Deck"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:510
+msgid "Create New Deck"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:538
+msgid "Enter deck title"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:565
+msgid "Shown to learners before they start (optional)"
+msgstr ""
+
+#. translators: %d: number of cards
+#: src/admin/DeckEditor.jsx:583
+#: src/player/MyDecks.jsx:138
+#, js-format
+msgid "%d card"
+msgid_plural "%d cards"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/DeckEditor.jsx:596
+#: src/admin/DeckEditor.jsx:600
+msgid "Find a card"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:613
+#: src/admin/LibraryModal.jsx:59
+msgid "Add from Library"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:631
+#: src/admin/QuizBankModal.jsx:95
+msgid "Add from Quiz Bank"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:671
+msgid "To draft cards with AI, add an OpenAI or Anthropic API key."
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:678
+msgid "Add a Key"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:684
+msgid "Press Enter to go to the back, and Enter again for the next card. Shift+Enter starts a new line."
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:704
+msgid "Collapse All"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:708
+msgid "Expand All"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:734
+msgid "No cards match."
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:779
+msgid "Save the deck to get its shortcode."
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:804
+#: src/admin/Settings.jsx:188
+msgid "Accent color"
+msgstr ""
+
+#: src/admin/DeckEditor.jsx:821
+msgid "Site default"
+msgstr ""
+
+#: src/admin/EmailAsk.jsx:40
+msgid "You’re in! Your first email is on its way."
+msgstr ""
+
+#: src/admin/EmailAsk.jsx:51
+msgid "Get more out of your flashcards"
+msgstr ""
+
+#: src/admin/EmailAsk.jsx:57
+msgid "Sign up and we’ll send you a free email course on making flashcards that stick, followed by occasional tips and product updates. Unsubscribe anytime."
+msgstr ""
+
+#: src/admin/EmailAsk.jsx:66
+msgid "you@example.com"
+msgstr ""
+
+#: src/admin/EmailAsk.jsx:70
+msgid "Email address"
+msgstr ""
+
+#: src/admin/EmailAsk.jsx:82
+msgid "Sign me up!"
+msgstr ""
+
+#: src/admin/EmailAsk.jsx:91
+msgid "We only collect your email address."
+msgstr ""
+
+#: src/admin/EmailAsk.jsx:100
+msgid "Privacy policy"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:68
+msgid "API key saved."
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:81
+msgid "API key added:"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:85
+msgid "Remove this API key?"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:98
+msgid "API key removed."
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:119
+msgid "The saved API key can’t be read any more, because this site’s security keys changed. Enter it again."
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:123
+msgid "No API key added"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:133
+msgid "Replace API key"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:134
+msgid "API key"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:150
+msgid "Save Key"
+msgstr ""
+
+#. translators: %s: company name, such as OpenAI
+#: src/admin/IntegrationsTab.jsx:162
+#, js-format
+msgid "Get an API key from %s"
+msgstr ""
+
+#. translators: %s: company name, such as OpenAI
+#: src/admin/IntegrationsTab.jsx:172
+#, js-format
+msgid "%s bills your account for what you use."
+msgstr ""
+
+#. translators: %s: name of an AI model
+#: src/admin/IntegrationsTab.jsx:232
+#, js-format
+msgid "Recommended (%s)"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:241
+msgid "Recommended is a good balance of quality and cost, and moves to a newer model with plugin updates."
+msgstr ""
+
+#. translators: %s: reason
+#: src/admin/IntegrationsTab.jsx:252
+#, js-format
+msgid "The list of models couldn’t be loaded. %s"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:303
+#: src/admin/IntegrationsTab.jsx:313
+msgid "AI Provider"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:305
+msgid "With your own API key, authors can draft cards from a text or topic in the deck editor. Without one, they don’t see the feature."
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:337
+msgid "AI Limits"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:347
+msgid "Limit how many cards each author can draft"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:359
+msgid "Cards per month"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:363
+msgid "cards per month"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:373
+msgid "Administrators aren’t limited."
+msgstr ""
+
+#. translators: 1: number so far, 2: total number
+#: src/admin/IntegrationsTab.jsx:387
+#: src/admin/Tour.jsx:127
+#, js-format
+msgid "%1$d of %2$d"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:399
+msgid "No one has drafted cards this month."
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:410
+msgid "Cards drafted this month"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:423
+msgid "Your data, your account"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:427
+msgid "API keys are encrypted on your site. What authors enter goes only to the provider you choose, and only when they ask for cards. PressPrimer never receives your key or content."
+msgstr ""
+
+#: src/admin/LibraryModal.jsx:83
+msgid "A card can be in several decks. When you change it, every deck shows the change."
+msgstr ""
+
+#: src/admin/LibraryModal.jsx:92
+#: src/admin/LibraryModal.jsx:96
+msgid "Search cards"
+msgstr ""
+
+#: src/admin/LibraryModal.jsx:148
+msgid "No cards found."
+msgstr ""
+
+#: src/admin/LibraryModal.jsx:184
+msgid "In this deck"
+msgstr ""
+
+#: src/admin/ListActions.jsx:16
+msgid "Select the decks to delete."
+msgstr ""
+
+#. translators: %d: number of decks
+#: src/admin/ListActions.jsx:20
+#, js-format
+msgid "Delete %d deck?"
+msgid_plural "Delete %d decks?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/ListActions.jsx:36
+msgid "Select the cards to delete."
+msgstr ""
+
+#. translators: %d: number of cards
+#: src/admin/ListActions.jsx:40
+#, js-format
+msgid "Delete %d card?"
+msgid_plural "Delete %d cards?"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: deck title or card front
+#: src/admin/ListActions.jsx:90
+#, js-format
+msgid "Delete “%s”?"
+msgstr ""
+
+#: src/admin/MathModal.jsx:46
+msgid "Insert Math"
+msgstr ""
+
+#: src/admin/MathModal.jsx:47
+msgid "Insert"
+msgstr ""
+
+#: src/admin/MathModal.jsx:57
+msgid "LaTeX"
+msgstr ""
+
+#: src/admin/MathModal.jsx:88
+msgid "In a line of text"
+msgstr ""
+
+#: src/admin/MathModal.jsx:95
+msgid "On its own line"
+msgstr ""
+
+#: src/admin/MathModal.jsx:103
+msgid "Preview"
+msgstr ""
+
+#: src/admin/MathModal.jsx:112
+msgid "The preview could not load. You can still insert the math."
+msgstr ""
+
+#. translators: %s: number of cards
+#: src/admin/Prompt.jsx:43
+#, js-format
+msgid "Congratulations! Your learners have reviewed %s card with PressPrimer Flashcards!"
+msgid_plural "Congratulations! Your learners have reviewed %s cards with PressPrimer Flashcards!"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of cards
+#: src/admin/Prompt.jsx:53
+#, js-format
+msgid "Your learners have reviewed %s card!"
+msgid_plural "Your learners have reviewed %s cards!"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/Prompt.jsx:72
+msgid "Dismiss this notice"
+msgstr ""
+
+#: src/admin/Prompt.jsx:89
+msgid "We’d love to hear your feedback. Are you enjoying the plugin?"
+msgstr ""
+
+#: src/admin/Prompt.jsx:102
+msgid "Yes, I love it!"
+msgstr ""
+
+#: src/admin/Prompt.jsx:113
+msgid "It could be better"
+msgstr ""
+
+#: src/admin/Prompt.jsx:122
+msgid "Remind me later"
+msgstr ""
+
+#: src/admin/QuizBankModal.jsx:117
+msgid "Each question becomes a card with the correct answer on the back and its feedback as the explanation. The cards are copies, so later changes in PressPrimer Quiz don’t change them."
+msgstr ""
+
+#: src/admin/QuizBankModal.jsx:124
+msgid "Question bank"
+msgstr ""
+
+#: src/admin/QuizBankModal.jsx:132
+msgid "Choose a question bank"
+msgstr ""
+
+#: src/admin/QuizBankModal.jsx:138
+msgid "No question banks found."
+msgstr ""
+
+#: src/admin/QuizBankModal.jsx:157
+msgid "This bank has no questions that can become cards."
+msgstr ""
+
+#: src/admin/QuizBankModal.jsx:172
+msgid "Show the answer choices on the front"
+msgstr ""
+
+#: src/admin/QuizBankModal.jsx:179
+msgid "Learners remember more without them, but questions such as “Which of these…” need them."
+msgstr ""
+
+#. translators: %d: number of questions
+#: src/admin/QuizBankModal.jsx:189
+#, js-format
+msgid "%d question was left out because it has no text or correct answer."
+msgid_plural "%d questions were left out because they have no text or correct answer."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of cards
+#: src/admin/QuizBankModal.jsx:243
+#, js-format
+msgid "And %d more card, which is selected too."
+msgid_plural "And %d more cards, which are selected too."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/Reports.jsx:37
+msgid "No learner has forgotten one of these cards yet."
+msgstr ""
+
+#: src/admin/Reports.jsx:60
+#: src/admin/Reports.jsx:338
+msgid "Times Forgotten"
+msgstr ""
+
+#: src/admin/Reports.jsx:66
+msgid "Learners Who Forgot It"
+msgstr ""
+
+#: src/admin/Reports.jsx:96
+msgid "Search decks"
+msgstr ""
+
+#: src/admin/Reports.jsx:97
+msgid "No decks found."
+msgstr ""
+
+#: src/admin/Reports.jsx:107
+msgid "Search categories"
+msgstr ""
+
+#: src/admin/Reports.jsx:112
+msgid "Category"
+msgstr ""
+
+#: src/admin/Reports.jsx:118
+msgid "Search tags"
+msgstr ""
+
+#: src/admin/Reports.jsx:123
+msgid "Tag"
+msgstr ""
+
+#: src/admin/Reports.jsx:140
+msgid "See how much learners study, how well they remember each subject, and which cards need work."
+msgstr ""
+
+#: src/admin/Reports.jsx:238
+#: src/admin/Reports.jsx:241
+msgid "Results by"
+msgstr ""
+
+#: src/admin/Reports.jsx:270
+#: src/player/Lesson.jsx:33
+#: src/player/MyDecks.jsx:109
+#: src/player/Player.jsx:192
+msgid "Try again"
+msgstr ""
+
+#: src/admin/results.jsx:18
+msgid "Published Decks"
+msgstr ""
+
+#: src/admin/results.jsx:70
+msgid "A card counts as mastered when a learner remembers it well enough to wait three weeks or more for the next review. Visitors who study without logging in aren’t included, because their progress stays in their browser."
+msgstr ""
+
+#: src/admin/RichField.jsx:80
+msgid "Choose an image"
+msgstr ""
+
+#: src/admin/RichField.jsx:81
+msgid "Add to card"
+msgstr ""
+
+#: src/admin/RichField.jsx:206
+msgid "Image"
+msgstr ""
+
+#: src/admin/RichField.jsx:211
+msgid "Math"
+msgstr ""
+
+#: src/admin/Settings.jsx:71
+msgid "Settings saved."
+msgstr ""
+
+#: src/admin/Settings.jsx:84
+msgid "General"
+msgstr ""
+
+#: src/admin/Settings.jsx:89
+msgid "Appearance"
+msgstr ""
+
+#: src/admin/Settings.jsx:104
+msgid "Advanced"
+msgstr ""
+
+#: src/admin/Settings.jsx:112
+msgid "Flashcards Settings"
+msgstr ""
+
+#: src/admin/Settings.jsx:113
+msgid "Set the defaults for every deck and choose what happens to your data."
+msgstr ""
+
+#: src/admin/Settings.jsx:137
+msgid "New Cards"
+msgstr ""
+
+#: src/admin/Settings.jsx:140
+msgid "New cards in each review session"
+msgstr ""
+
+#: src/admin/Settings.jsx:158
+msgid "Cards that are due always appear. This limits how many unseen cards join them."
+msgstr ""
+
+#: src/admin/Settings.jsx:168
+msgid "Card Design"
+msgstr ""
+
+#: src/admin/Settings.jsx:174
+msgid "Used by every deck and the My Decks block. A deck can still choose its own theme and accent color."
+msgstr ""
+
+#: src/admin/Settings.jsx:212
+msgid "Reset to Default"
+msgstr ""
+
+#: src/admin/Settings.jsx:219
+#: src/admin/Settings.jsx:238
+msgid "From the theme"
+msgstr ""
+
+#: src/admin/Settings.jsx:227
+msgid "Font"
+msgstr ""
+
+#: src/admin/Settings.jsx:267
+msgid "Text size"
+msgstr ""
+
+#. translators: %d: number of pixels
+#: src/admin/Settings.jsx:285
+#, js-format
+msgid "%d px (default)"
+msgstr ""
+
+#. translators: %d: number of pixels
+#: src/admin/Settings.jsx:293
+#, js-format
+msgid "%d px"
+msgstr ""
+
+#: src/admin/Settings.jsx:310
+msgid "Short questions are always shown larger. Everything grows or shrinks together."
+msgstr ""
+
+#: src/admin/Settings.jsx:327
+msgid "What does a cell use to make energy?"
+msgstr ""
+
+#: src/admin/Settings.jsx:331
+msgid "Mitochondria"
+msgstr ""
+
+#: src/admin/Settings.jsx:335
+msgid "They turn sugar and oxygen into energy the cell can use."
+msgstr ""
+
+#: src/admin/Settings.jsx:358
+msgid "Danger Zone"
+msgstr ""
+
+#: src/admin/Settings.jsx:376
+msgid "Delete all data when the plugin is deleted"
+msgstr ""
+
+#: src/admin/Settings.jsx:383
+msgid "Leave this off to keep your decks if you delete and reinstall the plugin."
+msgstr ""
+
+#: src/admin/Settings.jsx:392
+msgid "Deleting the plugin will remove every deck, card, learner’s progress and setting. You can’t undo this."
+msgstr ""
+
+#: src/admin/Settings.jsx:410
+msgid "Save Settings"
+msgstr ""
+
+#: src/admin/statuses.js:7
+msgid "Visitors can’t see this deck yet."
+msgstr ""
+
+#: src/admin/statuses.js:15
+msgid "Anyone can study this deck where you place it."
+msgstr ""
+
+#: src/admin/statuses.js:23
+msgid "Only you and people who manage all decks can study it."
+msgstr ""
+
+#: src/admin/StatusTab.jsx:51
+msgid "System status copied to clipboard."
+msgstr ""
+
+#: src/admin/StatusTab.jsx:72
+msgid "The tables were created."
+msgstr ""
+
+#: src/admin/StatusTab.jsx:93
+msgid "Copy all diagnostic information to share with support."
+msgstr ""
+
+#: src/admin/StatusTab.jsx:102
+msgid "Copy System Status"
+msgstr ""
+
+#: src/admin/StatusTab.jsx:110
+msgid "Some database tables are missing, so decks or progress can’t be saved."
+msgstr ""
+
+#: src/admin/StatusTab.jsx:121
+msgid "Create Tables"
+msgstr ""
+
+#: src/admin/StatusTab.jsx:144
+msgid "OK"
+msgstr ""
+
+#: src/admin/StatusTab.jsx:157
+msgid "Problem"
+msgstr ""
+
+#. translators: %s: theme name
+#: src/admin/ThemePicker.jsx:22
+#, js-format
+msgid "Site default (%s)"
+msgstr ""
+
+#: src/admin/Tour.jsx:24
+msgid "Name your deck"
+msgstr ""
+
+#: src/admin/Tour.jsx:25
+msgid "Type a title, such as the subject or chapter. You can add a description too."
+msgstr ""
+
+#: src/admin/Tour.jsx:34
+msgid "Add a few cards"
+msgstr ""
+
+#: src/admin/Tour.jsx:35
+msgid "Type a question on the front and press Enter. Type the answer on the back and press Enter again for the next card. Add at least one card to continue."
+msgstr ""
+
+#: src/admin/Tour.jsx:44
+msgid "Pick a look"
+msgstr ""
+
+#: src/admin/Tour.jsx:45
+msgid "Choose a theme. The preview is the real card, so click it to flip it."
+msgstr ""
+
+#: src/admin/Tour.jsx:54
+msgid "Publish it"
+msgstr ""
+
+#: src/admin/Tour.jsx:55
+msgid "Change the status to Published so that learners can study the deck, then click Save Deck."
+msgstr ""
+
+#: src/admin/Tour.jsx:147
+msgid "Let’s build your first deck"
+msgstr ""
+
+#: src/admin/Tour.jsx:153
+msgid "You’ll make a real deck, pick a look, and put it on a page, all in your own admin screens. You can change everything later."
+msgstr ""
+
+#: src/admin/Tour.jsx:169
+msgid "Let’s Go!"
+msgstr ""
+
+#: src/admin/Tour.jsx:172
+msgid "Skip Tour"
+msgstr ""
+
+#: src/admin/Tour.jsx:215
+msgid "Your deck is live"
+msgstr ""
+
+#: src/admin/Tour.jsx:216
+msgid "Put it on a page"
+msgstr ""
+
+#: src/admin/Tour.jsx:220
+msgid "Open the page and study a card or two, the way your learners will."
+msgstr ""
+
+#: src/admin/Tour.jsx:226
+msgid "Learners study on a page of your site. One click publishes a new page with your deck on it."
+msgstr ""
+
+#. translators: %s: shortcode
+#: src/admin/Tour.jsx:234
+#, js-format
+msgid "Ask someone who edits pages to add the Flashcard Deck block, or this shortcode: %s"
+msgstr ""
+
+#: src/admin/Tour.jsx:248
+msgid "View the Page"
+msgstr ""
+
+#: src/admin/Tour.jsx:258
+msgid "Create the Page"
+msgstr ""
+
+#: src/admin/Tour.jsx:263
+#: src/player/Finish.jsx:90
+#: src/player/Lesson.jsx:18
+msgid "Continue"
+msgstr ""
+
+#: src/admin/Tour.jsx:264
+msgid "Do This Later"
+msgstr ""
+
+#: src/admin/Tour.jsx:285
+msgid "You’re all set!"
+msgstr ""
+
+#: src/admin/Tour.jsx:287
+msgid "You can paste a whole list of cards with Add Many Cards, or import a CSV file. Take this tour again anytime from the dashboard."
+msgstr ""
+
+#: src/admin/Tour.jsx:298
+msgid "Close Tour"
+msgstr ""
+
+#: src/admin/Tour.jsx:345
+#: src/player/Player.jsx:766
+msgid "Next"
+msgstr ""
+
+#: src/admin/unsaved.js:43
+msgid "Leave without saving?"
+msgstr ""
+
+#: src/admin/unsaved.js:44
+msgid "Your changes will be lost."
+msgstr ""
+
+#: src/admin/unsaved.js:48
+msgid "Leave"
+msgstr ""
+
+#: src/admin/unsaved.js:49
+msgid "Keep Editing"
+msgstr ""
+
+#: src/lesson/LessonBox.jsx:75
+msgid "Shown at the end of the lesson."
+msgstr ""
+
+#: src/lesson/LessonBox.jsx:83
+msgid "This deck is not published, so learners don’t see it."
+msgstr ""
+
+#: src/lesson/LessonBox.jsx:91
+msgid "To complete the lesson"
+msgstr ""
+
+#: src/lesson/LessonBox.jsx:99
+msgid "Finish one study session"
+msgstr ""
+
+#: src/lesson/LessonBox.jsx:106
+msgid "Rate every card at least once"
+msgstr ""
+
+#: src/lesson/LessonBox.jsx:113
+msgid "Flashcards are optional"
+msgstr ""
+
+#: src/lesson/LessonBox.jsx:121
+msgid "Learners complete the lesson the usual way."
+msgstr ""
+
+#: src/lesson/LessonBox.jsx:125
+msgid "The lesson is then marked complete automatically. Until then, learners can’t mark it complete."
+msgstr ""
+
+#: src/lesson/TutorBox.jsx:68
+msgid "Saving…"
+msgstr ""
+
+#: src/lesson/TutorBox.jsx:74
+msgid "Saved."
+msgstr ""
+
+#: src/lesson/TutorBox.jsx:101
+msgid "Save this lesson, then open it again to add a deck."
+msgstr ""
+
+#: src/player/Card.jsx:156
+msgid "Explanation"
+msgstr ""
+
+#: src/player/dates.js:64
+msgid "Soon"
+msgstr ""
+
+#. translators: %d: number of days
+#: src/player/dates.js:70
+#, js-format
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of months
+#: src/player/dates.js:80
+#, js-format
+msgid "%d month"
+msgid_plural "%d months"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/player/dates.js:85
+msgid "1 year"
+msgstr ""
+
+#: src/player/dates.js:99
+msgid "Next review tomorrow."
+msgstr ""
+
+#. translators: %d: number of days
+#: src/player/dates.js:104
+#, js-format
+msgid "Next review in %d day."
+msgid_plural "Next review in %d days."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/player/Finish.jsx:62
+msgid "Session complete"
+msgstr ""
+
+#. translators: %d: number of cards
+#: src/player/Finish.jsx:67
+#, js-format
+msgid "You reviewed %d card."
+msgid_plural "You reviewed %d cards."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of days in a row
+#: src/player/Finish.jsx:81
+#: src/player/MyDecks.jsx:91
+#, js-format
+msgid "%d days in a row"
+msgstr ""
+
+#: src/player/Finish.jsx:98
+msgid "Keep going"
+msgstr ""
+
+#: src/player/Finish.jsx:106
+msgid "Done"
+msgstr ""
+
+#: src/player/Lesson.jsx:25
+msgid "Completing the lesson…"
+msgstr ""
+
+#: src/player/Lesson.jsx:27
+msgid "The lesson could not be completed."
+msgstr ""
+
+#: src/player/Lesson.jsx:37
+msgid "Lesson complete"
+msgstr ""
+
+#: src/player/Lesson.jsx:40
+msgid "Flashcards done. This lesson has more to finish."
+msgstr ""
+
+#: src/player/Lesson.jsx:46
+msgid "You have studied every card in this lesson."
+msgstr ""
+
+#: src/player/Lesson.jsx:52
+msgid "Complete lesson"
+msgstr ""
+
+#. translators: %d: number of cards
+#: src/player/Lesson.jsx:58
+#, js-format
+msgid "Rate %d more card to complete this lesson."
+msgid_plural "Rate %d more cards to complete this lesson."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/player/Lesson.jsx:67
+msgid "Finish a review to complete this lesson."
+msgstr ""
+
+#: src/player/MyDecks.jsx:86
+msgid "My decks"
+msgstr ""
+
+#: src/player/MyDecks.jsx:103
+msgid "Your decks could not be loaded."
+msgstr ""
+
+#: src/player/MyDecks.jsx:115
+msgid "Decks appear here once you start studying them."
+msgstr ""
+
+#. translators: %d: number of cards
+#: src/player/MyDecks.jsx:155
+#, js-format
+msgid "%d due"
+msgstr ""
+
+#: src/player/MyDecks.jsx:161
+msgid "Caught up"
+msgstr ""
+
+#: src/player/Player.jsx:50
+msgid "No problem. You’ll see this card again soon."
+msgstr ""
+
+#. translators: %s: a length of time, such as 1 month
+#: src/player/Player.jsx:59
+#, js-format
+msgid "Mastered! Back in %s."
+msgstr ""
+
+#. translators: %s: a length of time, such as 3 days
+#: src/player/Player.jsx:66
+#, js-format
+msgid "Got it. Back in %s."
+msgstr ""
+
+#: src/player/Player.jsx:186
+msgid "These flashcards could not be loaded."
+msgstr ""
+
+#: src/player/Player.jsx:203
+msgid "Loading flashcards…"
+msgstr ""
+
+#: src/player/Player.jsx:458
+msgid "Again"
+msgstr ""
+
+#: src/player/Player.jsx:459
+msgid "Hard"
+msgstr ""
+
+#: src/player/Player.jsx:460
+msgid "Good"
+msgstr ""
+
+#: src/player/Player.jsx:461
+msgid "Easy"
+msgstr ""
+
+#. translators: %d: number of cards
+#: src/player/Player.jsx:467
+#, js-format
+msgid "%d card left"
+msgid_plural "%d cards left"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: card number, 2: number of cards
+#: src/player/Player.jsx:477
+#, js-format
+msgid "Card %1$d of %2$d"
+msgstr ""
+
+#: src/player/Player.jsx:495
+msgid "Some answers were not saved."
+msgstr ""
+
+#: src/player/Player.jsx:500
+msgid "Save again"
+msgstr ""
+
+#: src/player/Player.jsx:509
+msgid "All my decks"
+msgstr ""
+
+#: src/player/Player.jsx:532
+msgid "You studied this deck before you logged in. Add that progress to your account?"
+msgstr ""
+
+#: src/player/Player.jsx:541
+msgid "Add it"
+msgstr ""
+
+#: src/player/Player.jsx:547
+msgid "Discard it"
+msgstr ""
+
+#: src/player/Player.jsx:557
+msgid "This deck has no cards yet."
+msgstr ""
+
+#: src/player/Player.jsx:567
+msgid "Due"
+msgstr ""
+
+#: src/player/Player.jsx:576
+msgid "New"
+msgstr ""
+
+#: src/player/Player.jsx:585
+msgid "Day streak"
+msgstr ""
+
+#: src/player/Player.jsx:595
+msgid "You are caught up."
+msgstr ""
+
+#: src/player/Player.jsx:609
+msgid "Start review"
+msgstr ""
+
+#: src/player/Player.jsx:619
+msgid "Browse cards"
+msgstr ""
+
+#: src/player/Player.jsx:634
+msgid "End"
+msgstr ""
+
+#: src/player/Player.jsx:644
+msgid "Exit full screen"
+msgstr ""
+
+#: src/player/Player.jsx:648
+msgid "Full screen"
+msgstr ""
+
+#: src/player/Player.jsx:712
+msgid "Show answer"
+msgstr ""
+
+#: src/player/Player.jsx:723
+msgid "How well did you know it?"
+msgstr ""
+
+#: src/player/Player.jsx:756
+msgid "Previous"
+msgstr ""
+
+#. translators: 1: cards mastered, 2: cards in the deck
+#: src/player/Ring.jsx:35
+#, js-format
+msgid "%1$d of %2$d cards mastered"
+msgstr ""
+
+#: src/player/Ring.jsx:59
+msgid "Mastered"
+msgstr ""
+
+#: blocks/deck/block.json
+msgctxt "block title"
+msgid "Flashcard Deck"
+msgstr ""
+
+#: blocks/deck/block.json
+msgctxt "block description"
+msgid "Let visitors study a deck of flashcards."
+msgstr ""
+
+#: blocks/deck/block.json
+#: blocks/my-decks/block.json
+msgctxt "block keyword"
+msgid "flashcards"
+msgstr ""
+
+#: blocks/deck/block.json
+#: blocks/my-decks/block.json
+msgctxt "block keyword"
+msgid "study"
+msgstr ""
+
+#: blocks/deck/block.json
+#: blocks/my-decks/block.json
+msgctxt "block keyword"
+msgid "cards"
+msgstr ""
+
+#: blocks/my-decks/block.json
+msgctxt "block title"
+msgid "My Flashcard Decks"
+msgstr ""
+
+#: blocks/my-decks/block.json
+msgctxt "block description"
+msgid "Show each learner the decks they are studying and what is due."
+msgstr ""
