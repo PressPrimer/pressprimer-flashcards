@@ -599,7 +599,7 @@ class PressPrimer_Flashcards_REST_Decks_Controller {
 	 * @return array Raw values; the deck model sanitizes them.
 	 */
 	private function deck_fields( $request ) {
-		return $this->present( $request, [ 'title', 'description', 'status', 'theme', 'accent' ] );
+		return $this->present( $request, [ 'title', 'description', 'status', 'theme', 'accent', 'study_mode' ] );
 	}
 
 	/**

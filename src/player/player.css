@@ -654,6 +654,10 @@ h2:focus:not(:focus-visible),
 	gap: 10px;
 }
 
+.ratings.two {
+	grid-template-columns: 1fr 1fr;
+}
+
 .rating {
 	display: grid;
 	gap: 1px;

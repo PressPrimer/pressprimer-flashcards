@@ -305,6 +305,7 @@ foreach ( $decks as $key => list( $title, $description, $theme, $status, $author
 			$wpdb->insert(
 				PressPrimer_Flashcards_Schema::table( 'progress' ),
 				$state + [
+					'mastered'    => (int) ( $state['interval_days'] >= PressPrimer_Flashcards_Scheduler::MASTERED_DAYS ),
 					'user_id'     => $user_id,
 					'card_id'     => $card['id'],
 					'due_on'      => $date,

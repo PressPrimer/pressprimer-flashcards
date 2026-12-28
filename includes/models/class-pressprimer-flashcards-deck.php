@@ -31,6 +31,15 @@ class PressPrimer_Flashcards_Deck {
 	const STATUSES = [ 'draft', 'published', 'private' ];
 
 	/**
+	 * Ways to study a deck: only cards, marking each one right or wrong, or
+	 * rating how well it was known for spaced practice
+	 *
+	 * @since 1.0.0
+	 * @var string[]
+	 */
+	const STUDY_MODES = [ 'cards', 'check', 'spaced' ];
+
+	/**
 	 * Get a deck
 	 *
 	 * @since 1.0.0
@@ -127,7 +136,7 @@ class PressPrimer_Flashcards_Deck {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param array $data      Deck fields: title, description, status, theme, accent.
+	 * @param array $data      Deck fields: title, description, status, theme, accent, study_mode.
 	 * @param int   $author_id Author's user id.
 	 * @return array|WP_Error The new deck.
 	 */
@@ -147,6 +156,7 @@ class PressPrimer_Flashcards_Deck {
 				'status'      => 'draft',
 				'theme'       => '',
 				'accent'      => '',
+				'study_mode'  => '',
 			],
 			$fields,
 			[
@@ -261,7 +271,23 @@ class PressPrimer_Flashcards_Deck {
 			$clean['accent'] = (string) sanitize_hex_color( (string) $data['accent'] );
 		}
 
+		if ( isset( $data['study_mode'] ) ) {
+			$clean['study_mode'] = in_array( $data['study_mode'], self::STUDY_MODES, true ) ? $data['study_mode'] : '';
+		}
+
 		return $clean;
+	}
+
+	/**
+	 * How a deck is studied: its own choice, or else the site's
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array $deck Deck.
+	 * @return string One of STUDY_MODES.
+	 */
+	public static function get_study_mode( array $deck ) {
+		return $deck['study_mode'] ? $deck['study_mode'] : PressPrimer_Flashcards_Settings::get( 'study_mode' );
 	}
 
 	/**

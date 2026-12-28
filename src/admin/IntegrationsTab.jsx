@@ -21,6 +21,8 @@ import {
 	WarningOutlined,
 } from '@ant-design/icons';
 import { api } from './api';
+import Help, { WithHelp } from './Help';
+import LmsStatus from './LmsStatus';
 
 const KEY_PAGES = {
 	openai: 'https://platform.openai.com/api-keys',
@@ -128,11 +130,19 @@ function ApiKey( { provider, onChange } ) {
 					</>
 				) }
 			</div>
-			<label htmlFor="pressprimer-flashcards-api-key">
-				{ configured
-					? __( 'Replace API key', 'pressprimer-flashcards' )
-					: __( 'API key', 'pressprimer-flashcards' ) }
-			</label>
+			<WithHelp
+				about={ __( 'API key', 'pressprimer-flashcards' ) }
+				text={ __(
+					'A private code from your account with the AI company. It lets this site send requests that your account pays for. It is encrypted before it is saved.',
+					'pressprimer-flashcards'
+				) }
+			>
+				<label htmlFor="pressprimer-flashcards-api-key">
+					{ configured
+						? __( 'Replace API key', 'pressprimer-flashcards' )
+						: __( 'API key', 'pressprimer-flashcards' ) }
+				</label>
+			</WithHelp>
 			<div className="pressprimer-flashcards-key-field">
 				<Input.Password
 					id="pressprimer-flashcards-api-key"
@@ -214,9 +224,17 @@ function Model( { provider, value, onChange } ) {
 
 	return (
 		<>
-			<label htmlFor="pressprimer-flashcards-model">
-				{ __( 'Model', 'pressprimer-flashcards' ) }
-			</label>
+			<WithHelp
+				about={ __( 'Model', 'pressprimer-flashcards' ) }
+				text={ __(
+					'Larger models can write better cards but cost more and take longer. You can change this at any time.',
+					'pressprimer-flashcards'
+				) }
+			>
+				<label htmlFor="pressprimer-flashcards-model">
+					{ __( 'Model', 'pressprimer-flashcards' ) }
+				</label>
+			</WithHelp>
 			<Select
 				id="pressprimer-flashcards-model"
 				className="pressprimer-flashcards-model"
@@ -269,7 +287,7 @@ function Model( { provider, value, onChange } ) {
  * @param {Function} props.onChange Change settings, to be saved later.
  * @param {Function} props.onSaved  Take over settings the server changed.
  */
-export default function IntegrationsTab( { settings, onChange, onSaved } ) {
+function AiSettings( { settings, onChange, onSaved } ) {
 	const [ state, setState ] = useState( null );
 	const [ failed, setFailed ] = useState( '' );
 
@@ -334,7 +352,16 @@ export default function IntegrationsTab( { settings, onChange, onSaved } ) {
 				/>
 			) }
 
-			<h3>{ __( 'AI Limits', 'pressprimer-flashcards' ) }</h3>
+			<h3>
+				{ __( 'AI Limits', 'pressprimer-flashcards' ) }
+				<Help
+					about={ __( 'AI Limits', 'pressprimer-flashcards' ) }
+					text={ __(
+						'Keeps costs predictable. The whole site can send 100 requests an hour, and you can also limit each author’s cards per month.',
+						'pressprimer-flashcards'
+					) }
+				/>
+			</h3>
 			<div className="pressprimer-flashcards-inline">
 				<Switch
 					id="pressprimer-flashcards-ai-limited"
@@ -429,6 +456,20 @@ export default function IntegrationsTab( { settings, onChange, onSaved } ) {
 					'pressprimer-flashcards'
 				) }
 			/>
+		</>
+	);
+}
+
+/**
+ * Everything the plugin can connect to.
+ *
+ * @param {Object} props The same as for the AI settings.
+ */
+export default function IntegrationsTab( props ) {
+	return (
+		<>
+			<AiSettings { ...props } />
+			<LmsStatus />
 		</>
 	);
 }

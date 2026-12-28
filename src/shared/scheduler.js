@@ -25,6 +25,34 @@ const EASE_CHANGE = {
 
 const round = ( number ) => Math.floor( number + 0.5 );
 
+/**
+ * A card's state after someone said whether they knew it, in a deck without
+ * ratings. The same as PressPrimer_Flashcards_Progress::check().
+ *
+ * @param {Object}  state Current state, with due_on when it was saved before.
+ * @param {boolean} right Whether they knew it.
+ * @param {string}  today Learner's date.
+ * @return {Object} New state. Without moved, the due date stays.
+ */
+export function check( state, right, today ) {
+	if ( ! right ) {
+		return {
+			...rate( state, AGAIN ),
+			lapses: state.lapses + 1,
+			mastered: false,
+			moved: true,
+		};
+	}
+
+	const due = ! state.due_on || state.due_on <= today;
+
+	return {
+		...( due ? rate( state, GOOD ) : state ),
+		mastered: true,
+		moved: due,
+	};
+}
+
 export function initialState() {
 	return { ease: 2.5, interval_days: 0, repetitions: 0, lapses: 0 };
 }

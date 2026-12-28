@@ -104,7 +104,7 @@ export default function LessonBox( { setting, onChange } ) {
 						{
 							value: 'all',
 							label: __(
-								'Rate every card at least once',
+								'Study every card at least once',
 								'pressprimer-flashcards'
 							),
 						},

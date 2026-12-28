@@ -1,5 +1,10 @@
+import { TextDecoder, TextEncoder } from 'util';
 import { cardsToCsv, linesToCards, parseCsv, rowsToCards } from './csv';
+import { deckToJson, deckToXml, readCards } from './files';
 import { cleanHtml, fromImport, isBlank, toExport, toPlain } from './text';
+
+// Browsers have it; the test environment doesn't.
+global.TextDecoder = TextDecoder;
 
 describe( 'cleanHtml', () => {
 	it( 'keeps formatting and removes everything else', () => {
@@ -97,6 +102,83 @@ describe( 'CSV', () => {
 				[ { id: 7, path: 'Math > Algebra' } ]
 			)
 		).toContain( '"Math > Algebra"' );
+	} );
+} );
+
+describe( 'JSON and XML', () => {
+	const deck = {
+		title: 'Maths & "more"',
+		description: 'One\nTwo',
+		theme: 'riso',
+		accent: '#0a7d5a',
+		study_mode: 'check',
+	};
+	const cards = [
+		{
+			front: '<b>a</b> &lt; b',
+			back: ']]&gt; é\\( x \\)',
+			explanation: '<ul><li>1</li></ul>',
+			categories: [ 'Math > Algebra' ],
+			tags: [ 'x, y', 'z' ],
+		},
+		{ front: '1', back: '2', explanation: '', categories: [], tags: [] },
+	];
+	const saved = {
+		...deck,
+		id: 9,
+		cards: [ { ...cards[ 0 ], categories: [ 7 ], id: 3 }, cards[ 1 ] ],
+	};
+	const terms = [ { id: 7, path: 'Math > Algebra' } ];
+	const read = ( text ) =>
+		readCards( Uint8Array.from( new TextEncoder().encode( text ) ) );
+
+	it( 'keep the whole deck', () => {
+		for ( const write of [ deckToJson, deckToXml ] ) {
+			expect( read( write( saved, terms ) ) ).toEqual( {
+				cards,
+				skipped: 0,
+				deck,
+			} );
+		}
+	} );
+
+	it( 'are cleaned when they are read', () => {
+		expect(
+			read(
+				JSON.stringify( {
+					deck: { title: 5, theme: 'x', accent: 'red' },
+					cards: [
+						{ front: '<script>x</script>a', back: 1, tags: 'no' },
+						{ front: 'only' },
+						null,
+					],
+				} )
+			)
+		).toEqual( {
+			cards: [
+				{
+					front: 'a',
+					back: '1',
+					explanation: '',
+					categories: [],
+					tags: [],
+				},
+			],
+			skipped: 2,
+			deck: {
+				title: '5',
+				description: '',
+				theme: '',
+				accent: '',
+				study_mode: '',
+			},
+		} );
+	} );
+
+	it( 'that are damaged have no cards', () => {
+		expect( read( '{"cards":[' ).cards ).toEqual( [] );
+		expect( read( '<pressprimer-flashcards><cards>' ).cards ).toEqual( [] );
+		expect( read( 'front,back\na,b' ).cards ).toHaveLength( 1 );
 	} );
 } );
 

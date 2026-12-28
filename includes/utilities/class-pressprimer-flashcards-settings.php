@@ -32,6 +32,7 @@ class PressPrimer_Flashcards_Settings {
 		'accent'                   => '',
 		'font'                     => '',
 		'font_size'                => 0,
+		'study_mode'               => 'cards',
 		'new_cards_per_session'    => 20,
 		'ai_provider'              => 'openai',
 		'ai_model_openai'          => '',
@@ -182,6 +183,9 @@ class PressPrimer_Flashcards_Settings {
 			case 'font_size':
 				$size = absint( is_scalar( $value ) ? $value : 0 );
 				return in_array( $size, self::FONT_SIZES, true ) ? $size : 0;
+
+			case 'study_mode':
+				return in_array( $value, PressPrimer_Flashcards_Deck::STUDY_MODES, true ) ? $value : self::DEFAULTS[ $key ];
 
 			case 'new_cards_per_session':
 				return min( 200, max( 1, absint( is_scalar( $value ) ? $value : 0 ) ) );

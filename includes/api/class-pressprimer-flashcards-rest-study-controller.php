@@ -98,6 +98,34 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 
 		register_rest_route(
 			$namespace,
+			'/study/decks/(?P<deck>\d+)/cards/(?P<card>\d+)/answer',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'check_card' ],
+				'permission_callback' => 'is_user_logged_in',
+				'args'                => [
+					'timezone' => $timezone,
+					'right'    => [
+						'type'     => 'boolean',
+						'required' => true,
+					],
+				],
+			]
+		);
+
+		register_rest_route(
+			$namespace,
+			'/study/decks/(?P<deck>\d+)/viewed',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ $this, 'save_viewed' ],
+				'permission_callback' => 'is_user_logged_in',
+				'args'                => [ 'timezone' => $timezone ],
+			]
+		);
+
+		register_rest_route(
+			$namespace,
 			'/study/summary',
 			[
 				'methods'             => 'GET',
@@ -143,6 +171,7 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 				'description' => $deck['description'],
 				'theme'       => $deck['theme'] ? $deck['theme'] : PressPrimer_Flashcards_Settings::get( 'default_theme' ),
 				'accent'      => $deck['accent'],
+				'study_mode'  => PressPrimer_Flashcards_Deck::get_study_mode( $deck ),
 				'cards'       => $cards,
 				'progress'    => $user_id ? PressPrimer_Flashcards_Progress::get_for_deck( $user_id, $deck['id'] ) : [],
 				'logged_in'   => $user_id > 0,
@@ -185,10 +214,9 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function rate_card( $request ) {
-		$card_id = absint( $request['card'] );
-		$deck    = PressPrimer_Flashcards_Deck::get( absint( $request['deck'] ) );
+		$deck = $this->get_deck_of_card( $request );
 
-		if ( ! $deck || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) || ! in_array( $card_id, PressPrimer_Flashcards_Card::get_ids( $deck['id'] ), true ) ) {
+		if ( ! $deck ) {
 			return $this->not_found();
 		}
 
@@ -196,11 +224,71 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 			PressPrimer_Flashcards_Progress::rate(
 				get_current_user_id(),
 				$deck['id'],
-				$card_id,
+				absint( $request['card'] ),
 				(int) $request['rating'],
 				PressPrimer_Flashcards_Progress::today( $request['timezone'] )
 			)
 		);
+	}
+
+	/**
+	 * Save whether the learner knew a card
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function check_card( $request ) {
+		$deck = $this->get_deck_of_card( $request );
+
+		if ( ! $deck ) {
+			return $this->not_found();
+		}
+
+		return rest_ensure_response(
+			PressPrimer_Flashcards_Progress::check(
+				get_current_user_id(),
+				$deck['id'],
+				absint( $request['card'] ),
+				(bool) $request['right'],
+				PressPrimer_Flashcards_Progress::today( $request['timezone'] )
+			)
+		);
+	}
+
+	/**
+	 * Count a learner's way through a deck without answers
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function save_viewed( $request ) {
+		$deck = PressPrimer_Flashcards_Deck::get( absint( $request['deck'] ) );
+
+		if ( ! $deck || ! $deck['card_count'] || ! PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) ) {
+			return $this->not_found();
+		}
+
+		PressPrimer_Flashcards_Progress::add_study_day( get_current_user_id(), PressPrimer_Flashcards_Progress::today( $request['timezone'] ), $deck['id'], $deck['card_count'] );
+
+		return rest_ensure_response( [ 'saved' => true ] );
+	}
+
+	/**
+	 * The deck in a request about one of its cards
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array|null Null when the visitor can't study it or the card isn't in it.
+	 */
+	private function get_deck_of_card( $request ) {
+		$deck = PressPrimer_Flashcards_Deck::get( absint( $request['deck'] ) );
+
+		return $deck && PressPrimer_Flashcards_Capabilities::can_study_deck( $deck ) && in_array( absint( $request['card'] ), PressPrimer_Flashcards_Card::get_ids( $deck['id'] ), true ) ? $deck : null;
 	}
 
 	/**
@@ -224,6 +312,7 @@ class PressPrimer_Flashcards_REST_Study_Controller {
 					'id'    => $deck['id'],
 					'title' => $deck['title'],
 					'cards' => $deck['card_count'],
+					'mode'  => PressPrimer_Flashcards_Deck::get_study_mode( $deck ),
 				];
 			}
 		}

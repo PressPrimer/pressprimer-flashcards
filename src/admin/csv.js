@@ -221,24 +221,3 @@ export function decodeFile( buffer ) {
 		return read( 'windows-1252' );
 	}
 }
-
-export function downloadCsv( deck, terms ) {
-	const link = document.createElement( 'a' );
-	const name =
-		deck.title
-			.toLowerCase()
-			.replace( /[^\p{L}\p{N}]+/gu, '-' )
-			.replace( /^-|-$/g, '' ) || 'flashcards';
-
-	// The mark at the start tells Excel the file is UTF-8.
-	link.href = URL.createObjectURL(
-		new window.Blob( [ '\ufeff' + cardsToCsv( deck.cards, terms ) ], {
-			type: 'text/csv;charset=utf-8',
-		} )
-	);
-	link.download = `${ name }.csv`;
-	document.body.append( link );
-	link.click();
-	link.remove();
-	setTimeout( () => URL.revokeObjectURL( link.href ), 1000 );
-}

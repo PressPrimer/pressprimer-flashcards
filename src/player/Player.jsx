@@ -22,6 +22,7 @@ import {
 	GOOD,
 	EASY,
 	MASTERED_DAYS,
+	check,
 	initialState,
 	rate,
 } from '../shared/scheduler';
@@ -68,8 +69,22 @@ function feedbackFor( days, before ) {
 	);
 }
 
+const missedLabel = ( count ) =>
+	sprintf(
+		/* translators: %d: number of cards */
+		_n(
+			'Study the %d you missed',
+			'Study the %d you missed',
+			count,
+			'pressprimer-flashcards'
+		),
+		count
+	);
+
 /**
- * Study one deck: start screen, spaced review, browse mode, finish screen.
+ * Study one deck: start screen, cards, finish screen. The deck's study mode
+ * decides what happens after an answer: nothing (cards), right or wrong
+ * (check), or a rating for spaced practice (spaced).
  *
  * @param {Object}   props
  * @param {number}   props.deckId   Deck id.
@@ -96,6 +111,8 @@ export default function Player( {
 	const [ turn, setTurn ] = useState( 0 );
 	const [ flipped, setFlipped ] = useState( false );
 	const [ leaving, setLeaving ] = useState( '' );
+	// Cards missed in this round, for right or wrong.
+	const [ missed, setMissed ] = useState( [] );
 	const [ unsaved, setUnsaved ] = useState( [] );
 	const [ saving, setSaving ] = useState( 0 );
 	// The lesson's state after a session: waiting, sending, failed or sent.
@@ -206,9 +223,16 @@ export default function Player( {
 		);
 	}
 
-	const { cards, today } = deck;
+	const { cards, today, study_mode: mode } = deck;
 	const counts = deckCounts( cards, progress, today );
-	const reviewing = screen === 'review';
+	const checking = screen === 'check';
+	// Both have a queue and ask something after the answer.
+	const reviewing = screen === 'review' || checking;
+	// Going through the cards is all there is to do.
+	const plain = mode === 'cards' && screen === 'browse';
+	const toRepeat = cards
+		.map( ( { id } ) => id )
+		.filter( ( id ) => progress[ id ] && ! progress[ id ].mastered );
 	const card = reviewing
 		? cards.find( ( { id } ) => id === queue[ 0 ] )
 		: cards[ index ];
@@ -267,6 +291,18 @@ export default function Player( {
 		open( next.length ? 'review' : 'start' );
 	};
 
+	const startCheck = ( ids ) => {
+		clearTimeout( feedbackTimer.current );
+		setFeedback( '' );
+		setMissed( [] );
+		setQueue( ids );
+		setPlanned( ids.length );
+		setFlipped( false );
+		setTurn( ( value ) => value + 1 );
+		open( 'check' );
+	};
+	const startAll = () => startCheck( cards.map( ( { id } ) => id ) );
+
 	const startBrowse = () => {
 		setFeedback( '' );
 		setIndex( 0 );
@@ -293,19 +329,16 @@ export default function Player( {
 		leavingTimer.current = setTimeout( finish, EXIT_TIME );
 	};
 
-	const save = async ( cardId, rating ) => {
+	const save = async ( path, body ) => {
 		setSaving( ( count ) => count + 1 );
 
 		try {
-			await request(
-				`/study/decks/${ deckId }/cards/${ cardId }/rating`,
-				{
-					method: 'POST',
-					body: { rating, timezone: timezone() },
-				}
-			);
+			await request( `/study/decks/${ deckId }${ path }`, {
+				method: 'POST',
+				body: { ...body, timezone: timezone() },
+			} );
 		} catch ( error ) {
-			setUnsaved( ( list ) => [ ...list, [ cardId, rating ] ] );
+			setUnsaved( ( list ) => [ ...list, [ path, body ] ] );
 		}
 
 		setSaving( ( count ) => count - 1 );
@@ -319,8 +352,8 @@ export default function Player( {
 		setUnsaved( [] );
 
 		// In order: a card rated Again was rated more than once.
-		for ( const [ cardId, rating ] of list ) {
-			await save( cardId, rating );
+		for ( const [ path, body ] of list ) {
+			await save( path, body );
 		}
 
 		setSaving( ( count ) => count - 1 );
@@ -335,6 +368,7 @@ export default function Player( {
 		const state = rate( before, rating );
 		const saved = {
 			...state,
+			mastered: state.interval_days >= MASTERED_DAYS,
 			card_id: card.id,
 			due_on: addDays( today, state.interval_days ),
 			reviewed_at: new Date().toISOString(),
@@ -343,7 +377,7 @@ export default function Player( {
 		setProgress( { ...progress, [ card.id ]: saved } );
 
 		if ( deck.logged_in ) {
-			save( card.id, rating );
+			save( `/cards/${ card.id }/rating`, { rating } );
 		} else {
 			saveCard( config.siteId, deck, saved, today );
 		}
@@ -353,10 +387,7 @@ export default function Player( {
 		clearTimeout( feedbackTimer.current );
 		setFeedback(
 			next.length
-				? feedbackFor(
-						state.interval_days,
-						before.interval_days >= MASTERED_DAYS
-				  )
+				? feedbackFor( state.interval_days, before.mastered )
 				: ''
 		);
 		feedbackTimer.current = setTimeout(
@@ -374,10 +405,69 @@ export default function Player( {
 		} );
 	};
 
+	const checkCard = ( right ) => {
+		if ( leaving || ! flipped ) {
+			return;
+		}
+
+		const before = progress[ card.id ] || initialState();
+		const { moved, ...state } = check( before, right, today );
+		const saved = {
+			...state,
+			card_id: card.id,
+			due_on: moved
+				? addDays( today, state.interval_days )
+				: before.due_on,
+			reviewed_at: new Date().toISOString(),
+		};
+		const next = queue.slice( 1 );
+
+		setProgress( { ...progress, [ card.id ]: saved } );
+
+		if ( ! right ) {
+			setMissed( [ ...missed, card.id ] );
+		}
+
+		if ( deck.logged_in ) {
+			save( `/cards/${ card.id }/answer`, { right } );
+		} else {
+			saveCard( config.siteId, deck, saved, today );
+		}
+
+		leave( right ? 'right' : 'left', () => {
+			setQueue( next );
+
+			if ( ! next.length ) {
+				setScreen( 'finish' );
+				finishLesson();
+			}
+		} );
+	};
+
+	// The end of a deck without answers.
+	const finishCards = () => {
+		if ( leaving ) {
+			return;
+		}
+
+		if ( deck.logged_in ) {
+			save( '/viewed', {} );
+		} else {
+			saveCard( config.siteId, deck, null, today );
+		}
+
+		leave( 'left', () => {
+			setScreen( 'finish' );
+			finishLesson();
+		} );
+	};
+
 	const browse = ( step ) => {
 		const target = index + step;
 
-		if ( ! leaving && cards[ target ] ) {
+		if ( plain && target === cards.length ) {
+			finishCards();
+		} else if ( ! leaving && cards[ target ] ) {
 			leave( step > 0 ? 'left' : 'right', () => setIndex( target ) );
 		}
 	};
@@ -406,7 +496,10 @@ export default function Player( {
 		if ( key === ' ' && ! target.closest( 'button, a' ) ) {
 			event.preventDefault();
 			flip();
-		} else if ( reviewing && flipped && /^[1-4]$/.test( key ) ) {
+		} else if ( checking && flipped && /^[12]$/.test( key ) ) {
+			event.preventDefault();
+			checkCard( key === '2' );
+		} else if ( screen === 'review' && flipped && /^[1-4]$/.test( key ) ) {
 			event.preventDefault();
 			rateCard( Number( key ) );
 		} else if ( ! reviewing && /^Arrow(Left|Right)$/.test( key ) ) {
@@ -448,6 +541,7 @@ export default function Player( {
 		<Lesson
 			state={ deck.lesson }
 			left={ counts.fresh }
+			mode={ mode }
 			step={ lesson }
 			finished={ screen === 'finish' }
 			onFinish={ finishLesson }
@@ -460,24 +554,29 @@ export default function Player( {
 		[ GOOD, 'good', __( 'Good', 'pressprimer-flashcards' ) ],
 		[ EASY, 'easy', __( 'Easy', 'pressprimer-flashcards' ) ],
 	];
+	const answers = [
+		[ false, 'again', __( 'Missed it', 'pressprimer-flashcards' ) ],
+		[ true, 'good', __( 'Got it', 'pressprimer-flashcards' ) ],
+	];
 	const done = planned - queue.length;
-	const place = reviewing
-		? sprintf(
-				/* translators: %d: number of cards */
-				_n(
-					'%d card left',
-					'%d cards left',
-					queue.length,
-					'pressprimer-flashcards'
-				),
-				queue.length
-		  )
-		: sprintf(
-				/* translators: 1: card number, 2: number of cards */
-				__( 'Card %1$d of %2$d', 'pressprimer-flashcards' ),
-				index + 1,
-				cards.length
-		  );
+	const place =
+		screen === 'review'
+			? sprintf(
+					/* translators: %d: number of cards */
+					_n(
+						'%d card left',
+						'%d cards left',
+						queue.length,
+						'pressprimer-flashcards'
+					),
+					queue.length
+			  )
+			: sprintf(
+					/* translators: 1: card number, 2: number of cards */
+					__( 'Card %1$d of %2$d', 'pressprimer-flashcards' ),
+					checking ? done + 1 : index + 1,
+					checking ? planned : cards.length
+			  );
 	const share = reviewing ? done / planned : ( index + 1 ) / cards.length;
 
 	return (
@@ -518,7 +617,7 @@ export default function Player( {
 								</p>
 							) }
 						</div>
-						{ cards.length > 0 && (
+						{ cards.length > 0 && mode === 'spaced' && (
 							<Ring
 								caption
 								value={ counts.mastered }
@@ -561,66 +660,125 @@ export default function Player( {
 						</p>
 					) : (
 						<>
-							<dl className="counts">
-								<div>
-									<dt>
-										{ __(
-											'Due',
-											'pressprimer-flashcards'
-										) }
-									</dt>
-									<dd>{ counts.due }</dd>
-								</div>
-								<div>
-									<dt>
-										{ __(
-											'New',
-											'pressprimer-flashcards'
-										) }
-									</dt>
-									<dd>{ counts.fresh }</dd>
-								</div>
-								<div>
-									<dt>
-										{ __(
-											'Day streak',
-											'pressprimer-flashcards'
-										) }
-									</dt>
-									<dd>{ deck.streak }</dd>
-								</div>
-							</dl>
-							{ counts.due + counts.fresh === 0 && (
+							{ mode === 'spaced' && (
+								<dl className="counts">
+									<div>
+										<dt>
+											{ __(
+												'Due',
+												'pressprimer-flashcards'
+											) }
+										</dt>
+										<dd>{ counts.due }</dd>
+									</div>
+									<div>
+										<dt>
+											{ __(
+												'New',
+												'pressprimer-flashcards'
+											) }
+										</dt>
+										<dd>{ counts.fresh }</dd>
+									</div>
+									<div>
+										<dt>
+											{ __(
+												'Day streak',
+												'pressprimer-flashcards'
+											) }
+										</dt>
+										<dd>{ deck.streak }</dd>
+									</div>
+								</dl>
+							) }
+							{ mode !== 'spaced' && (
 								<p>
-									{ __(
-										'You are caught up.',
-										'pressprimer-flashcards'
-									) }{ ' ' }
-									{ nextReviewLabel( today, counts.nextDue ) }
+									{ sprintf(
+										/* translators: %d: number of cards */
+										_n(
+											'%d card',
+											'%d cards',
+											cards.length,
+											'pressprimer-flashcards'
+										),
+										cards.length
+									) }
+									{ mode === 'check' &&
+										counts.fresh < counts.total &&
+										' · ' +
+											sprintf(
+												/* translators: %d: number of cards */
+												_n(
+													'You know %d',
+													'You know %d',
+													counts.mastered,
+													'pressprimer-flashcards'
+												),
+												counts.mastered
+											) }
 								</p>
 							) }
+							{ mode === 'spaced' &&
+								counts.due + counts.fresh === 0 && (
+									<p>
+										{ __(
+											'You are caught up.',
+											'pressprimer-flashcards'
+										) }{ ' ' }
+										{ nextReviewLabel(
+											today,
+											counts.nextDue
+										) }
+									</p>
+								) }
 							{ lessonNote }
 							<div className="actions">
-								{ counts.due + counts.fresh > 0 && (
+								{ mode !== 'spaced' && (
 									<button
 										className="primary"
-										onClick={ startReview }
+										onClick={
+											mode === 'check'
+												? startAll
+												: startBrowse
+										}
 									>
 										{ __(
-											'Start review',
+											'Start',
 											'pressprimer-flashcards'
 										) }
 									</button>
 								) }
-								<button
-									className="quiet"
-									onClick={ startBrowse }
-								>
-									{ __(
-										'Browse cards',
-										'pressprimer-flashcards'
+								{ mode === 'check' && toRepeat.length > 0 && (
+									<button
+										className="quiet"
+										onClick={ () => startCheck( toRepeat ) }
+									>
+										{ missedLabel( toRepeat.length ) }
+									</button>
+								) }
+								{ mode === 'spaced' &&
+									counts.due + counts.fresh > 0 && (
+										<button
+											className="primary"
+											onClick={ startReview }
+										>
+											{ __(
+												'Start review',
+												'pressprimer-flashcards'
+											) }
+										</button>
 									) }
-								</button>
+								{ mode !== 'cards' && (
+									<button
+										className="quiet"
+										onClick={ startBrowse }
+									>
+										{ __(
+											'Browse cards',
+											'pressprimer-flashcards'
+										) }
+									</button>
+								) }
 							</div>
 						</>
 					) }
@@ -685,16 +843,23 @@ export default function Player( {
 								reviewing
 									? flipped &&
 									  ( ( side ) =>
-											rateCard(
-												side === 'left' ? AGAIN : GOOD
-											) )
+											checking
+												? checkCard( side === 'right' )
+												: rateCard(
+														side === 'left'
+															? AGAIN
+															: GOOD
+												  ) )
 									: ( side ) =>
 											browse( side === 'left' ? 1 : -1 )
 							}
 							swipeHints={
-								reviewing
-									? [ ratings[ 0 ][ 2 ], ratings[ 2 ][ 2 ] ]
-									: null
+								checking
+									? answers.map( ( answer ) => answer[ 2 ] )
+									: reviewing && [
+											ratings[ 0 ][ 2 ],
+											ratings[ 2 ][ 2 ],
+									  ]
 							}
 						/>
 						<p
@@ -716,7 +881,28 @@ export default function Player( {
 							</button>
 						</div>
 					) }
-					{ reviewing && flipped && (
+					{ checking && flipped && (
+						<div
+							className="controls ratings two"
+							role="group"
+							aria-label={ __(
+								'Did you know it?',
+								'pressprimer-flashcards'
+							) }
+						>
+							{ answers.map( ( [ right, name, label ], at ) => (
+								<button
+									key={ name }
+									className={ `rating ${ name }` }
+									aria-keyshortcuts={ String( at + 1 ) }
+									onClick={ () => checkCard( right ) }
+								>
+									<strong>{ label }</strong>
+								</button>
+							) ) }
+						</div>
+					) }
+					{ screen === 'review' && flipped && (
 						<div
 							className="controls ratings"
 							role="group"
@@ -760,10 +946,14 @@ export default function Player( {
 							</button>
 							<button
 								className="quiet"
-								disabled={ index === cards.length - 1 }
+								disabled={
+									! plain && index === cards.length - 1
+								}
 								onClick={ () => browse( 1 ) }
 							>
-								{ __( 'Next', 'pressprimer-flashcards' ) }
+								{ plain && index === cards.length - 1
+									? __( 'Finish', 'pressprimer-flashcards' )
+									: __( 'Next', 'pressprimer-flashcards' ) }
 							</button>
 						</div>
 					) }
@@ -772,7 +962,13 @@ export default function Player( {
 
 			{ screen === 'finish' && (
 				<Finish
-					reviewed={ planned }
+					mode={ mode }
+					missed={ missed.length }
+					onMissed={
+						missed.length ? () => startCheck( missed ) : undefined
+					}
+					onAgain={ mode === 'check' ? startAll : startBrowse }
+					reviewed={ mode === 'cards' ? cards.length : planned }
 					streak={
 						deck.logged_in
 							? Math.max( deck.streak, 1 )

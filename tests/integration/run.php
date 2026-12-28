@@ -73,6 +73,9 @@ $routes = array_filter(
 $check( 'no route has an id parameter', [], array_values( preg_grep( '/<id>/', $routes ) ) );
 $check( 'there are routes', true, count( $routes ) > 20 );
 
+// Spaced practice, unless a test says otherwise.
+update_option( 'pressprimer_flashcards_study_mode', 'spaced' );
+
 // Authoring permissions.
 $check( 'guest cannot list decks', 401, $call( 'GET', '/decks' )[0] );
 $check( 'learner cannot create', 403, $call( 'POST', '/decks', [ 'title' => 'X' ], $learner )[0] );
@@ -140,12 +143,12 @@ $check( 'one row per card', '1', $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*
 $rate( $ids[1], 1 );
 
 // Summary: one mastered card, one due, and a streak across yesterday.
-$wpdb->update( PressPrimer_Flashcards_Schema::table( 'progress' ), [ 'interval_days' => 21 ], [ 'user_id' => $learner, 'card_id' => $ids[0] ] );
+$wpdb->update( PressPrimer_Flashcards_Schema::table( 'progress' ), [ 'interval_days' => 21, 'mastered' => 1 ], [ 'user_id' => $learner, 'card_id' => $ids[0] ] );
 foreach ( [ -1, -2, -4 ] as $offset ) {
 	$wpdb->insert( PressPrimer_Flashcards_Schema::table( 'study_days' ), [ 'user_id' => $learner, 'studied_on' => PressPrimer_Flashcards_Scheduler::add_days( $today, $offset ), 'cards_reviewed' => 1 ] );
 }
 $summary = $call( 'GET', '/study/summary', [ 'timezone' => $zone ], $learner )[1];
-$check( 'summary', [ 'seen' => 2, 'due' => 1, 'mastered' => 1, 'id' => $id, 'title' => 'Capitals', 'cards' => 3 ], $summary['decks'][0] );
+$check( 'summary', [ 'seen' => 2, 'due' => 1, 'mastered' => 1, 'id' => $id, 'title' => 'Capitals', 'cards' => 3, 'mode' => 'spaced' ], $summary['decks'][0] );
 $check( 'streak stops at the gap', 3, $summary['streak'] );
 $check( 'streak survives until a day is missed', 3, PressPrimer_Flashcards_Progress::get_streak( $learner, PressPrimer_Flashcards_Scheduler::add_days( $today, 1 ) ) );
 $check( 'streak ends after a missed day', 0, PressPrimer_Flashcards_Progress::get_streak( $learner, PressPrimer_Flashcards_Scheduler::add_days( $today, 2 ) ) );
@@ -175,7 +178,8 @@ $check( 'block matches shortcode', true, false !== strpos( do_blocks( "<!-- wp:p
 // Settings.
 $check( 'teacher cannot read settings', 403, $call( 'GET', '/settings', [], $teacher )[0] );
 $check( 'teacher cannot save settings', 403, $call( 'POST', '/settings', [ 'new_cards_per_session' => 5 ], $teacher )[0] );
-$check( 'settings cleaned', [ 'default_theme' => 'clean', 'accent' => '', 'font' => '', 'font_size' => 0, 'new_cards_per_session' => 200, 'ai_provider' => 'openai', 'ai_model_openai' => '', 'ai_model_anthropic' => '', 'ai_user_limit_enabled' => false, 'ai_user_limit' => 1, 'remove_data_on_uninstall' => false ], $call( 'POST', '/settings', [ 'default_theme' => 'nope', 'accent' => 'red;x', 'font' => 'Comic', 'font_size' => 99, 'new_cards_per_session' => 9999, 'remove_data_on_uninstall' => 'false', 'ai_provider' => 'x', 'ai_model_openai' => '<b>', 'ai_user_limit' => 0, 'junk' => 1 ], $admin )[1] );
+$check( 'settings cleaned', [ 'default_theme' => 'clean', 'accent' => '', 'font' => '', 'font_size' => 0, 'study_mode' => 'cards', 'new_cards_per_session' => 200, 'ai_provider' => 'openai', 'ai_model_openai' => '', 'ai_model_anthropic' => '', 'ai_user_limit_enabled' => false, 'ai_user_limit' => 1, 'remove_data_on_uninstall' => false ], $call( 'POST', '/settings', [ 'default_theme' => 'nope', 'accent' => 'red;x', 'font' => 'Comic', 'font_size' => 99, 'study_mode' => 'x', 'new_cards_per_session' => 9999, 'remove_data_on_uninstall' => 'false', 'ai_provider' => 'x', 'ai_model_openai' => '<b>', 'ai_user_limit' => 0, 'junk' => 1 ], $admin )[1] );
+update_option( 'pressprimer_flashcards_study_mode', 'spaced' );
 $check( 'unknown setting not stored', false, get_option( 'pressprimer_flashcards_junk' ) );
 $call( 'POST', '/settings', [ 'default_theme' => 'riso' ], $admin );
 $check( 'default theme used when a deck has none', 'riso', $call( 'GET', "/study/decks/{$id}" )[1]['theme'] );
@@ -202,14 +206,14 @@ $report   = $call( 'POST', '/decks', [ 'title' => 'Report deck', 'status' => 'pu
 $made     = $call( 'POST', "/decks/{$report}/cards", [ 'cards' => [ [ 'front' => 'One<br>more', 'back' => '1' ], [ 'front' => '<img src="https://example.com/a.png">', 'back' => '2' ], [ 'front' => 'Three', 'back' => '3' ] ] ], $teacher )[1];
 $study    = static function ( $who, $card, $interval, $lapses ) use ( $wpdb, $progress, $report, $made ) {
 	$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i ( user_id, studied_on, deck_id, cards_reviewed ) VALUES ( %d, %s, %d, 1 )', PressPrimer_Flashcards_Schema::table( 'study_days' ), $who, '2026-01-05', $report ) );
-	$wpdb->insert( $progress, [ 'user_id' => $who, 'card_id' => $made[ $card ]['id'], 'ease' => 2.5, 'interval_days' => $interval, 'repetitions' => 1, 'lapses' => $lapses, 'due_on' => '2027-01-01', 'reviewed_at' => '2026-12-01 00:00:00' ] );
+	$wpdb->insert( $progress, [ 'user_id' => $who, 'card_id' => $made[ $card ]['id'], 'ease' => 2.5, 'interval_days' => $interval, 'mastered' => (int) ( $interval >= 21 ), 'repetitions' => 1, 'lapses' => $lapses, 'due_on' => '2027-01-01', 'reviewed_at' => '2026-12-01 00:00:00' ] );
 };
 $others = PressPrimer_Flashcards_Reports::get_totals( $teacher );
 $study( $pupil, 0, 21, 2 );
 $study( $pupil, 1, 20, 4 );
 $study( $admin, 0, 90, 1 );
 $row = $call( 'GET', '/reports/decks', [ 'search' => 'Report deck' ], $teacher )[1];
-$check( 'deck report', [ 'id' => $report, 'title' => 'Report deck', 'status' => 'published', 'cards' => 3, 'learners' => 2, 'mastery' => 33, 'forgotten' => 7 ], $row['items'][0] );
+$check( 'deck report', [ 'id' => $report, 'title' => 'Report deck', 'status' => 'published', 'mode' => 'spaced', 'cards' => 3, 'learners' => 2, 'mastery' => 33, 'forgotten' => 7 ], $row['items'][0] );
 $check( 'report count', 1, $row['total'] );
 $check( 'totals include it', $others['learners'] + 2, PressPrimer_Flashcards_Reports::get_totals( $teacher )['learners'] );
 $hard = $call( 'GET', "/reports/decks/{$report}/cards", [], $teacher )[1];
@@ -253,6 +257,43 @@ $check( 'range is limited', [ 7, 730, 90 ], [ count( $call( 'GET', '/reports/act
 $check( 'two decks on one day count as one day of streak', 1, PressPrimer_Flashcards_Progress::get_streak( $pupil, $site_today ) );
 $call( 'DELETE', "/decks/{$foreign}", [], $stranger );
 $check( 'activity outlives its deck', $everyone['cards'] + 16, PressPrimer_Flashcards_Reports::get_activity( 7 )[6]['cards'] );
+
+// Right or wrong, and no answers at all.
+$simple = $call( 'POST', '/decks', [ 'title' => 'Simple', 'status' => 'published', 'study_mode' => 'check' ], $teacher )[1];
+$check( 'study mode saved', 'check', $simple['study_mode'] );
+$check( 'unknown study mode becomes the site default', '', $call( 'PUT', "/decks/{$simple['id']}", [ 'study_mode' => 'x' ], $teacher )[1]['study_mode'] );
+$check( 'the site default is used', 'spaced', $call( 'GET', "/study/decks/{$simple['id']}" )[1]['study_mode'] );
+$call( 'PUT', "/decks/{$simple['id']}", [ 'study_mode' => 'check' ], $teacher );
+$cards  = array_column( $call( 'POST', "/decks/{$simple['id']}/cards", [ 'cards' => [ [ 'front' => 'S1', 'back' => '1' ], [ 'front' => 'S2', 'back' => '2' ] ] ], $teacher )[1], 'id' );
+$solver = $user( 'subscriber' );
+$answer = static function ( $card, $right ) use ( $call, $solver, $simple ) {
+	return $call( 'POST', "/study/decks/{$simple['id']}/cards/{$card}/answer", [ 'right' => $right ], $solver );
+};
+$result = static function () use ( $call, $teacher, $simple ) {
+	$item = $call( 'GET', '/reports/decks', [ 'search' => 'Simple' ], $teacher )[1]['items'][0];
+	return [ $item['mode'], $item['learners'], $item['mastery'], $item['forgotten'] ];
+};
+$check( 'guest answers are not saved', 401, $call( 'POST', "/study/decks/{$simple['id']}/cards/{$cards[0]}/answer", [ 'right' => true ] )[0] );
+$check( 'an answer is needed', 400, $call( 'POST', "/study/decks/{$simple['id']}/cards/{$cards[0]}/answer", [], $solver )[0] );
+$check( 'a card of another deck', 404, $answer( $ids[0], true )[0] );
+$right = $answer( $cards[0], true )[1];
+$check( 'right', [ true, 0 ], [ $right['mastered'], $right['lapses'] ] );
+$check( 'wrong, the first time too', [ false, 1 ], [ $answer( $cards[1], 'false' )[1]['mastered'], PressPrimer_Flashcards_Progress::get_for_card( $solver, $cards[1] )['lapses'] ] );
+$check( 'half known, one missed', [ 'check', 1, 50, 1 ], $result() );
+$due = PressPrimer_Flashcards_Progress::get_for_card( $solver, $cards[0] )['due_on'];
+$answer( $cards[0], true );
+$check( 'the same day again moves nothing', $due, PressPrimer_Flashcards_Progress::get_for_card( $solver, $cards[0] )['due_on'] );
+$answer( $cards[0], false );
+$check( 'wrong counts at any time', [ 'check', 1, 0, 2 ], $result() );
+$with = PressPrimer_Flashcards_Reports::get_totals( $teacher )['mastery'];
+$call( 'PUT', "/decks/{$simple['id']}", [ 'study_mode' => 'cards' ], $teacher );
+$check( 'cards without answers do not lower the average', true, PressPrimer_Flashcards_Reports::get_totals( $teacher )['mastery'] > $with );
+$looker = $user( 'subscriber' );
+$check( 'guest views are not saved', 401, $call( 'POST', "/study/decks/{$simple['id']}/viewed" )[0] );
+$check( 'viewed', 200, $call( 'POST', "/study/decks/{$simple['id']}/viewed", [], $looker )[0] );
+$check( 'counted as cards studied', 2, PressPrimer_Flashcards_Progress::get_reviewed( $looker, $simple['id'], PressPrimer_Flashcards_Progress::today() ) );
+$check( 'in My Decks without any answer', [ [ 'seen' => 0, 'due' => 0, 'mastered' => 0, 'id' => $simple['id'], 'title' => 'Simple', 'cards' => 2, 'mode' => 'cards' ] ], $call( 'GET', '/study/summary', [], $looker )[1]['decks'] );
+$call( 'DELETE', "/decks/{$simple['id']}", [], $teacher );
 
 // Copying a deck.
 $copy = PressPrimer_Flashcards_Deck::duplicate( PressPrimer_Flashcards_Deck::get( $report ), $stranger );

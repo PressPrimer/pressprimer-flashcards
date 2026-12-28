@@ -12,7 +12,15 @@ import {
 import { api, boot, cardUrl, deckUrl } from './api';
 import Activity from './Activity';
 import EmailAsk from './EmailAsk';
-import { Mastery, Totals, number } from './results';
+import {
+	Mastery,
+	Totals,
+	heading,
+	learnersHelp,
+	masteryHelp,
+	missedHelp,
+	number,
+} from './results';
 
 /**
  * Dashboard, laid out like the other PressPrimer plugins.
@@ -160,18 +168,21 @@ export default function Dashboard( { tourStep, onTour } ) {
 								),
 							},
 							{
-								title: __(
-									'Learners',
-									'pressprimer-flashcards'
+								title: heading(
+									__( 'Learners', 'pressprimer-flashcards' ),
+									learnersHelp()
 								),
 								dataIndex: 'learners',
 								align: 'end',
 								render: number,
 							},
 							{
-								title: __(
-									'Average Mastery',
-									'pressprimer-flashcards'
+								title: heading(
+									__(
+										'Average Mastery',
+										'pressprimer-flashcards'
+									),
+									masteryHelp()
 								),
 								key: 'mastery',
 								width: 180,
@@ -183,7 +194,10 @@ export default function Dashboard( { tourStep, onTour } ) {
 				<div>
 					<div className="pressprimer-flashcards-panel">
 						<h3>
-							{ __( 'Hardest Cards', 'pressprimer-flashcards' ) }
+							{ heading(
+								__( 'Hardest Cards', 'pressprimer-flashcards' ),
+								missedHelp()
+							) }
 						</h3>
 						{ data?.cards.length ? (
 							<ol className="pressprimer-flashcards-hard">
@@ -196,8 +210,8 @@ export default function Dashboard( { tourStep, onTour } ) {
 											{ sprintf(
 												/* translators: 1: deck titles, 2: number of times */
 												_n(
-													'%1$s, forgotten %2$s time',
-													'%1$s, forgotten %2$s times',
+													'%1$s, missed %2$s time',
+													'%1$s, missed %2$s times',
 													card.forgotten,
 													'pressprimer-flashcards'
 												),
@@ -211,7 +225,7 @@ export default function Dashboard( { tourStep, onTour } ) {
 						) : (
 							<p className="pressprimer-flashcards-muted">
 								{ __(
-									'Cards that learners forget after learning them will show here.',
+									'Cards that learners miss will show here.',
 									'pressprimer-flashcards'
 								) }
 							</p>

@@ -49,7 +49,12 @@ test( 'deck list: search, filter, sort, export and duplicate', async ( {
 	await search( page, name );
 	await rows.first().hover();
 	const download = page.waitForEvent( 'download' );
-	await button( page, 'Export CSV' ).click();
+	await button( page, 'Export', true ).click();
+	await page.getByRole( 'radio', { name: /^CSV/ } ).check();
+	await page
+		.getByRole( 'dialog' )
+		.getByRole( 'button', { name: 'Export' } )
+		.click();
 	const file = await download;
 	expect( file.suggestedFilename() ).toBe(
 		`${ name.toLowerCase().replace( ' ', '-' ) }.csv`
@@ -126,7 +131,7 @@ test( 'dashboard adds up only your own decks', async ( { as } ) => {
 	);
 	await expect(
 		page.locator( '.pressprimer-flashcards-hard li' ).first()
-	).toHaveText( 'OsmosisReported deck, forgotten 5 times' );
+	).toHaveText( 'OsmosisReported deck, missed 5 times' );
 	await expect(
 		page.getByRole( 'link', { name: 'Open Settings' } )
 	).toHaveCount( 0 );
@@ -313,10 +318,62 @@ test( 'settings are kept', async ( { as } ) => {
 
 	await button( page, 'Advanced' ).click();
 	await page.getByRole( 'switch' ).click();
-	await page
-		.getByText( 'Deleting the plugin will remove', { exact: false } )
-		.waitFor();
-	await shot( page, 'settings-advanced' );
+	await expect( page.getByRole( 'switch' ) ).toBeChecked();
+} );
+
+test( 'every theme shows after one with its own fonts', async ( { as } ) => {
+	const page = await as( 'admin' );
+	const surface = page.locator(
+		'.pressprimer-flashcards-player .surface, .pressprimer-flashcards-preview .surface'
+	);
+
+	await page.goto( screen( 'settings' ) );
+	await button( page, 'Appearance' ).click();
+	for ( const name of [ 'Papercut', 'Clean', 'Riso', 'Chalk', 'Papercut' ] ) {
+		await page
+			.getByRole( 'radio', { name: new RegExp( name ) } )
+			.first()
+			.check( { force: true } );
+		await expect( surface.first(), name ).toHaveCSS(
+			'visibility',
+			'visible'
+		);
+	}
+} );
+
+test( 'study mode, integrations, danger zone and tooltips', async ( {
+	as,
+} ) => {
+	const page = await as( 'admin' );
+
+	await page.goto( screen( 'settings' ) );
+	await expect(
+		page.getByRole( 'radio', { name: /^Spaced practice/ } )
+	).toBeChecked();
+	await page.getByRole( 'radio', { name: /^Right or wrong/ } ).waitFor();
+	const help = button( page, 'Help: New cards in each review session' );
+	await help.focus();
+	await page.getByRole( 'tooltip' ).waitFor();
+	await shot( page, 'settings-general', { fullPage: true } );
+
+	await button( page, 'Integrations' ).click();
+	for ( const name of [
+		'LearnDash',
+		'LifterLMS',
+		'Tutor LMS',
+		'LearnPress',
+		'PressPrimer Quiz',
+	] ) {
+		await page.getByText( `${ name } Not Detected` ).waitFor();
+	}
+	await shot( page, 'settings-integrations', { fullPage: true } );
+
+	await button( page, 'Advanced' ).click();
+	await page.getByText( 'This action cannot be undone!' ).waitFor();
+	await expect(
+		page.getByRole( 'switch', { name: 'Remove Data on Uninstall' } )
+	).not.toBeChecked();
+	await shot( page, 'settings-advanced', { fullPage: true } );
 } );
 
 test( 'an AI key is added and removed', async ( { as } ) => {

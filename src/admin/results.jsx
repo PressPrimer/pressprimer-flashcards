@@ -3,6 +3,7 @@
  */
 import { __ } from '@wordpress/i18n';
 import { Progress } from 'antd';
+import Help from './Help';
 import {
 	CreditCardOutlined,
 	FolderOpenOutlined,
@@ -11,6 +12,38 @@ import {
 } from '@ant-design/icons';
 
 export const number = ( value ) => Number( value ).toLocaleString();
+
+export const learnersHelp = () =>
+	__(
+		'People who studied at least one card while logged in. Visitors who aren’t logged in keep their progress in their own browser, so they aren’t counted.',
+		'pressprimer-flashcards'
+	);
+
+export const masteryHelp = () =>
+	__(
+		'How many of the cards learners have mastered. With right or wrong, that means their last answer was right. With spaced practice, the card can wait three weeks or more. Decks with cards only have no mastery.',
+		'pressprimer-flashcards'
+	);
+
+export const missedHelp = () =>
+	__(
+		'With right or wrong, every Missed it. With spaced practice, every Again on a card the learner had known before.',
+		'pressprimer-flashcards'
+	);
+
+/**
+ * A column heading with an explanation.
+ *
+ * @param {string} title Heading.
+ * @param {string} help  Explanation.
+ * @return {Element} Heading.
+ */
+export const heading = ( title, help ) => (
+	<>
+		{ title }
+		<Help about={ title } text={ help } />
+	</>
+);
 
 export function Totals( { totals } ) {
 	const cards = [
@@ -28,22 +61,27 @@ export function Totals( { totals } ) {
 			__( 'Learners', 'pressprimer-flashcards' ),
 			totals && number( totals.learners ),
 			<TeamOutlined key="i" />,
+			learnersHelp(),
 		],
 		[
 			__( 'Average Mastery', 'pressprimer-flashcards' ),
 			totals && `${ totals.mastery }%`,
 			<TrophyOutlined key="i" />,
+			masteryHelp(),
 		],
 	];
 
 	return (
 		<div className="pressprimer-flashcards-totals">
-			{ cards.map( ( [ label, value, icon ] ) => (
+			{ cards.map( ( [ label, value, icon, help ] ) => (
 				<div key={ label }>
 					<i aria-hidden="true">{ icon }</i>
 					<p>
 						<strong>{ value || '-' }</strong>
-						<span>{ label }</span>
+						<span>
+							{ label }
+							{ help && <Help about={ label } text={ help } /> }
+						</span>
 					</p>
 				</div>
 			) ) }
@@ -52,7 +90,7 @@ export function Totals( { totals } ) {
 }
 
 export function Mastery( { deck } ) {
-	return deck.learners ? (
+	return deck.learners && deck.mode !== 'cards' ? (
 		<Progress
 			percent={ deck.mastery }
 			size="small"
@@ -61,16 +99,5 @@ export function Mastery( { deck } ) {
 		/>
 	) : (
 		<span className="pressprimer-flashcards-muted">-</span>
-	);
-}
-
-export function MasteryNote() {
-	return (
-		<p className="pressprimer-flashcards-muted">
-			{ __(
-				'A card counts as mastered when a learner remembers it well enough to wait three weeks or more for the next review. Visitors who study without logging in aren’t included, because their progress stays in their browser.',
-				'pressprimer-flashcards'
-			) }
-		</p>
 	);
 }

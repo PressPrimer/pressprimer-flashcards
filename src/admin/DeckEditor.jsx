@@ -39,8 +39,11 @@ import {
 	getTerms,
 	shortcode,
 } from './api';
-import { downloadCsv } from './csv';
+import ExportModal from './ExportModal';
+import { downloadDeck } from './files';
+import Help, { WithHelp } from './Help';
 import { statuses } from './statuses';
+import { studyModes } from './studyModes';
 import { toPlain } from './text';
 import ThemePicker from './ThemePicker';
 import { useUnsaved } from './unsaved';
@@ -53,7 +56,11 @@ const NEW_DECK = {
 	status: 'draft',
 	theme: '',
 	accent: '',
+	study_mode: '',
 };
+
+const findMode = ( mode ) =>
+	studyModes().find( ( { value } ) => value === mode );
 
 let lastKey = 0;
 const toRow = ( card ) => ( {
@@ -426,11 +433,13 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 		setProblem( '' );
 
 		try {
-			const { title, description, status, theme, accent } = deck;
+			const fields = Object.fromEntries(
+				Object.keys( NEW_DECK ).map( ( key ) => [ key, deck[ key ] ] )
+			);
 			const { id } = await api(
 				deckId ? `/decks/${ deckId }` : '/decks',
 				deckId ? 'PUT' : 'POST',
-				{ title, description, status, theme, accent }
+				fields
 			);
 
 			if ( ! deckId ) {
@@ -555,9 +564,17 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 							) }
 						</p>
 					) }
-					<label htmlFor="pressprimer-flashcards-description">
-						{ __( 'Description', 'pressprimer-flashcards' ) }
-					</label>
+					<WithHelp
+						about={ __( 'Description', 'pressprimer-flashcards' ) }
+						text={ __(
+							'Learners see this on the deck’s start screen. Say what the deck covers and who it is for.',
+							'pressprimer-flashcards'
+						) }
+					>
+						<label htmlFor="pressprimer-flashcards-description">
+							{ __( 'Description', 'pressprimer-flashcards' ) }
+						</label>
+					</WithHelp>
 					<Input.TextArea
 						id="pressprimer-flashcards-description"
 						autoSize={ { minRows: 3, maxRows: 10 } }
@@ -588,6 +605,16 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 								),
 								written.length
 							) }
+							<Help
+								about={ __(
+									'Adding cards',
+									'pressprimer-flashcards'
+								) }
+								text={ __(
+									'Type cards below, reuse ones from your library, or add many at once from a list or file. A card can be in several decks. Editing it changes it in all of them.',
+									'pressprimer-flashcards'
+								) }
+							/>
 						</h2>
 						{ written.length > 5 && (
 							<Input.Search
@@ -651,19 +678,9 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 						<Button
 							icon={ <DownloadOutlined aria-hidden="true" /> }
 							disabled={ ! written.length }
-							onClick={ () =>
-								downloadCsv(
-									{
-										...deck,
-										cards: written.filter(
-											( { front, back } ) => front && back
-										),
-									},
-									terms.categories
-								)
-							}
+							onClick={ () => setAdding( 'export' ) }
 						>
-							{ __( 'Export CSV', 'pressprimer-flashcards' ) }
+							{ __( 'Export', 'pressprimer-flashcards' ) }
 						</Button>
 					</div>
 					{ ai && ! ai.ready && (
@@ -748,9 +765,17 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 					className="pressprimer-flashcards-panel"
 					id="pressprimer-flashcards-details"
 				>
-					<label htmlFor="pressprimer-flashcards-status">
-						{ __( 'Status', 'pressprimer-flashcards' ) }
-					</label>
+					<WithHelp
+						about={ __( 'Status', 'pressprimer-flashcards' ) }
+						text={ __(
+							'Only published decks can be studied by everyone. Pages that show a deck stay empty for visitors until you publish it.',
+							'pressprimer-flashcards'
+						) }
+					>
+						<label htmlFor="pressprimer-flashcards-status">
+							{ __( 'Status', 'pressprimer-flashcards' ) }
+						</label>
+					</WithHelp>
 					<Select
 						id="pressprimer-flashcards-status"
 						value={ deck.status }
@@ -767,9 +792,52 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 							).help
 						}
 					</p>
-					<span className="pressprimer-flashcards-label">
-						{ __( 'Shortcode', 'pressprimer-flashcards' ) }
-					</span>
+					<WithHelp
+						about={ __( 'Study mode', 'pressprimer-flashcards' ) }
+						text={ __(
+							'Decides what learners do after they see an answer. Changing it later keeps their progress.',
+							'pressprimer-flashcards'
+						) }
+					>
+						<label htmlFor="pressprimer-flashcards-mode">
+							{ __( 'Study mode', 'pressprimer-flashcards' ) }
+						</label>
+					</WithHelp>
+					<Select
+						id="pressprimer-flashcards-mode"
+						value={ deck.study_mode }
+						options={ [
+							{
+								value: '',
+								label: sprintf(
+									/* translators: %s: name of the site's choice */
+									__(
+										'Site default (%s)',
+										'pressprimer-flashcards'
+									),
+									findMode( boot.studyMode ).label
+								),
+							},
+							...studyModes(),
+						] }
+						onChange={ ( mode ) =>
+							changeDeck( { study_mode: mode } )
+						}
+					/>
+					<p>
+						{ findMode( deck.study_mode || boot.studyMode ).help }
+					</p>
+					<WithHelp
+						about={ __( 'Shortcode', 'pressprimer-flashcards' ) }
+						text={ __(
+							'Paste this into any page, post or lesson to show the deck. In the block editor you can use the Flashcard Deck block instead.',
+							'pressprimer-flashcards'
+						) }
+					>
+						<span className="pressprimer-flashcards-label">
+							{ __( 'Shortcode', 'pressprimer-flashcards' ) }
+						</span>
+					</WithHelp>
 					{ deckId ? (
 						<Typography.Text code copyable>
 							{ shortcode( deckId ) }
@@ -803,6 +871,16 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 						<span>
 							{ __( 'Accent color', 'pressprimer-flashcards' ) }
 						</span>
+						<Help
+							about={ __(
+								'Accent color',
+								'pressprimer-flashcards'
+							) }
+							text={ __(
+								'Used for buttons and highlights in this deck. Leave it empty to use the site’s color.',
+								'pressprimer-flashcards'
+							) }
+						/>
 						<ColorPicker
 							disabledAlpha
 							allowClear
@@ -831,7 +909,31 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 			{ adding === 'many' && (
 				<AddManyModal
 					existing={ written }
-					onAdd={ add }
+					onAdd={ ( list, details ) => {
+						add( list );
+						// An imported deck, when this one is still new.
+						if ( details?.title && ! deck.title.trim() ) {
+							setUntitled( false );
+							changeDeck( details );
+						}
+					} }
+					onClose={ () => setAdding( '' ) }
+				/>
+			) }
+			{ adding === 'export' && (
+				<ExportModal
+					onExport={ ( format ) =>
+						downloadDeck(
+							{
+								...deck,
+								cards: written.filter(
+									( { front, back } ) => front && back
+								),
+							},
+							terms.categories,
+							format
+						)
+					}
 					onClose={ () => setAdding( '' ) }
 				/>
 			) }

@@ -208,7 +208,7 @@ class PressPrimer_Flashcards_Decks_List_Table extends WP_List_Table {
 		foreach (
 			[
 				'duplicate' => __( 'Duplicate', 'pressprimer-flashcards' ),
-				'export'    => __( 'Export CSV', 'pressprimer-flashcards' ),
+				'export'    => __( 'Export', 'pressprimer-flashcards' ),
 				'delete'    => __( 'Delete', 'pressprimer-flashcards' ),
 			] as $action => $label
 		) {

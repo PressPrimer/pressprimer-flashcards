@@ -1,8 +1,6 @@
 /**
  * Study session logic: which cards to show, and in what order.
  */
-import { MASTERED_DAYS } from '../shared/scheduler';
-
 /**
  * Cards to study now: everything due, oldest first, then new cards in deck
  * order up to a limit.
@@ -61,9 +59,7 @@ export function deckCounts( cards, progress, today ) {
 		total: cards.length,
 		due: saved.length - later.length,
 		fresh: cards.length - saved.length,
-		mastered: saved.filter(
-			( { interval_days: days } ) => days >= MASTERED_DAYS
-		).length,
+		mastered: saved.filter( ( { mastered } ) => mastered ).length,
 		nextDue: later[ 0 ] || null,
 	};
 }

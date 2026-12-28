@@ -5,12 +5,20 @@ import { __, _n, sprintf } from '@wordpress/i18n';
  *
  * @param {Object}   props
  * @param {Object}   props.state    { completion, complete, ready, finished } from the server.
- * @param {number}   props.left     Cards never rated.
+ * @param {number}   props.left     Cards never answered.
+ * @param {string}   props.mode     The deck's study mode.
  * @param {string}   props.step     Where completing the lesson is: waiting, sending, failed or sent.
  * @param {boolean}  props.finished Whether a session just ended.
  * @param {Function} props.onFinish Ask the server to complete the lesson.
  */
-export default function Lesson( { state, left, step, finished, onFinish } ) {
+export default function Lesson( {
+	state,
+	left,
+	mode,
+	step,
+	finished,
+	onFinish,
+} ) {
 	// The page still shows the lesson as it was. The finish screen has this
 	// as its main button.
 	const reload = step === 'sent' && ! finished && (
@@ -51,6 +59,11 @@ export default function Lesson( { state, left, step, finished, onFinish } ) {
 			<button className="quiet" onClick={ onFinish }>
 				{ __( 'Complete lesson', 'pressprimer-flashcards' ) }
 			</button>
+		);
+	} else if ( mode !== 'spaced' ) {
+		text = __(
+			'Go through all the cards to complete this lesson.',
+			'pressprimer-flashcards'
 		);
 	} else if ( state.completion === 'all' ) {
 		text = sprintf(

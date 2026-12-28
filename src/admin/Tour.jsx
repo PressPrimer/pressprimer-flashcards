@@ -285,7 +285,7 @@ export default function Tour( { step, onStep, deck } ) {
 				<h2>{ __( 'You’re all set!', 'pressprimer-flashcards' ) }</h2>
 				<p>
 					{ __(
-						'You can paste a whole list of cards with Add Many Cards, or import a CSV file. Take this tour again anytime from the dashboard.',
+						'You can paste a whole list of cards with Add Many Cards, or import a file. Take this tour again anytime from the dashboard.',
 						'pressprimer-flashcards'
 					) }
 				</p>

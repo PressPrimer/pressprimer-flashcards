@@ -239,6 +239,85 @@ test( 'math, the explanation and a word after each card @browsers', async ( {
 	await expect( status ).toHaveText( '', { timeout: 6000 } );
 } );
 
+test( 'simple cards, without ratings @browsers', async ( { as } ) => {
+	const page = await as( '' );
+
+	await page.goto( studyPage( 'cards' ) );
+	await button( page, 'Start' ).waitFor();
+	await expect( page.getByText( 'Due' ) ).toHaveCount( 0 );
+	await shot( page, 'mode-cards-start' );
+	await button( page, 'Start' ).click();
+	await button( page, 'Flip' ).click();
+	await expect( button( page, 'Good' ) ).toHaveCount( 0 );
+	await expect( button( page, 'Got it' ) ).toHaveCount( 0 );
+	await page.waitForTimeout( 700 );
+	await shot( page, 'mode-cards' );
+	await page.keyboard.press( 'ArrowRight' );
+	await page.getByText( 'Card 2 of 3' ).first().waitFor();
+	await page.waitForTimeout( 450 );
+	await button( page, 'Next' ).click();
+	await page.waitForTimeout( 450 );
+	await button( page, 'Finish' ).click();
+	await page.getByText( 'Deck complete' ).waitFor();
+	await page.waitForTimeout( 450 );
+	expect( await lowContrast( page ) ).toEqual( [] );
+	await shot( page, 'mode-cards-finish' );
+	await button( page, 'Start again' ).click();
+	await page.getByText( 'Card 1 of 3' ).first().waitFor();
+
+	// It is in My Decks, without anything due or known.
+	await page.goto( studyPage( 'my' ) );
+	const row = page.getByRole( 'button', { name: /Deck with cards/ } );
+	await row.waitFor();
+	await expect( row ).not.toContainText( /due|%|know/i );
+} );
+
+for ( const who of [ '', 'studier' ] ) {
+	test( `right or wrong, as ${ who || 'a guest' } @browsers`, async ( {
+		as,
+	} ) => {
+		const page = await as( who );
+		const answer = async ( label ) => {
+			await button( page, 'Show answer' ).click();
+			await button( page, label ).click();
+			await page.waitForTimeout( 450 );
+		};
+
+		await page.goto( studyPage( 'check' ) );
+		await button( page, 'Start' ).click();
+		await button( page, 'Show answer' ).click();
+		await expect( button( page, 'Good' ) ).toHaveCount( 0 );
+		await page.waitForTimeout( 700 );
+		expect( await lowContrast( page ) ).toEqual( [] );
+		await shot( page, `mode-check-${ who || 'guest' }` );
+		await page.keyboard.press( '1' );
+		await page.waitForTimeout( 450 );
+		await page.getByText( 'Card 2 of 3' ).first().waitFor();
+		await answer( 'Got it' );
+		await answer( 'Got it' );
+		await page.getByText( 'You knew 2 of 3' ).waitFor();
+		await shot( page, `mode-check-${ who || 'guest' }-finish` );
+
+		// Only the missed card comes back.
+		await button( page, 'Study the ones I missed' ).click();
+		await page.getByText( 'Card 1 of 1' ).first().waitFor();
+		await answer( 'Got it' );
+		await page.getByText( 'You knew 1 of 1' ).waitFor();
+		await page.getByText( 'You got every card right.' ).waitFor();
+		await expect( button( page, 'Study the ones I missed' ) ).toHaveCount(
+			0
+		);
+
+		// The result is still there on the next visit.
+		await page.reload();
+		await page.getByText( 'You know 3' ).waitFor();
+		await page.goto( studyPage( 'my' ) );
+		await expect(
+			page.getByRole( 'button', { name: /Deck with check/ } )
+		).toContainText( 'You know 3 of 3' );
+	} );
+}
+
 test( 'a failed save can be repeated', async ( { as } ) => {
 	const page = await as( 'studier', { quiet: true } );
 	const good = page.getByRole( 'button', { name: /^Good/ } );

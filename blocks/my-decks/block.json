@@ -6,7 +6,7 @@
 	"title": "My Flashcard Decks",
 	"category": "widgets",
 	"icon": "portfolio",
-	"description": "Show each learner the decks they are studying and what is due.",
+	"description": "Show each learner the decks they have started.",
 	"keywords": [
 		"flashcards",
 		"study",

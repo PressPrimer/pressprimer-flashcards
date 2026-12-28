@@ -71,7 +71,7 @@ update_user_meta( 1, '_tutor_tour_completed', 1 );
 
 $lessons = [];
 
-foreach ( [ 'session', 'all', 'none', 'php', 'empty', 'blocked', 'plain' ] as $order => $name ) {
+foreach ( [ 'session', 'all', 'none', 'php', 'empty', 'blocked', 'plain', 'cards', 'check' ] as $order => $name ) {
 	$more   = 'tutor' === $lms ? [ 'post_parent' => $section, 'menu_order' => $order ] : [ 'menu_order' => $order ];
 	$lesson = $post( $types[1], "Lesson $name", $more );
 
@@ -102,8 +102,12 @@ foreach ( [ 'session', 'all', 'none', 'php', 'empty', 'blocked', 'plain' ] as $o
 	$deck = PressPrimer_Flashcards_Deck::create( [ 'title' => "Deck $name", 'status' => 'published' ], 1 )['id'];
 	PressPrimer_Flashcards_Card::create_many( $deck, [ [ 'front' => 'Osmosis', 'back' => 'Movement of water' ], [ 'front' => 'mRNA', 'back' => 'Messenger RNA' ] ] );
 
+	if ( in_array( $name, [ 'cards', 'check' ], true ) ) {
+		PressPrimer_Flashcards_Deck::update( $deck, [ 'study_mode' => $name ] );
+	}
+
 	if ( ! in_array( $name, [ 'empty', 'plain' ], true ) ) {
-		PressPrimer_Flashcards_Lessons::save( $lesson, $deck, in_array( $name, [ 'php', 'blocked' ], true ) ? 'session' : $name );
+		PressPrimer_Flashcards_Lessons::save( $lesson, $deck, in_array( $name, [ 'all', 'none' ], true ) ? $name : 'session' );
 	}
 
 	$lessons[ $name ] = [ 'id' => $lesson ];

@@ -4,13 +4,21 @@ import { Alert, Button, Input, Segmented, Spin, Table, Tag } from 'antd';
 import Activity from './Activity';
 import { api, cardUrl, deckUrl } from './api';
 import PageHeader from './PageHeader';
-import { Mastery, MasteryNote, Totals, number } from './results';
+import {
+	Mastery,
+	Totals,
+	heading,
+	learnersHelp,
+	masteryHelp,
+	missedHelp,
+	number,
+} from './results';
 import { statuses } from './statuses';
 
 const PER_PAGE = 20;
 
 /**
- * The cards learners forget most in one deck, category or tag.
+ * The cards learners miss most in one deck, category or tag.
  *
  * @param {Object} props
  * @param {string} props.path Where to get them.
@@ -35,7 +43,7 @@ function HardCards( { path } ) {
 		return (
 			<p className="pressprimer-flashcards-muted">
 				{ __(
-					'No learner has forgotten one of these cards yet.',
+					'No learner has missed one of these cards yet.',
 					'pressprimer-flashcards'
 				) }
 			</p>
@@ -57,14 +65,14 @@ function HardCards( { path } ) {
 					),
 				},
 				{
-					title: __( 'Times Forgotten', 'pressprimer-flashcards' ),
+					title: __( 'Times Missed', 'pressprimer-flashcards' ),
 					dataIndex: 'forgotten',
 					align: 'end',
 					render: number,
 				},
 				{
 					title: __(
-						'Learners Who Forgot It',
+						'Learners Who Missed It',
 						'pressprimer-flashcards'
 					),
 					dataIndex: 'learners',
@@ -256,7 +264,6 @@ function Results( { group, onGroup, onTotals } ) {
 					aria-label={ search }
 				/>
 			</div>
-			<MasteryNote />
 			{ failed ? (
 				<Alert
 					type="error"
@@ -319,7 +326,10 @@ function Results( { group, onGroup, onTotals } ) {
 						),
 						column(
 							'learners',
-							__( 'Learners', 'pressprimer-flashcards' ),
+							heading(
+								__( 'Learners', 'pressprimer-flashcards' ),
+								learnersHelp()
+							),
 							{
 								...count,
 								render: ( deck ) => number( deck.learners ),
@@ -327,7 +337,13 @@ function Results( { group, onGroup, onTotals } ) {
 						),
 						column(
 							'mastery',
-							__( 'Average Mastery', 'pressprimer-flashcards' ),
+							heading(
+								__(
+									'Average Mastery',
+									'pressprimer-flashcards'
+								),
+								masteryHelp()
+							),
 							{
 								width: 200,
 								render: ( deck ) => <Mastery deck={ deck } />,
@@ -335,7 +351,10 @@ function Results( { group, onGroup, onTotals } ) {
 						),
 						column(
 							'forgotten',
-							__( 'Times Forgotten', 'pressprimer-flashcards' ),
+							heading(
+								__( 'Times Missed', 'pressprimer-flashcards' ),
+								missedHelp()
+							),
 							{
 								...count,
 								render: ( deck ) => number( deck.forgotten ),

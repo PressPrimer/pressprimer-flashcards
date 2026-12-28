@@ -80,26 +80,29 @@ class PressPrimer_Flashcards_Reports {
 			)
 		);
 
+		// Decks without answers have no mastery.
+		$mode     = PressPrimer_Flashcards_Settings::get( 'study_mode' );
 		$mastered = $wpdb->get_var(
 			$wpdb->prepare(
-				'SELECT COUNT(*) FROM ( SELECT DISTINCT deck_id, user_id FROM %i ) s INNER JOIN %i d ON d.id = s.deck_id
+				"SELECT COUNT(*) FROM ( SELECT DISTINCT deck_id, user_id FROM %i ) s INNER JOIN %i d ON d.id = s.deck_id
 				INNER JOIN %i dc ON dc.deck_id = s.deck_id INNER JOIN %i p ON p.user_id = s.user_id AND p.card_id = dc.card_id
-				WHERE p.interval_days >= %d AND ( 0 = %d OR d.author_id = %d )',
+				WHERE p.mastered = 1 AND IF( d.study_mode = '', %s, d.study_mode ) <> 'cards' AND ( 0 = %d OR d.author_id = %d )",
 				PressPrimer_Flashcards_Schema::table( 'study_days' ),
 				PressPrimer_Flashcards_Schema::table( 'decks' ),
 				PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
 				PressPrimer_Flashcards_Schema::table( 'progress' ),
-				PressPrimer_Flashcards_Scheduler::MASTERED_DAYS,
+				$mode,
 				$author_id,
 				$author_id
 			)
 		);
 		$possible = $wpdb->get_var(
 			$wpdb->prepare(
-				'SELECT SUM( d.card_count ) FROM ( SELECT DISTINCT deck_id, user_id FROM %i ) s INNER JOIN %i d ON d.id = s.deck_id
-				WHERE ( 0 = %d OR d.author_id = %d )',
+				"SELECT SUM( d.card_count ) FROM ( SELECT DISTINCT deck_id, user_id FROM %i ) s INNER JOIN %i d ON d.id = s.deck_id
+				WHERE IF( d.study_mode = '', %s, d.study_mode ) <> 'cards' AND ( 0 = %d OR d.author_id = %d )",
 				PressPrimer_Flashcards_Schema::table( 'study_days' ),
 				PressPrimer_Flashcards_Schema::table( 'decks' ),
+				$mode,
 				$author_id,
 				$author_id
 			)
@@ -191,12 +194,12 @@ class PressPrimer_Flashcards_Reports {
 
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT d.id, d.title, d.status, d.card_count AS cards, COALESCE( l.learners, 0 ) AS learners,
+				"SELECT d.id, d.title, d.status, d.study_mode, d.card_count AS cards, COALESCE( l.learners, 0 ) AS learners,
 					COALESCE( r.mastered / NULLIF( l.learners * d.card_count, 0 ), 0 ) AS mastery, COALESCE( r.forgotten, 0 ) AS forgotten
 				FROM %i d LEFT JOIN (
 					SELECT deck_id, COUNT( DISTINCT user_id ) AS learners FROM %i GROUP BY deck_id
 				) l ON l.deck_id = d.id LEFT JOIN (
-					SELECT s.deck_id, SUM( p.interval_days >= %d ) AS mastered, SUM( p.lapses ) AS forgotten
+					SELECT s.deck_id, SUM( p.mastered ) AS mastered, SUM( p.lapses ) AS forgotten
 					FROM ( SELECT DISTINCT deck_id, user_id FROM %i ) s
 					INNER JOIN %i dc ON dc.deck_id = s.deck_id INNER JOIN %i p ON p.user_id = s.user_id AND p.card_id = dc.card_id
 					GROUP BY s.deck_id
@@ -205,7 +208,6 @@ class PressPrimer_Flashcards_Reports {
 				ORDER BY IF( %d, %i, NULL ) ASC, IF( %d, NULL, %i ) DESC, d.id DESC LIMIT %d OFFSET %d",
 				$decks,
 				PressPrimer_Flashcards_Schema::table( 'study_days' ),
-				PressPrimer_Flashcards_Scheduler::MASTERED_DAYS,
 				PressPrimer_Flashcards_Schema::table( 'study_days' ),
 				PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
 				PressPrimer_Flashcards_Schema::table( 'progress' ),
@@ -241,6 +243,7 @@ class PressPrimer_Flashcards_Reports {
 						'id'        => (int) $row['id'],
 						'title'     => $row['title'],
 						'status'    => $row['status'],
+						'mode'      => PressPrimer_Flashcards_Deck::get_study_mode( $row ),
 						'cards'     => (int) $row['cards'],
 						'learners'  => (int) $row['learners'],
 						'mastery'   => self::percent( $row['mastery'], 1 ),
@@ -298,13 +301,12 @@ class PressPrimer_Flashcards_Reports {
 			$wpdb->prepare(
 				"SELECT * FROM (
 					SELECT t.id, t.name, COUNT( DISTINCT c.id ) AS cards, COUNT( DISTINCT p.user_id ) AS learners,
-					COALESCE( SUM( p.interval_days >= %d ) / NULLIF( COUNT( p.id ), 0 ), 0 ) AS mastery, COALESCE( SUM( p.lapses ), 0 ) AS forgotten
+					COALESCE( SUM( p.mastered ) / NULLIF( COUNT( p.id ), 0 ), 0 ) AS mastery, COALESCE( SUM( p.lapses ), 0 ) AS forgotten
 				FROM %i t INNER JOIN %i ct ON ct.term_id = t.id INNER JOIN %i c ON c.id = ct.card_id LEFT JOIN %i p ON p.card_id = c.id
 				WHERE t.taxonomy = %s AND ( 0 = %d OR c.author_id = %d ) AND ( '' = %s OR t.name LIKE %s )
 				GROUP BY t.id, t.name
 				) r ORDER BY IF( %d, %i, NULL ) ASC, IF( %d, NULL, %i ) DESC, r.id DESC LIMIT %d OFFSET %d",
 				array_merge(
-					[ PressPrimer_Flashcards_Scheduler::MASTERED_DAYS ],
 					$tables,
 					[ PressPrimer_Flashcards_Schema::table( 'progress' ) ],
 					$filters,

@@ -11,13 +11,8 @@ import {
 	Upload,
 } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
-import {
-	SEPARATORS,
-	decodeFile,
-	linesToCards,
-	parseCsv,
-	rowsToCards,
-} from './csv';
+import { SEPARATORS, linesToCards } from './csv';
+import { readCards } from './files';
 import { toPlain } from './text';
 
 const SHOWN = 50;
@@ -36,11 +31,11 @@ const separatorName = ( separator ) =>
 	} )[ separator ];
 
 /**
- * Add many cards from a pasted list or a CSV file, after a look at them.
+ * Add many cards from a pasted list or a file, after a look at them.
  *
  * @param {Object}   props
  * @param {Object[]} props.existing Cards already in the deck.
- * @param {Function} props.onAdd    Puts cards in the deck.
+ * @param {Function} props.onAdd    Puts cards in the deck. Also gets the deck's details, if the file has them.
  * @param {Function} props.onClose  Close the window.
  */
 export default function AddManyModal( { existing, onAdd, onClose } ) {
@@ -52,7 +47,7 @@ export default function AddManyModal( { existing, onAdd, onClose } ) {
 	const [ skipKnown, setSkipKnown ] = useState( true );
 
 	const found = useMemo( () => {
-		if ( tab === 'csv' ) {
+		if ( tab === 'file' ) {
 			return file ? file.found : { cards: [], skipped: 0 };
 		}
 
@@ -87,14 +82,12 @@ export default function AddManyModal( { existing, onAdd, onClose } ) {
 			return;
 		}
 
-		const result = rowsToCards(
-			parseCsv( decodeFile( await chosen.arrayBuffer() ) )
-		);
+		const result = readCards( await chosen.arrayBuffer() );
 
 		if ( ! result.cards.length ) {
 			setProblem(
 				__(
-					'No cards found. The file needs a column for the front and one for the back.',
+					'No cards found. Choose a JSON or XML file exported from this plugin, or a CSV file with a column for the front and one for the back.',
 					'pressprimer-flashcards'
 				)
 			);
@@ -105,7 +98,7 @@ export default function AddManyModal( { existing, onAdd, onClose } ) {
 	};
 
 	const add = () => {
-		onAdd( cards );
+		onAdd( cards, tab === 'file' ? file.found.deck : undefined );
 		onClose();
 	};
 
@@ -218,18 +211,18 @@ export default function AddManyModal( { existing, onAdd, onClose } ) {
 						),
 					},
 					{
-						key: 'csv',
-						label: __( 'Import CSV', 'pressprimer-flashcards' ),
+						key: 'file',
+						label: __( 'Import a file', 'pressprimer-flashcards' ),
 						children: (
 							<>
 								<p>
 									{ __(
-										'Name the columns front and back, and explanation, categories and tags if you use them. Without names, the first column is the front and the second is the back.',
+										'Choose a deck exported as JSON or XML, or a CSV file. In a CSV file, name the columns front and back, and explanation, categories and tags if you use them. Without names, the first column is the front and the second is the back.',
 										'pressprimer-flashcards'
 									) }
 								</p>
 								<Upload
-									accept=".csv,.tsv,.txt,text/csv"
+									accept=".json,.xml,.csv,.tsv,.txt"
 									showUploadList={ false }
 									beforeUpload={ ( chosen ) => {
 										readFile( chosen );

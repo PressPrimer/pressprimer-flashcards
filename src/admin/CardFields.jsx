@@ -46,6 +46,8 @@ export default function CardFields( {
 			terms.tags.map( ( { name } ) => ( { value: name, label: name } ) ),
 		[ terms ]
 	);
+	// Once is enough in a deck.
+	const help = ( text ) => ( number < 2 ? text : '' );
 	// On its own, the visible labels say enough.
 	const name = ( text ) => ( number ? sprintf( text, number ) : '' );
 
@@ -54,6 +56,12 @@ export default function CardFields( {
 			<RichField
 				id={ fieldId( key, 'front' ) }
 				label={ __( 'Front', 'pressprimer-flashcards' ) }
+				help={ help(
+					__(
+						'What learners see first: a question, a word or a picture. Short fronts are easier to learn. Click in the field for formatting, images and math.',
+						'pressprimer-flashcards'
+					)
+				) }
 				name={ name(
 					/* translators: %d: card number */
 					__( 'Front of card %d', 'pressprimer-flashcards' )
@@ -66,6 +74,12 @@ export default function CardFields( {
 			<RichField
 				id={ fieldId( key, 'back' ) }
 				label={ __( 'Back', 'pressprimer-flashcards' ) }
+				help={ help(
+					__(
+						'The answer. Keep it to one fact, so learners can tell whether they knew it.',
+						'pressprimer-flashcards'
+					)
+				) }
 				name={ name(
 					/* translators: %d: card number */
 					__( 'Back of card %d', 'pressprimer-flashcards' )
@@ -82,6 +96,12 @@ export default function CardFields( {
 						label={ __(
 							'Explanation (optional, shown under the answer)',
 							'pressprimer-flashcards'
+						) }
+						help={ help(
+							__(
+								'Feedback after the answer: why it is right, an example or a memory aid.',
+								'pressprimer-flashcards'
+							)
 						) }
 						name={ name(
 							/* translators: %d: card number */
@@ -128,6 +148,12 @@ export default function CardFields( {
 			<TermSelect
 				id={ fieldId( key, 'categories' ) }
 				label={ __( 'Categories', 'pressprimer-flashcards' ) }
+				help={ help(
+					__(
+						'Group cards by subject. Reports show results for each category, and you can find cards by it in the library.',
+						'pressprimer-flashcards'
+					)
+				) }
 				name={ name(
 					/* translators: %d: card number */
 					__( 'Categories for card %d', 'pressprimer-flashcards' )
@@ -143,6 +169,12 @@ export default function CardFields( {
 			<TermSelect
 				id={ fieldId( key, 'tags' ) }
 				label={ __( 'Tags', 'pressprimer-flashcards' ) }
+				help={ help(
+					__(
+						'Loose labels across subjects, such as exam or week 3. Reports show results for each tag.',
+						'pressprimer-flashcards'
+					)
+				) }
 				name={ name(
 					/* translators: %d: card number */
 					__( 'Tags for card %d', 'pressprimer-flashcards' )

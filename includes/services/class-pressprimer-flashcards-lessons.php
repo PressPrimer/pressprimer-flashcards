@@ -46,8 +46,11 @@ class PressPrimer_Flashcards_Lessons {
 	const META_FINISHED = 'pressprimer_flashcards_lesson_';
 
 	/**
-	 * What completes a lesson: a study session, every card rated at least
+	 * What completes a lesson: a study session, every card studied at least
 	 * once, or nothing in the deck
+	 *
+	 * Without spaced practice a session has every card, so the first two are
+	 * the same.
 	 *
 	 * @since 1.0.0
 	 * @var string[]
@@ -433,6 +436,15 @@ class PressPrimer_Flashcards_Lessons {
 		$due_on     = array_column( PressPrimer_Flashcards_Progress::get_for_deck( $user_id, $deck_id ), 'due_on' );
 		$left       = count( PressPrimer_Flashcards_Card::get_ids( $deck_id ) ) - count( $due_on );
 		$completion = self::get_completion( $lesson_id );
+		$mode       = PressPrimer_Flashcards_Deck::get_study_mode( $deck );
+
+		if ( 'cards' === $mode ) {
+			$left  = 0;
+			$ready = PressPrimer_Flashcards_Progress::get_reviewed( $user_id, $deck_id, $today ) >= $deck['card_count'];
+		} else {
+			// Nothing left to study that would complete it.
+			$ready = 0 === $left && ( 'check' === $mode || 'all' === $completion || min( $due_on ) > $today );
+		}
 
 		return [
 			'course'     => $course_id,
@@ -440,10 +452,9 @@ class PressPrimer_Flashcards_Lessons {
 			'complete'   => $lms->is_complete( $user_id, $lesson_id, $course_id ),
 			// The deck is done, but the LMS may ask for more.
 			'finished'   => self::has_finished( $user_id, $lesson_id, $deck_id ),
-			// Cards never rated.
+			// Cards never answered.
 			'left'       => $left,
-			// There is nothing left to study that would complete it.
-			'ready'      => 0 === $left && ( 'all' === $completion || min( $due_on ) > $today ),
+			'ready'      => $ready,
 		];
 	}
 
@@ -470,11 +481,18 @@ class PressPrimer_Flashcards_Lessons {
 			return $state;
 		}
 
-		$due_on = array_column( PressPrimer_Flashcards_Progress::get_for_deck( $user_id, $deck['id'] ), 'due_on' );
+		if ( 'spaced' !== PressPrimer_Flashcards_Deck::get_study_mode( $deck ) ) {
+			$done = $state['ready'];
+		} elseif ( 'all' === $state['completion'] ) {
+			$done = 0 === $state['left'];
+		} else {
+			$due_on = array_column( PressPrimer_Flashcards_Progress::get_for_deck( $user_id, $deck['id'] ), 'due_on' );
+			// A session ends when nothing is due. Only cards from before today
+			// count, because it may have gone on past midnight.
+			$done = $due_on && min( $due_on ) >= $today;
+		}
 
-		// A session ends when nothing is due. Only cards from before today
-		// count, because it may have gone on past midnight.
-		if ( 'all' === $state['completion'] ? 0 === $state['left'] : $due_on && min( $due_on ) >= $today ) {
+		if ( $done ) {
 			// First, because the LMS asks is_blocked().
 			update_user_meta( $user_id, self::get_finished_key( $lesson_id ), $deck['id'] );
 

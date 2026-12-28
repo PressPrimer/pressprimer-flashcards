@@ -85,6 +85,32 @@ test( 'every card completes a lesson', async ( { as } ) => {
 	await page.getByText( 'Lesson complete' ).waitFor();
 } );
 
+test( 'decks without ratings complete a lesson', async ( { as } ) => {
+	const page = await as( 'learner', quiet );
+	const open = async ( mode ) => {
+		await page.goto( lessons[ mode ].url );
+		await page
+			.getByText( 'Go through all the cards to complete this lesson.' )
+			.waitFor();
+		await expect( page.locator( COMPLETE ) ).toHaveCount( 0 );
+		await button( page, 'Start' ).click();
+	};
+
+	await open( 'cards' );
+	await button( page, 'Next' ).click();
+	await page.waitForTimeout( 450 );
+	await button( page, 'Finish' ).click();
+	await page.getByText( 'Lesson complete' ).waitFor();
+
+	await open( 'check' );
+	for ( const label of [ 'Missed it', 'Got it' ] ) {
+		await button( page, 'Show answer' ).click();
+		await button( page, label ).click();
+		await page.waitForTimeout( 450 );
+	}
+	await page.getByText( 'Lesson complete' ).waitFor();
+} );
+
 test( 'the lesson’s own button waits for the deck', async ( { as } ) => {
 	const page = await as( 'drafter', quiet );
 
@@ -147,7 +173,7 @@ test( 'a teacher adds a deck to a lesson', async ( { as } ) => {
 	await page.getByRole( 'option', { name: 'Deck empty' } ).click();
 	await page
 		.getByLabel( 'To complete the lesson' )
-		.selectOption( { label: 'Rate every card at least once' } );
+		.selectOption( { label: 'Study every card at least once' } );
 	await shot( page, `lms-${ name }-editor` );
 
 	if ( name === 'tutor' ) {

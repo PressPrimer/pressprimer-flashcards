@@ -1,3 +1,4 @@
+import fs from 'fs';
 import {
 	button,
 	expect,
@@ -232,7 +233,7 @@ test( 'paste a list and import a large CSV', async ( { as } ) => {
 		`"'=1+1";"naïve ""q""";`,
 	];
 	await button( page, 'Add Many Cards', false ).click();
-	await page.getByRole( 'tab', { name: 'Import CSV' } ).click();
+	await page.getByRole( 'tab', { name: 'Import a file' } ).click();
 	await page
 		.locator( 'input[type=file]' )
 		.last()
@@ -264,6 +265,78 @@ test( 'paste a list and import a large CSV', async ( { as } ) => {
 	await page.keyboard.type( 'abcdefghij' );
 	expect( Date.now() - start, 'typing in a large deck' ).toBeLessThan( 4000 );
 	await save( page );
+} );
+
+test( 'a deck moves to another site as JSON and XML', async ( { as } ) => {
+	const page = await as( 'admin' );
+	const id = await newDeck(
+		page,
+		'Moving',
+		[
+			{
+				front: '<b>Bold</b>, 1 &lt; 2',
+				back: '<ul><li>one</li></ul>',
+				explanation: 'Why',
+				tags: [ 'x' ],
+			},
+			{ front: 'Two', back: '2' },
+		],
+		{
+			description: 'About it',
+			theme: 'riso',
+			accent: '#0a7d5a',
+			study_mode: 'check',
+		}
+	);
+
+	for ( const format of [ 'JSON', 'XML' ] ) {
+		await openDeck( page, id );
+		await button( page, 'Export' ).click();
+		await shot( page, 'export' );
+		await page
+			.getByRole( 'radio', { name: new RegExp( `^${ format }` ) } )
+			.check();
+		const download = page.waitForEvent( 'download' );
+		await page
+			.getByRole( 'dialog' )
+			.getByRole( 'button', { name: 'Export' } )
+			.click();
+		const file = await download;
+		expect( file.suggestedFilename() ).toBe(
+			`moving.${ format.toLowerCase() }`
+		);
+
+		await page.goto( screen( 'decks', '&action=new' ) );
+		await button( page, 'Add Many Cards', false ).click();
+		await page.getByRole( 'tab', { name: 'Import a file' } ).click();
+		await page
+			.locator( 'input[type=file]' )
+			.last()
+			.setInputFiles( {
+				name: file.suggestedFilename(),
+				mimeType: 'text/plain',
+				buffer: fs.readFileSync( await file.path() ),
+			} );
+		await button( page, 'Add 2 cards' ).click();
+		await expect( field( page, 'Title' ) ).toHaveValue( 'Moving' );
+		await save( page );
+		const made = new URL( page.url() ).searchParams.get( 'deck' );
+		const deck = await rest( page, `/decks/${ made }` );
+		expect( Number( made ) ).not.toBe( id );
+		expect( deck ).toMatchObject( {
+			title: 'Moving',
+			description: 'About it',
+			theme: 'riso',
+			accent: '#0a7d5a',
+			study_mode: 'check',
+		} );
+		expect( deck.cards[ 0 ] ).toMatchObject( {
+			front: '<b>Bold</b>, 1 &lt; 2',
+			back: '<ul><li>one</li></ul>',
+			explanation: 'Why',
+			tags: [ 'x' ],
+		} );
+	}
 } );
 
 test( 'reorder, delete and find cards', async ( { as } ) => {

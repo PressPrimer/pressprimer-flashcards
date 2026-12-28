@@ -1,5 +1,6 @@
 import { useMemo, useState } from '@wordpress/element';
 import { Select } from 'antd';
+import Help from './Help';
 
 /**
  * Choose categories or tags, or type new ones.
@@ -10,6 +11,7 @@ import { Select } from 'antd';
  * @param {Object}   props
  * @param {string}   props.id          Element id.
  * @param {string}   props.label       Visible label.
+ * @param {string}   props.help        Explanation behind the label; optional.
  * @param {string}   props.name        Label for screen readers.
  * @param {string}   props.placeholder Shown while empty.
  * @param {Array}    props.value       Ids or new names for categories; names for tags.
@@ -19,6 +21,7 @@ import { Select } from 'antd';
 export default function TermSelect( {
 	id,
 	label,
+	help,
 	name,
 	placeholder,
 	value,
@@ -34,7 +37,10 @@ export default function TermSelect( {
 
 	return (
 		<div className="pressprimer-flashcards-terms">
-			<span aria-hidden="true">{ label }</span>
+			<div className="pressprimer-flashcards-with-help">
+				<span aria-hidden="true">{ label }</span>
+				{ help && <Help about={ label } text={ help } /> }
+			</div>
 			{ used ? (
 				<Select
 					id={ id }

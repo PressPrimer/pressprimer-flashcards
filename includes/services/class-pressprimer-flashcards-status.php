@@ -170,7 +170,7 @@ class PressPrimer_Flashcards_Status {
 	 *
 	 * @return array[]
 	 */
-	private static function get_integrations() {
+	public static function get_integrations() {
 		$versions = [
 			'PressPrimer Quiz' => 'PRESSPRIMER_QUIZ_VERSION',
 			'LearnDash'        => 'LEARNDASH_VERSION',

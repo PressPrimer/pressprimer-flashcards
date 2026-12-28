@@ -1,14 +1,6 @@
 import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import {
-	Alert,
-	Button,
-	ColorPicker,
-	InputNumber,
-	Select,
-	Switch,
-	message,
-} from 'antd';
+import { Button, ColorPicker, InputNumber, Select, message } from 'antd';
 import {
 	ApiOutlined,
 	BgColorsOutlined,
@@ -17,11 +9,15 @@ import {
 	SettingOutlined,
 	ToolOutlined,
 } from '@ant-design/icons';
+import AdvancedTab from './AdvancedTab';
 import { api, boot } from './api';
 import CardPreview from './CardPreview';
+import { Choices } from './ExportModal';
+import { WithHelp } from './Help';
 import IntegrationsTab from './IntegrationsTab';
 import PageHeader from './PageHeader';
 import StatusTab from './StatusTab';
+import { studyModes } from './studyModes';
 import ThemePicker from './ThemePicker';
 
 const NORMAL_SIZE = 16;
@@ -134,14 +130,48 @@ export default function Settings() {
 					{ tab === 'general' && (
 						<>
 							<h3>
-								{ __( 'New Cards', 'pressprimer-flashcards' ) }
+								{ __( 'Study Mode', 'pressprimer-flashcards' ) }
 							</h3>
-							<label htmlFor="pressprimer-flashcards-new-cards">
+							<p>
 								{ __(
+									'What learners do after they see an answer. A deck can choose its own mode.',
+									'pressprimer-flashcards'
+								) }
+							</p>
+							<Choices
+								label={ __(
+									'Study Mode',
+									'pressprimer-flashcards'
+								) }
+								value={ settings.study_mode }
+								options={ studyModes() }
+								onChange={ ( mode ) =>
+									change( { study_mode: mode } )
+								}
+							/>
+							<h3>
+								{ __(
+									'Spaced Practice',
+									'pressprimer-flashcards'
+								) }
+							</h3>
+							<WithHelp
+								about={ __(
 									'New cards in each review session',
 									'pressprimer-flashcards'
 								) }
-							</label>
+								text={ __(
+									'A lower number keeps daily reviews short, because every new card comes back several times in its first weeks. 20 suits most learners.',
+									'pressprimer-flashcards'
+								) }
+							>
+								<label htmlFor="pressprimer-flashcards-new-cards">
+									{ __(
+										'New cards in each review session',
+										'pressprimer-flashcards'
+									) }
+								</label>
+							</WithHelp>
 							<InputNumber
 								id="pressprimer-flashcards-new-cards"
 								min={ 1 }
@@ -156,7 +186,7 @@ export default function Settings() {
 							/>
 							<p>
 								{ __(
-									'Cards that are due always appear. This limits how many unseen cards join them.',
+									'Cards that are due always appear. This limits how many unseen cards join them. Decks in other study modes always show every card.',
 									'pressprimer-flashcards'
 								) }
 							</p>
@@ -184,12 +214,23 @@ export default function Settings() {
 											change( { default_theme: theme } )
 										}
 									/>
-									<span className="pressprimer-flashcards-label">
-										{ __(
+									<WithHelp
+										about={ __(
 											'Accent color',
 											'pressprimer-flashcards'
 										) }
-									</span>
+										text={ __(
+											'Used for buttons and highlights. Choose one that stands out from the theme’s background.',
+											'pressprimer-flashcards'
+										) }
+									>
+										<span className="pressprimer-flashcards-label">
+											{ __(
+												'Accent color',
+												'pressprimer-flashcards'
+											) }
+										</span>
+									</WithHelp>
 									<div className="pressprimer-flashcards-inline">
 										<ColorPicker
 											disabledAlpha
@@ -223,12 +264,23 @@ export default function Settings() {
 											</span>
 										) }
 									</div>
-									<label htmlFor="pressprimer-flashcards-font">
-										{ __(
+									<WithHelp
+										about={ __(
 											'Font',
 											'pressprimer-flashcards'
 										) }
-									</label>
+										text={ __(
+											'These fonts are already on your visitors’ devices, so pages don’t get slower. From the theme keeps the font each card theme was designed with.',
+											'pressprimer-flashcards'
+										) }
+									>
+										<label htmlFor="pressprimer-flashcards-font">
+											{ __(
+												'Font',
+												'pressprimer-flashcards'
+											) }
+										</label>
+									</WithHelp>
 									<Select
 										id="pressprimer-flashcards-font"
 										value={ settings.font }
@@ -263,12 +315,23 @@ export default function Settings() {
 											change( { font } )
 										}
 									/>
-									<label htmlFor="pressprimer-flashcards-font-size">
-										{ __(
+									<WithHelp
+										about={ __(
 											'Text size',
 											'pressprimer-flashcards'
 										) }
-									</label>
+										text={ __(
+											'Larger text helps on phones and for younger learners. Long answers scroll inside the card.',
+											'pressprimer-flashcards'
+										) }
+									>
+										<label htmlFor="pressprimer-flashcards-font-size">
+											{ __(
+												'Text size',
+												'pressprimer-flashcards'
+											) }
+										</label>
+									</WithHelp>
 									<Select
 										id="pressprimer-flashcards-font-size"
 										value={
@@ -353,49 +416,10 @@ export default function Settings() {
 					) }
 					{ tab === 'status' && <StatusTab /> }
 					{ tab === 'advanced' && (
-						<>
-							<h3>
-								{ __(
-									'Danger Zone',
-									'pressprimer-flashcards'
-								) }
-							</h3>
-							<div className="pressprimer-flashcards-inline">
-								<Switch
-									id="pressprimer-flashcards-remove-data"
-									checked={
-										settings.remove_data_on_uninstall
-									}
-									onChange={ ( value ) =>
-										change( {
-											remove_data_on_uninstall: value,
-										} )
-									}
-								/>
-								<label htmlFor="pressprimer-flashcards-remove-data">
-									{ __(
-										'Delete all data when the plugin is deleted',
-										'pressprimer-flashcards'
-									) }
-								</label>
-							</div>
-							<p>
-								{ __(
-									'Leave this off to keep your decks if you delete and reinstall the plugin.',
-									'pressprimer-flashcards'
-								) }
-							</p>
-							{ settings.remove_data_on_uninstall && (
-								<Alert
-									type="warning"
-									showIcon
-									message={ __(
-										'Deleting the plugin will remove every deck, card, learner’s progress and setting. You can’t undo this.',
-										'pressprimer-flashcards'
-									) }
-								/>
-							) }
-						</>
+						<AdvancedTab
+							settings={ settings }
+							onChange={ change }
+						/>
 					) }
 					{ tab !== 'status' && (
 						<footer>

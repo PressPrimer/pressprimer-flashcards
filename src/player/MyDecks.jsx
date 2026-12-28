@@ -6,7 +6,6 @@ import Ring from './Ring';
 import config, { request, timezone } from './api';
 import { localToday, streakLength } from './dates';
 import { readStore } from './guest-store';
-import { MASTERED_DAYS } from '../shared/scheduler';
 
 /**
  * The guest's own summary, in the same shape as the server's.
@@ -24,10 +23,9 @@ function guestSummary() {
 				id: Number( id ),
 				title: deck.title,
 				cards: deck.total,
+				mode: deck.mode,
 				due: saved.filter( ( { due_on: due } ) => due <= today ).length,
-				mastered: saved.filter(
-					( { interval_days: wait } ) => wait >= MASTERED_DAYS
-				).length,
+				mastered: saved.filter( ( { mastered } ) => mastered ).length,
 			};
 		} ),
 	};
@@ -126,10 +124,14 @@ export default function MyDecks( { theme } ) {
 									className="deck-row"
 									onClick={ () => setOpen( deck.id ) }
 								>
-									<Ring
-										value={ deck.mastered }
-										total={ deck.cards }
-									/>
+									{ deck.mode === 'cards' ? (
+										<span />
+									) : (
+										<Ring
+											value={ deck.mastered }
+											total={ deck.cards }
+										/>
+									) }
 									<span className="deck-name">
 										<strong>{ deck.title }</strong>
 										<span>
@@ -145,24 +147,41 @@ export default function MyDecks( { theme } ) {
 											) }
 										</span>
 									</span>
-									<span
-										className="due"
-										data-due={ deck.due > 0 || undefined }
-									>
-										{ deck.due > 0
-											? sprintf(
-													/* translators: %d: number of cards */
-													__(
-														'%d due',
-														'pressprimer-flashcards'
-													),
-													deck.due
-											  )
-											: __(
-													'Caught up',
+									{ deck.mode === 'check' && (
+										<span className="due">
+											{ sprintf(
+												/* translators: 1: cards they know, 2: cards in the deck */
+												__(
+													'You know %1$d of %2$d',
 													'pressprimer-flashcards'
-											  ) }
-									</span>
+												),
+												deck.mastered,
+												deck.cards
+											) }
+										</span>
+									) }
+									{ deck.mode === 'spaced' && (
+										<span
+											className="due"
+											data-due={
+												deck.due > 0 || undefined
+											}
+										>
+											{ deck.due > 0
+												? sprintf(
+														/* translators: %d: number of cards */
+														__(
+															'%d due',
+															'pressprimer-flashcards'
+														),
+														deck.due
+												  )
+												: __(
+														'Caught up',
+														'pressprimer-flashcards'
+												  ) }
+										</span>
+									) }
 								</button>
 							</li>
 						) ) }

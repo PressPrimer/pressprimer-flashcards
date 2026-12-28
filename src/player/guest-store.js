@@ -60,11 +60,11 @@ export function cardProgress( store, cards ) {
 }
 
 /**
- * Save one rated card.
+ * Save one answered card, or only that someone went through the deck.
  *
  * @param {number} siteId   Site id, so sites on one domain stay apart.
  * @param {Object} deck     Deck being studied.
- * @param {Object} progress The card's progress, including card_id.
+ * @param {Object} progress The card's progress, including card_id; null for none.
  * @param {string} today    Learner's date.
  * @return {boolean} Whether it was saved.
  */
@@ -74,7 +74,12 @@ export function saveCard( siteId, deck, progress, today ) {
 
 	saved.title = deck.title;
 	saved.total = deck.cards.length;
-	saved.cards[ progress.card_id ] = progress;
+	saved.mode = deck.study_mode;
+
+	if ( progress ) {
+		saved.cards[ progress.card_id ] = progress;
+	}
+
 	store.decks[ deck.id ] = saved;
 
 	if ( ! store.days.includes( today ) ) {

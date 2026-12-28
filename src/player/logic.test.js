@@ -1,14 +1,15 @@
 import { advanceQueue, buildQueue, deckCounts } from './session';
 import { addDays, localToday, streakLength, waitLabel } from './dates';
+import { check, initialState } from '../shared/scheduler';
 import { buildUrl } from './api';
 import { textOn } from './color';
 import { forgetDeck, readStore, saveCard } from './guest-store';
 
 const cards = [ 1, 2, 3, 4, 5 ].map( ( id ) => ( { id } ) );
 const progress = {
-	2: { due_on: '2027-01-10', interval_days: 21 },
+	2: { due_on: '2027-01-10', interval_days: 21, mastered: true },
 	3: { due_on: '2027-01-01', interval_days: 3 },
-	4: { due_on: '2027-01-11', interval_days: 30 },
+	4: { due_on: '2027-01-11', interval_days: 1, mastered: true },
 };
 
 describe( 'session', () => {
@@ -34,6 +35,30 @@ describe( 'session', () => {
 			mastered: 2,
 			nextDue: '2027-01-11',
 		} );
+	} );
+} );
+
+describe( 'right or wrong', () => {
+	const today = '2027-01-10';
+
+	it( 'remembers the last answer and counts every miss', () => {
+		const missed = check( initialState(), false, today );
+		expect( missed ).toMatchObject( {
+			mastered: false,
+			lapses: 1,
+			interval_days: 0,
+			moved: true,
+		} );
+		expect(
+			check( { ...missed, due_on: today }, true, today )
+		).toMatchObject( { mastered: true, lapses: 1, moved: true } );
+	} );
+
+	it( 'leaves a card alone that is not due', () => {
+		const known = { ...initialState(), interval_days: 3 };
+		expect(
+			check( { ...known, due_on: '2027-01-12' }, true, today )
+		).toMatchObject( { interval_days: 3, moved: false, mastered: true } );
 	} );
 } );
 

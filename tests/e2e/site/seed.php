@@ -64,6 +64,9 @@ $user  = static function ( $name, $role = 'subscriber', $tour = 'done' ) {
 wp_set_current_user( 1 );
 update_user_meta( 1, PressPrimer_Flashcards_Onboarding::META_STEP, 'done' );
 
+// Most tests are about spaced practice.
+update_option( 'pressprimer_flashcards_study_mode', 'spaced' );
+
 $osmosis = $card( 'Osmosis', 'Movement of water across a membrane toward the side with more solute.' );
 $cells   = [
 	$card( 'What does a mitochondrion do?', 'It makes most of the cell’s <b>ATP</b>, the molecule that carries chemical energy.', [ 'organelles' ] ),
@@ -118,6 +121,19 @@ $pages['math'] = wp_insert_post(
 		'post_content' => "[pressprimer_flashcards_deck id=\"{$decks['math']}\"]",
 	]
 );
+// The other two ways to study.
+foreach ( [ 'cards', 'check' ] as $mode ) {
+	$decks[ $mode ] = $make( "Deck with $mode", $terms( 3 ) );
+	PressPrimer_Flashcards_Deck::update( $decks[ $mode ], [ 'study_mode' => $mode ] );
+	$pages[ $mode ] = wp_insert_post(
+		[
+			'post_type'    => 'page',
+			'post_status'  => 'publish',
+			'post_title'   => "Study $mode",
+			'post_content' => "[pressprimer_flashcards_deck id=\"{$decks[ $mode ]}\"]",
+		]
+	);
+}
 $pages['my'] = wp_insert_post(
 	[
 		'post_type'    => 'page',
@@ -179,6 +195,7 @@ foreach ( $results as list( $name, $position, $interval, $lapses ) ) {
 			'card_id'       => PressPrimer_Flashcards_Card::get_by_deck( $reported )[ $position ]['id'],
 			'ease'          => 2.5,
 			'interval_days' => $interval,
+			'mastered'      => (int) ( $interval >= 21 ),
 			'repetitions'   => 3,
 			'lapses'        => $lapses,
 			'due_on'        => gmdate( 'Y-m-d', time() + 9 * DAY_IN_SECONDS ),

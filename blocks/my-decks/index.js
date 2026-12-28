@@ -12,6 +12,12 @@ function Edit( { attributes: { theme }, setAttributes } ) {
 				<PanelBody
 					title={ __( 'Flashcards', 'pressprimer-flashcards' ) }
 				>
+					<p>
+						{ __(
+							'You don’t choose decks here. Put decks on pages or in lessons with the Flashcard Deck block; the ones a learner has started show up in this list.',
+							'pressprimer-flashcards'
+						) }
+					</p>
 					<SelectControl
 						label={ __( 'Theme', 'pressprimer-flashcards' ) }
 						value={ theme }
@@ -35,7 +41,7 @@ function Edit( { attributes: { theme }, setAttributes } ) {
 				icon="portfolio"
 				label={ __( 'My Flashcard Decks', 'pressprimer-flashcards' ) }
 				instructions={ __(
-					'Each learner sees the decks they are studying and what is due.',
+					'Each learner sees the decks they have started. A deck is added when they study its first card, on any page.',
 					'pressprimer-flashcards'
 				) }
 			/>

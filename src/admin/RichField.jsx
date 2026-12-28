@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { boot } from './api';
+import Help from './Help';
 import MathModal from './MathModal';
 import { cleanHtml } from './text';
 
@@ -114,6 +115,7 @@ function chooseImage( editor ) {
  * @param {Object}   props
  * @param {string}   props.id       Element id.
  * @param {string}   props.label    Visible label.
+ * @param {string}   props.help     Explanation behind the label; optional.
  * @param {string}   props.name     Label for screen readers.
  * @param {string}   props.value    Starting HTML.
  * @param {boolean}  props.live     Whether to start TinyMCE. A deck can have a
@@ -122,7 +124,16 @@ function chooseImage( editor ) {
  * @param {Function} props.onEnter  Move to the next field. Without it, Enter
  *                                  starts a new line, as Shift+Enter always does.
  */
-function RichField( { id, label, name, value, live, onChange, onEnter } ) {
+function RichField( {
+	id,
+	label,
+	help,
+	name,
+	value,
+	live,
+	onChange,
+	onEnter,
+} ) {
 	const field = useRef();
 	const editor = useRef( null );
 	const last = useRef( null );
@@ -313,6 +324,7 @@ function RichField( { id, label, name, value, live, onChange, onEnter } ) {
 		<div className="pressprimer-flashcards-field">
 			<div className="pressprimer-flashcards-field-head">
 				<span>{ label }</span>
+				{ help && <Help about={ label } text={ help } /> }
 				<div
 					id={ `${ id }-tools` }
 					className="pressprimer-flashcards-tools"

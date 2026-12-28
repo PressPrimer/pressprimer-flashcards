@@ -82,6 +82,106 @@
 	width: 260px;
 }
 
+/* Tooltips */
+
+.pressprimer-flashcards-help {
+	padding: 2px 5px;
+	border: 0;
+	background: none;
+	color: #646970;
+	font-size: 13px;
+	line-height: 1;
+	vertical-align: middle;
+	cursor: help;
+}
+
+.pressprimer-flashcards-help:hover,
+.pressprimer-flashcards-help:focus-visible {
+	color: #2271b1;
+}
+
+.pressprimer-flashcards-with-help {
+	display: flex;
+	align-items: center;
+	margin-bottom: 6px;
+}
+
+.pressprimer-flashcards-wrap .pressprimer-flashcards-with-help > label,
+.pressprimer-flashcards-wrap .pressprimer-flashcards-with-help > span,
+.pressprimer-flashcards-wrap .pressprimer-flashcards-with-help > h3 {
+	margin: 0;
+	font-weight: 600;
+}
+
+.pressprimer-flashcards-wrap * + .pressprimer-flashcards-with-help {
+	margin-top: 18px;
+}
+
+/* Choices with an explanation each */
+
+.pressprimer-flashcards-choices.ant-radio-group {
+	display: grid;
+	gap: 12px;
+	margin: 4px 0 20px;
+}
+
+.pressprimer-flashcards-choices.ant-radio-group .ant-radio-wrapper {
+	display: flex;
+	align-items: flex-start;
+	margin: 0;
+	font-weight: 400;
+}
+
+.pressprimer-flashcards-choices.ant-radio-group .ant-radio {
+	align-self: flex-start;
+	margin-top: 3px;
+}
+
+.pressprimer-flashcards-choices strong,
+.pressprimer-flashcards-choices strong + span {
+	display: block;
+}
+
+.pressprimer-flashcards-choices strong + span {
+	color: #5c636b;
+}
+
+/* Integrations and the danger zone, as in the other plugins */
+
+.pressprimer-flashcards-settings h3.pressprimer-flashcards-next {
+	margin-top: 32px;
+}
+
+.pressprimer-flashcards-integration {
+	margin: 0 0 16px;
+	padding: 16px;
+	border: 1px solid #f0f0f0;
+	border-radius: 8px;
+	background: #fff;
+}
+
+.pressprimer-flashcards-integration > strong {
+	display: block;
+	margin-bottom: 12px;
+}
+
+.pressprimer-flashcards-danger {
+	padding: 20px;
+	border: 1px solid #ff4d4f;
+	border-radius: 8px;
+	background: #fff2f0;
+}
+
+.pressprimer-flashcards-settings .pressprimer-flashcards-danger h3 {
+	color: #cf1322;
+}
+
+.pressprimer-flashcards-danger ul {
+	margin: 0 0 8px;
+	padding-inline-start: 20px;
+	list-style: disc;
+}
+
 /* Dashboard and reports */
 
 .pressprimer-flashcards-columns {
@@ -123,11 +223,11 @@
 	color: #1890ff;
 }
 
-.pressprimer-flashcards-totals .anticon {
+.pressprimer-flashcards-totals i .anticon {
 	color: #1890ff;
 }
 
-.pressprimer-flashcards-totals svg {
+.pressprimer-flashcards-totals i svg {
 	width: 24px;
 	height: 24px;
 }

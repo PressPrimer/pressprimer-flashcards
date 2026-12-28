@@ -18,9 +18,10 @@ Flashcards with real spaced repetition. Build or AI-draft decks, and let each le
 
 = Why PressPrimer Flashcards? =
 
-Most flashcard plugins turn cards over and stop there. The part that helps people remember is the schedule, and that is what this plugin is built around.
+Some people want cards to flip through. Others want a score, or a schedule that helps them remember for months. This plugin does all three, for the whole site or deck by deck.
 
-* **Real spaced repetition** – Each learner has their own schedule for each card. Again, Hard, Good and Easy show when the card will return before the learner chooses.
+* **Three ways to study** – Cards only, right or wrong with a score, or spaced practice.
+* **Real spaced repetition** – In spaced practice, each learner has their own schedule for each card. Again, Hard, Good and Easy show when the card will return before the learner chooses.
 * **Made to be looked at** – Seven illustrated and typographic themes, a 3D flip, swiping on phones and a full-screen view.
 * **Works for visitors too** – People without an account get the same schedule, kept in their own browser. When they log in, they can add it to their account.
 * **At home in your courses** – Finishing a deck can complete a lesson in LearnDash, LifterLMS, Tutor LMS or LearnPress.
@@ -29,11 +30,13 @@ Most flashcard plugins turn cards over and stop there. The part that helps peopl
 
 **Studying**
 
-* Review the cards that are due, or browse the whole deck without changing the schedule
+* Cards only: flip through the deck, with nothing to answer
+* Right or wrong: choose Got it or Missed it, see the score, and go over the missed cards
+* Spaced practice: review the cards that are due, or browse the whole deck without changing the schedule
 * An explanation under the answer, when the author adds one
-* Cards due, day streak and a mastery ring for each deck
+* Cards due, day streak and a mastery ring in spaced practice
 * Keyboard, touch and swipe, on any screen size
-* A My Decks page where learners see what is due today
+* A My Decks page where learners find the decks they have started and what is due today
 * Screen reader support, right-to-left languages and reduced motion
 
 **Writing decks**
@@ -41,7 +44,8 @@ Most flashcard plugins turn cards over and stop there. The part that helps peopl
 * A fast editor: type a front, press Enter, type a back, press Enter, and you are on the next card
 * Formatted text, lists, links and images on both sides
 * Math in LaTeX, with a live preview
-* Paste a whole list at once, or import and export CSV
+* Paste a whole list at once, or import a file
+* Export a deck as JSON, XML or CSV, and import it on another site
 * A card library: use one card in several decks, and an edit shows up in all of them
 * Nested categories, and tags
 * A preview of the deck in its theme while you write
@@ -70,7 +74,7 @@ Most flashcard plugins turn cards over and stop there. The part that helps peopl
 
 = Works with your LMS =
 
-Choose a deck in the lesson's settings, and choose what completes the lesson: one study session, rating every card, or nothing. This works in LearnDash (lessons and topics), LifterLMS, Tutor LMS and LearnPress. No LMS is needed for anything else.
+Choose a deck in the lesson's settings, and choose what completes the lesson: one study session, studying every card, or nothing. This works in LearnDash (lessons and topics), LifterLMS, Tutor LMS and LearnPress. No LMS is needed for anything else.
 
 = Works with PressPrimer Quiz =
 
@@ -102,13 +106,17 @@ Yes. There is no limit on decks, cards or learners, and nothing in the plugin is
 
 No. Without one, their progress is kept in their browser, on that device. With an account it is saved on your site and follows them everywhere. After logging in, they are asked whether to add the progress from that browser.
 
+= How do I turn off the rating buttons? =
+
+Choose "Cards only" under Flashcards > Settings > General. It is the default. Each deck can use a different study mode, set next to its cards in the deck editor.
+
 = How does the schedule work? =
 
-It is based on SM-2, the method behind many well-known flashcard programs. A card you know comes back after longer and longer breaks, up to a year. A card you forget comes back in the same session. Cards are due by calendar day, in the learner's own time zone.
+Decks in spaced practice have one. It is based on SM-2, the method behind many well-known flashcard programs. A card you know comes back after longer and longer breaks, up to a year. A card you forget comes back in the same session. Cards are due by calendar day, in the learner's own time zone.
 
 = What does "mastered" mean? =
 
-A learner remembers the card well enough to wait at least three weeks for its next review.
+In spaced practice, a learner remembers the card well enough to wait at least three weeks for its next review. With right or wrong, their last answer was right.
 
 = Do I need an LMS? =
 
@@ -120,7 +128,7 @@ No. AI drafts are an extra for authors. Without a key, the plugin never connects
 
 = Can I bring in cards I already have? =
 
-Yes, from a CSV file or by pasting a list with one card on each line.
+Yes, from a CSV file or by pasting a list with one card on each line. Decks exported from this plugin as JSON or XML also keep their description, design and study mode.
 
 = Can one card be in several decks? =
 
@@ -145,11 +153,11 @@ The player is separated from your theme's styles, so neither can break the other
 
 == Privacy ==
 
-Decks, cards and learners' progress are stored in your own WordPress database. For learners who are logged in, that is each card's schedule, how often it was forgotten, which lessons were finished with a deck, and how many cards were reviewed on each day. For visitors who are not logged in, progress stays in their browser's local storage and is never sent to your site, unless they later choose to add it to their account.
+Decks, cards and learners' progress are stored in your own WordPress database. For learners who are logged in, that is each card's schedule, how often it was missed, which lessons were finished with a deck, and how many cards were reviewed on each day. For visitors who are not logged in, progress stays in their browser's local storage and is never sent to your site, unless they later choose to add it to their account.
 
 * **Tools > Export Personal Data** and **Tools > Erase Personal Data** include a learner's progress.
 * **Settings > Privacy > Policy Guide** has suggested wording for your privacy policy.
-* Deleting the plugin keeps your data, unless you turn on "Delete all data when the plugin is deleted" under Flashcards > Settings > Advanced.
+* Deleting the plugin keeps your data, unless you turn on "Remove all plugin data when uninstalling" under Flashcards > Settings > Advanced.
 
 == External Services ==
 

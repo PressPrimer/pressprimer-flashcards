@@ -65,17 +65,94 @@ class PressPrimer_Flashcards_Progress {
 			return $current;
 		}
 
-		$state  = PressPrimer_Flashcards_Scheduler::rate( $current ? $current : PressPrimer_Flashcards_Scheduler::initial_state(), $rating );
-		$due_on = PressPrimer_Flashcards_Scheduler::add_days( $today, $state['interval_days'] );
-		$saved  = self::save( $user_id, $card_id, $state, $due_on, current_time( 'mysql', true ) );
+		$state             = PressPrimer_Flashcards_Scheduler::rate( $current ? $current : PressPrimer_Flashcards_Scheduler::initial_state(), $rating );
+		$state['mastered'] = $state['interval_days'] >= PressPrimer_Flashcards_Scheduler::MASTERED_DAYS;
 
-		if ( ! $saved ) {
+		return self::save_answer( $user_id, $deck_id, $card_id, $state, PressPrimer_Flashcards_Scheduler::add_days( $today, $state['interval_days'] ), $today );
+	}
+
+	/**
+	 * Record whether a learner knew a card, in a deck without ratings
+	 *
+	 * Every answer counts, however often they go through the deck. A card
+	 * counts as mastered while the last answer was right. The schedule is
+	 * kept up too, for when the deck changes to spaced practice, but a right
+	 * answer only moves a card that is due.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int    $user_id Learner.
+	 * @param int    $deck_id Deck being studied.
+	 * @param int    $card_id Card id.
+	 * @param bool   $right   Whether they knew it.
+	 * @param string $today   Learner's date as Y-m-d.
+	 * @return array|WP_Error The card's saved progress.
+	 */
+	public static function check( $user_id, $deck_id, $card_id, $right, $today ) {
+		$current = self::get_for_card( $user_id, $card_id );
+		$state   = $current ? $current : PressPrimer_Flashcards_Scheduler::initial_state();
+		$due_on  = $current ? $current['due_on'] : $today;
+
+		if ( ! $right ) {
+			$misses          = $state['lapses'] + 1;
+			$state           = PressPrimer_Flashcards_Scheduler::rate( $state, PressPrimer_Flashcards_Scheduler::AGAIN );
+			$state['lapses'] = $misses;
+			$due_on          = $today;
+		} elseif ( $due_on <= $today ) {
+			$state  = PressPrimer_Flashcards_Scheduler::rate( $state, PressPrimer_Flashcards_Scheduler::GOOD );
+			$due_on = PressPrimer_Flashcards_Scheduler::add_days( $today, $state['interval_days'] );
+		}
+
+		$state['mastered'] = $right;
+
+		return self::save_answer( $user_id, $deck_id, $card_id, $state, $due_on, $today );
+	}
+
+	/**
+	 * Save an answer and count it
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int    $user_id Learner.
+	 * @param int    $deck_id Deck being studied.
+	 * @param int    $card_id Card id.
+	 * @param array  $state   Scheduler state, and mastered.
+	 * @param string $due_on  Date as Y-m-d.
+	 * @param string $today   Learner's date as Y-m-d.
+	 * @return array|WP_Error The card's saved progress.
+	 */
+	private static function save_answer( $user_id, $deck_id, $card_id, array $state, $due_on, $today ) {
+		if ( ! self::save( $user_id, $card_id, $state, $due_on, current_time( 'mysql', true ) ) ) {
 			return new WP_Error( 'pressprimer_flashcards_not_saved', __( 'Your answer could not be saved.', 'pressprimer-flashcards' ), [ 'status' => 500 ] );
 		}
 
 		self::add_study_day( $user_id, $today, $deck_id, 1 );
 
 		return self::get_for_card( $user_id, $card_id );
+	}
+
+	/**
+	 * Cards of a deck that a learner went through on a day
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int    $user_id Learner.
+	 * @param int    $deck_id Deck id.
+	 * @param string $date    Learner's date as Y-m-d.
+	 * @return int
+	 */
+	public static function get_reviewed( $user_id, $deck_id, $date ) {
+		global $wpdb;
+
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT cards_reviewed FROM %i WHERE user_id = %d AND studied_on = %s AND deck_id = %d',
+				PressPrimer_Flashcards_Schema::table( 'study_days' ),
+				$user_id,
+				$date,
+				$deck_id
+			)
+		);
 	}
 
 	/**
@@ -88,7 +165,7 @@ class PressPrimer_Flashcards_Progress {
 	 * @param int    $deck_id Deck studied.
 	 * @param int    $cards   Cards reviewed.
 	 */
-	private static function add_study_day( $user_id, $date, $deck_id, $cards ) {
+	public static function add_study_day( $user_id, $date, $deck_id, $cards ) {
 		global $wpdb;
 
 		$wpdb->query(
@@ -170,6 +247,7 @@ class PressPrimer_Flashcards_Progress {
 					'interval_days' => $interval,
 					'repetitions'   => min( 1000, absint( $item['repetitions'] ?? 0 ) ),
 					'lapses'        => min( 1000, absint( $item['lapses'] ?? 0 ) ),
+					'mastered'      => ! empty( $item['mastered'] ),
 				],
 				min( $due_on, $latest ),
 				$reviewed_at
@@ -193,7 +271,7 @@ class PressPrimer_Flashcards_Progress {
 	 *
 	 * @param int    $user_id     Learner.
 	 * @param int    $card_id     Card id.
-	 * @param array  $state       Scheduler state.
+	 * @param array  $state       Scheduler state, and mastered.
 	 * @param string $due_on      Date as Y-m-d.
 	 * @param string $reviewed_at UTC datetime.
 	 * @return bool Whether it was saved.
@@ -203,10 +281,10 @@ class PressPrimer_Flashcards_Progress {
 
 		return false !== $wpdb->query(
 			$wpdb->prepare(
-				'INSERT INTO %i ( user_id, card_id, ease, interval_days, repetitions, lapses, due_on, reviewed_at )
-				VALUES ( %d, %d, %f, %d, %d, %d, %s, %s )
+				'INSERT INTO %i ( user_id, card_id, ease, interval_days, repetitions, lapses, mastered, due_on, reviewed_at )
+				VALUES ( %d, %d, %f, %d, %d, %d, %d, %s, %s )
 				ON DUPLICATE KEY UPDATE ease = VALUES( ease ), interval_days = VALUES( interval_days ), repetitions = VALUES( repetitions ),
-				lapses = VALUES( lapses ), due_on = VALUES( due_on ), reviewed_at = VALUES( reviewed_at )',
+				lapses = VALUES( lapses ), mastered = VALUES( mastered ), due_on = VALUES( due_on ), reviewed_at = VALUES( reviewed_at )',
 				PressPrimer_Flashcards_Schema::table( 'progress' ),
 				$user_id,
 				$card_id,
@@ -214,6 +292,7 @@ class PressPrimer_Flashcards_Progress {
 				$state['interval_days'],
 				$state['repetitions'],
 				$state['lapses'],
+				$state['mastered'] ? 1 : 0,
 				$due_on,
 				$reviewed_at
 			)
@@ -234,7 +313,7 @@ class PressPrimer_Flashcards_Progress {
 
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				'SELECT card_id, ease, interval_days, repetitions, lapses, due_on FROM %i WHERE user_id = %d AND card_id = %d',
+				'SELECT card_id, ease, interval_days, repetitions, lapses, mastered, due_on FROM %i WHERE user_id = %d AND card_id = %d',
 				PressPrimer_Flashcards_Schema::table( 'progress' ),
 				$user_id,
 				$card_id
@@ -261,7 +340,7 @@ class PressPrimer_Flashcards_Progress {
 
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT p.card_id, p.ease, p.interval_days, p.repetitions, p.lapses, p.due_on
+				'SELECT p.card_id, p.ease, p.interval_days, p.repetitions, p.lapses, p.mastered, p.due_on
 				FROM %i dc INNER JOIN %i p ON p.card_id = dc.card_id AND p.user_id = %d WHERE dc.deck_id = %d',
 				PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
 				PressPrimer_Flashcards_Schema::table( 'progress' ),
@@ -288,12 +367,11 @@ class PressPrimer_Flashcards_Progress {
 
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT s.deck_id, COUNT(*) AS seen, SUM( p.due_on <= %s ) AS due, SUM( p.interval_days >= %d ) AS mastered
+				'SELECT s.deck_id, COUNT( p.id ) AS seen, SUM( p.due_on <= %s ) AS due, SUM( p.mastered ) AS mastered
 				FROM ( SELECT DISTINCT deck_id FROM %i WHERE user_id = %d ) s
-				INNER JOIN %i dc ON dc.deck_id = s.deck_id INNER JOIN %i p ON p.card_id = dc.card_id AND p.user_id = %d
+				INNER JOIN %i dc ON dc.deck_id = s.deck_id LEFT JOIN %i p ON p.card_id = dc.card_id AND p.user_id = %d
 				GROUP BY s.deck_id',
 				$today,
-				PressPrimer_Flashcards_Scheduler::MASTERED_DAYS,
 				PressPrimer_Flashcards_Schema::table( 'study_days' ),
 				$user_id,
 				PressPrimer_Flashcards_Schema::table( 'deck_cards' ),
@@ -387,7 +465,8 @@ class PressPrimer_Flashcards_Progress {
 			$row[ $key ] = (int) $row[ $key ];
 		}
 
-		$row['ease'] = (float) $row['ease'];
+		$row['ease']     = (float) $row['ease'];
+		$row['mastered'] = (bool) $row['mastered'];
 
 		return $row;
 	}

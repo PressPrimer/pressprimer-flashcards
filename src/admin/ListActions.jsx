@@ -1,8 +1,9 @@
-import { useEffect } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Modal, message } from 'antd';
 import { api, getTerms } from './api';
-import { downloadCsv } from './csv';
+import ExportModal from './ExportModal';
+import { downloadDeck } from './files';
 import { renderMath } from '../shared/math';
 
 const kinds = {
@@ -49,13 +50,27 @@ const kinds = {
 };
 
 /**
- * Adds CSV export, math and delete confirmations to a list PHP prints.
+ * Adds export, math and delete confirmations to a list PHP prints.
  *
  * @param {Object} props
  * @param {string} props.kind decks or cards.
  */
 export default function ListActions( { kind } ) {
 	const [ modal, holder ] = Modal.useModal();
+	const [ exporting, setExporting ] = useState( 0 );
+
+	const exportDeck = async ( format ) => {
+		try {
+			const [ deck, { categories } ] = await Promise.all( [
+				api( `/decks/${ exporting }` ),
+				getTerms(),
+			] );
+
+			downloadDeck( deck, categories, format );
+		} catch ( error ) {
+			message.error( error.message );
+		}
+	};
 
 	useEffect( () => {
 		const text = kinds[ kind ];
@@ -76,7 +91,7 @@ export default function ListActions( { kind } ) {
 				onOk,
 			} );
 
-		const onClick = async ( event ) => {
+		const onClick = ( event ) => {
 			const link = event.target.closest(
 				'[data-delete-deck], [data-delete-card]'
 			);
@@ -94,16 +109,7 @@ export default function ListActions( { kind } ) {
 					() => window.location.assign( `${ link.href }&confirmed=1` )
 				);
 			} else if ( exporter ) {
-				try {
-					const [ deck, { categories } ] = await Promise.all( [
-						api( `/decks/${ exporter.dataset.exportDeck }` ),
-						getTerms(),
-					] );
-
-					downloadCsv( deck, categories );
-				} catch ( error ) {
-					message.error( error.message );
-				}
+				setExporting( Number( exporter.dataset.exportDeck ) );
 			}
 		};
 
@@ -150,5 +156,15 @@ export default function ListActions( { kind } ) {
 		};
 	}, [ kind, modal ] );
 
-	return holder;
+	return (
+		<>
+			{ holder }
+			{ exporting > 0 && (
+				<ExportModal
+					onExport={ exportDeck }
+					onClose={ () => setExporting( 0 ) }
+				/>
+			) }
+		</>
+	);
 }
