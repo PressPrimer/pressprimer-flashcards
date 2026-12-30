@@ -378,14 +378,14 @@
 [data-theme="selvedge"] .primary {
 	background: var(--accent);
 	color: var(--on-accent);
-	border-color: transparent;
+	border-color: var(--accent-edge, transparent);
 	box-shadow: 0 3px 0 #4d1530;
 }
 
 [data-theme="selvedge"] .controls .primary {
 	background-color: var(--deck-accent, #ffda69);
 	color: var(--deck-on-accent, #48172e);
-	border-color: transparent;
+	border-color: var(--accent-edge, transparent);
 	box-shadow:
 		0 3px 0 #bc7137,
 		inset 0 1px 0 #fff1b0;
@@ -601,7 +601,7 @@
 }
 
 [data-theme="selvedge"] .description,
-[data-theme="selvedge"] .finish p {
+[data-theme="selvedge"] .finish p:not(.streak) {
 	color: #63394a;
 	font-size: clamp(15px, 2.8cqi, 17px);
 	line-height: 1.48;

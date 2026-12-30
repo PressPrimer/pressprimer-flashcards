@@ -117,6 +117,9 @@ export default function Frame( {
 				...( accent && {
 					'--accent': accent,
 					'--on-accent': textOn( accent ),
+					// Keeps the main button visible on a panel of its own color.
+					'--accent-edge':
+						'color-mix(in srgb, var(--on-accent) 55%, transparent)',
 					// A pale color would hide the outline of the focused button.
 					'--focus': 'var(--text)',
 					'--deck-accent': accent,

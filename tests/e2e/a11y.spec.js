@@ -94,6 +94,23 @@ for ( const [ size, viewport ] of [
 			await button( page, 'Show answer' ).click();
 			await check( page, 'answer' );
 
+			// Studied yesterday too, so the finish screen shows the streak.
+			await page.evaluate( () => {
+				const key = Object.keys( window.localStorage ).find( ( name ) =>
+					/^pressprimer_flashcards_\d+$/.test( name )
+				);
+				const store = JSON.parse(
+					( key && window.localStorage.getItem( key ) ) || '{}'
+				);
+				const day = new Date();
+				day.setDate( day.getDate() - 1 );
+				store.days = [ day.toLocaleDateString( 'en-CA' ) ];
+				window.localStorage.setItem(
+					key || 'pressprimer_flashcards_1',
+					JSON.stringify( store )
+				);
+			} );
+
 			for ( let left = 4; left > 0; left-- ) {
 				await page.keyboard.press( '3' );
 				await page.waitForTimeout( 400 );
@@ -103,6 +120,7 @@ for ( const [ size, viewport ] of [
 				}
 			}
 			await page.getByText( 'Session complete' ).waitFor();
+			await expect( page.getByText( '2 days in a row' ) ).toBeVisible();
 			await check( page, 'finish' );
 			await shot( page, `a11y-${ theme }-${ viewport.width }-finish` );
 		} );

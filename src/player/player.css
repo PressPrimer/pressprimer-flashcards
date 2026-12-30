@@ -133,6 +133,7 @@ h2:focus:not(:focus-visible),
 }
 
 .primary {
+	border-color: var(--accent-edge, transparent);
 	background: var(--accent);
 	color: var(--on-accent);
 }
@@ -1023,6 +1024,12 @@ h2:focus:not(:focus-visible),
 	--good: #74dfab;
 	--easy: #93c2ff;
 	--focus: #fff;
+}
+
+/* The panel is almost as dark as the button, so its outline has to show. */
+[data-theme="midnight"] .quiet,
+[data-theme="chalk"] .quiet {
+	border-color: color-mix(in srgb, currentcolor 58%, transparent);
 }
 
 [data-theme="midnight"] .swipe-hint,
