@@ -162,19 +162,17 @@ class PressPrimer_Flashcards_Admin {
 			return;
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Checked below, once the kind of request is known.
+		self::require_author();
+		check_admin_referer( 'bulk-decks' );
+
 		$deck_id = isset( $_REQUEST['deck'] ) ? absint( $_REQUEST['deck'] ) : 0;
 		$ids     = isset( $_REQUEST['decks'] ) ? array_map( 'absint', (array) wp_unslash( $_REQUEST['decks'] ) ) : [];
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		if ( $deck_id ) {
-			check_admin_referer( 'pressprimer_flashcards_' . $action . '_' . $deck_id );
 			$ids = [ $deck_id ];
-		} else {
-			check_admin_referer( 'bulk-decks' );
 		}
 
-		if ( 'delete' === $action && $ids ) {
+		if ( 'delete' === $action && $ids && empty( $_REQUEST['confirmed'] ) ) {
 			$this->require_confirmation(
 				/* translators: %s: number of decks */
 				_n( 'Delete %s deck?', 'Delete %s decks?', count( $ids ), 'pressprimer-flashcards' ),
@@ -214,6 +212,17 @@ class PressPrimer_Flashcards_Admin {
 	}
 
 	/**
+	 * Stop anyone who can't work on decks
+	 *
+	 * @since 1.0.0
+	 */
+	public static function require_author() {
+		if ( ! PressPrimer_Flashcards_Capabilities::can_author() ) {
+			wp_die( esc_html__( 'You can’t change this.', 'pressprimer-flashcards' ), '', [ 'response' => 403 ] );
+		}
+	}
+
+	/**
 	 * Ask before deleting when the list's own question was not shown
 	 *
 	 * That happens when someone clicks before its script has loaded. Call it
@@ -226,11 +235,6 @@ class PressPrimer_Flashcards_Admin {
 	 * @param string $content What deleting does.
 	 */
 	private function require_confirmation( $title, $count, $content ) {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The caller checked it.
-		if ( ! empty( $_REQUEST['confirmed'] ) ) {
-			return;
-		}
-
 		$title = sprintf( $title, number_format_i18n( $count ) );
 
 		wp_die(
@@ -256,19 +260,17 @@ class PressPrimer_Flashcards_Admin {
 			return;
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Checked below, once the kind of request is known.
+		self::require_author();
+		check_admin_referer( 'bulk-cards' );
+
 		$card_id = isset( $_REQUEST['card'] ) ? absint( $_REQUEST['card'] ) : 0;
 		$ids     = isset( $_REQUEST['cards'] ) ? array_map( 'absint', (array) wp_unslash( $_REQUEST['cards'] ) ) : [];
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		if ( $card_id ) {
-			check_admin_referer( 'pressprimer_flashcards_delete_card_' . $card_id );
 			$ids = [ $card_id ];
-		} else {
-			check_admin_referer( 'bulk-cards' );
 		}
 
-		if ( ! $category && $ids ) {
+		if ( ! $category && $ids && empty( $_REQUEST['confirmed'] ) ) {
 			$this->require_confirmation(
 				/* translators: %s: number of cards */
 				_n( 'Delete %s card?', 'Delete %s cards?', count( $ids ), 'pressprimer-flashcards' ),

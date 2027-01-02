@@ -233,7 +233,7 @@ class PressPrimer_Flashcards_Cards_List_Table extends WP_List_Table {
 	protected function column_front( $card ) {
 		$front  = PressPrimer_Flashcards_Card::excerpt( $card['front'] );
 		$edit   = PressPrimer_Flashcards_Admin::get_card_url( $card['id'] );
-		$delete = wp_nonce_url( add_query_arg( 'action', 'delete', $edit ), 'pressprimer_flashcards_delete_card_' . $card['id'] );
+		$delete = wp_nonce_url( add_query_arg( 'action', 'delete', $edit ), 'bulk-cards' );
 
 		return '<strong><a class="row-title" data-math href="' . esc_url( $edit ) . '">' . esc_html( $front ) . '</a></strong>' . $this->row_actions(
 			[

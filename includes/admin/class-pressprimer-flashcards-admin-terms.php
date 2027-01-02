@@ -43,6 +43,14 @@ class PressPrimer_Flashcards_Admin_Terms {
 	private $problem = '';
 
 	/**
+	 * What was typed when saving failed, to show again
+	 *
+	 * @since 1.0.0
+	 * @var array
+	 */
+	private $typed = [];
+
+	/**
 	 * Constructor
 	 *
 	 * @since 1.0.0
@@ -100,6 +108,7 @@ class PressPrimer_Flashcards_Admin_Terms {
 	 */
 	public function handle_actions() {
 		if ( isset( $_POST['pressprimer_flashcards_term'] ) ) {
+			PressPrimer_Flashcards_Admin::require_author();
 			check_admin_referer( 'pressprimer_flashcards_save_term' );
 
 			$values = map_deep( wp_unslash( (array) $_POST['pressprimer_flashcards_term'] ), 'sanitize_textarea_field' );
@@ -113,6 +122,7 @@ class PressPrimer_Flashcards_Admin_Terms {
 
 			if ( is_wp_error( $saved ) ) {
 				$this->problem = $saved->get_error_message();
+				$this->typed   = $values;
 				return;
 			}
 
@@ -125,16 +135,14 @@ class PressPrimer_Flashcards_Admin_Terms {
 			return;
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Checked below, once the kind of request is known.
+		PressPrimer_Flashcards_Admin::require_author();
+		check_admin_referer( 'bulk-terms' );
+
 		$id  = isset( $_REQUEST['term'] ) ? absint( $_REQUEST['term'] ) : 0;
 		$ids = isset( $_REQUEST['terms'] ) ? array_map( 'absint', (array) wp_unslash( $_REQUEST['terms'] ) ) : [];
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		if ( $id ) {
-			check_admin_referer( 'pressprimer_flashcards_delete_term_' . $id );
 			$ids = [ $id ];
-		} else {
-			check_admin_referer( 'bulk-terms' );
 		}
 
 		$done = 0;
@@ -214,8 +222,7 @@ class PressPrimer_Flashcards_Admin_Terms {
 
 		if ( '' !== $this->problem ) {
 			// What was typed comes back, so nothing has to be typed again.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- handle_actions() checked it.
-			$values = map_deep( wp_unslash( (array) ( $_POST['pressprimer_flashcards_term'] ?? [] ) ), 'sanitize_textarea_field' ) + $values;
+			$values = $this->typed + $values;
 		}
 
 		$args = $term ? [

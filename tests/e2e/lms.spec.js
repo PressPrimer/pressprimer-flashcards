@@ -132,7 +132,7 @@ test( 'the lesson’s own button waits for the deck', async ( { as } ) => {
 	if ( name === 'learnpress' ) {
 		await visit( learner, 'blocked' );
 		const status = await learner.evaluate(
-			async ( [ id, inCourse ] ) =>
+			async ( [ id, inCourse, nonce ] ) =>
 				(
 					await window.fetch( '/', {
 						method: 'POST',
@@ -140,10 +140,16 @@ test( 'the lesson’s own button waits for the deck', async ( { as } ) => {
 							'lp-load-ajax': 'user_complete_lesson',
 							lesson_id: id,
 							course_id: inCourse,
+							nonce,
 						} ),
 					} )
 				).status,
-			[ lessons.blocked.id, course ]
+			[
+				lessons.blocked.id,
+				course,
+				// The nonce that LearnPress's own button sends.
+				await learner.evaluate( () => window.lpData.nonce ),
+			]
 		);
 		expect( status ).toBe( 403 );
 	}

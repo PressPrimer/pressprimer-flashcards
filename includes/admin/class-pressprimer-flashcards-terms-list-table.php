@@ -177,7 +177,7 @@ class PressPrimer_Flashcards_Terms_List_Table extends WP_List_Table {
 
 		$args    = [ 'term' => $term['id'] ];
 		$edit    = PressPrimer_Flashcards_Admin_Terms::get_url( $this->taxonomy, [ 'action' => 'edit' ] + $args );
-		$delete  = wp_nonce_url( PressPrimer_Flashcards_Admin_Terms::get_url( $this->taxonomy, [ 'action' => 'delete' ] + $args ), 'pressprimer_flashcards_delete_term_' . $term['id'] );
+		$delete  = wp_nonce_url( PressPrimer_Flashcards_Admin_Terms::get_url( $this->taxonomy, [ 'action' => 'delete' ] + $args ), 'bulk-terms' );
 		$confirm = __( 'Delete this? Its cards stay in your library.', 'pressprimer-flashcards' );
 
 		return '<strong><a class="row-title" href="' . esc_url( $edit ) . '">' . $name . '</a></strong>' . $this->row_actions(

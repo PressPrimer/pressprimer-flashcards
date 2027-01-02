@@ -116,10 +116,14 @@ class PressPrimer_Flashcards_LearnPress extends PressPrimer_Flashcards_LMS {
 	 * @since 1.0.0
 	 */
 	public function refuse_early_completion() {
-		// phpcs:disable WordPress.Security.NonceVerification -- It only refuses; LearnPress checks its own nonce.
+		// The nonce LearnPress sends with the request. Without a valid one
+		// LearnPress refuses it, so there is nothing to do here.
+		if ( ! isset( $_REQUEST['nonce'] ) || ! is_user_logged_in() || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ), 'wp_rest' ) ) {
+			return;
+		}
+
 		$action    = isset( $_REQUEST['lp-load-ajax'] ) ? sanitize_key( wp_unslash( $_REQUEST['lp-load-ajax'] ) ) : '';
 		$lesson_id = isset( $_POST['lesson_id'] ) ? absint( wp_unslash( $_POST['lesson_id'] ) ) : 0;
-		// phpcs:enable
 
 		if ( 'user_complete_lesson' === $action && $lesson_id && PressPrimer_Flashcards_Lessons::is_blocked( $this, $lesson_id, get_current_user_id() ) ) {
 			wp_die(

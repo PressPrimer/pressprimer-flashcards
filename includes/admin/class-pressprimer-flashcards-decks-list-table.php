@@ -220,7 +220,7 @@ class PressPrimer_Flashcards_Decks_List_Table extends WP_List_Table {
 				continue;
 			}
 
-			$url = wp_nonce_url( add_query_arg( 'action', $action, remove_query_arg( 'action', $edit ) ), 'pressprimer_flashcards_' . $action . '_' . $deck['id'] );
+			$url = wp_nonce_url( add_query_arg( 'action', $action, remove_query_arg( 'action', $edit ) ), 'bulk-decks' );
 
 			$actions[ $action ] = '<a href="' . esc_url( $url ) . '"' . ( 'delete' === $action ? ' class="submitdelete" data-delete-deck="' . esc_attr( $deck['title'] ) . '"' : '' ) . '>' . esc_html( $label ) . '</a>';
 		}
