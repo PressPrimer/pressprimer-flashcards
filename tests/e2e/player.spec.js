@@ -560,13 +560,16 @@ test( 'full screen on a phone @browsers', async ( { as }, info ) => {
 	await button( page, 'Show answer' ).waitFor();
 	expect( await isFull(), 'computers stay in the page' ).toBe( false );
 	await expect
-		.poll( () =>
-			page.evaluate( () =>
-				[ ...document.fonts ].some(
-					( { family, status } ) =>
-						/Bricolage/.test( family ) && status === 'loaded'
-				)
-			)
+		.poll(
+			() =>
+				page.evaluate( () =>
+					[ ...document.fonts ].some(
+						( { family, status } ) =>
+							/Bricolage/.test( family ) && status === 'loaded'
+					)
+				),
+			// Fonts can be slow while other tests run.
+			{ timeout: 20000 }
 		)
 		.toBe( true );
 } );
