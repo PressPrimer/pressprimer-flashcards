@@ -3,7 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { boot } from './api';
 import Help from './Help';
 import MathModal from './MathModal';
-import { cleanHtml } from './text';
+import { cleanHtml, isBlank } from './text';
 
 /**
  * Run once WordPress's own TinyMCE is there. It loads after this script, and
@@ -27,53 +27,57 @@ function whenReady( start ) {
 }
 
 /**
- * How many letters are before the cursor.
+ * Where the cursor is, in a way that survives setting the same HTML again.
+ * Counting letters would not tell the end of a line from the next one.
  *
  * @param {Element} element Field.
- * @return {number} Letters, or -1 when the cursor is elsewhere.
+ * @return {number[]|null} Steps down from the field, then the offset; null when
+ *                         the cursor is elsewhere.
  */
-function caretOffset( element ) {
+function getCaret( element ) {
 	const { defaultView: view, activeElement } = element.ownerDocument;
 	const selection = view.getSelection();
 
-	if ( activeElement !== element || ! selection.rangeCount ) {
-		return -1;
+	if (
+		activeElement !== element ||
+		! selection.rangeCount ||
+		! element.contains( selection.focusNode )
+	) {
+		return null;
 	}
 
-	const range = selection.getRangeAt( 0 ).cloneRange();
+	// HTML has no split or empty texts. The cursor stays where it is.
+	element.normalize();
 
-	range.setStart( element, 0 );
+	const path = [ selection.focusOffset ];
 
-	return range.toString().length;
+	for (
+		let node = selection.focusNode;
+		node !== element;
+		node = node.parentNode
+	) {
+		path.unshift( [ ...node.parentNode.childNodes ].indexOf( node ) );
+	}
+
+	return path;
 }
 
-function placeCaret( element, offset ) {
-	const range = element.ownerDocument.createRange();
-	const walker = document.createTreeWalker(
-		element,
-		window.NodeFilter.SHOW_TEXT
+function placeCaret( element, path ) {
+	const steps = path.slice( 0, -1 );
+	const node = steps.reduce(
+		( parent, step ) => parent?.childNodes[ step ],
+		element
 	);
-	let left = offset;
-
-	range.selectNodeContents( element );
-	range.collapse( false );
-
-	while ( walker.nextNode() ) {
-		const { length } = walker.currentNode;
-
-		if ( left <= length ) {
-			range.setStart( walker.currentNode, left );
-			range.collapse( true );
-			break;
-		}
-
-		left -= length;
-	}
-
 	const selection = element.ownerDocument.defaultView.getSelection();
 
-	selection.removeAllRanges();
-	selection.addRange( range );
+	if ( node ) {
+		const { length } = node.nodeType === 3 ? node : node.childNodes;
+
+		selection.collapse( node, Math.min( path[ steps.length ], length ) );
+	} else {
+		selection.selectAllChildren( element );
+		selection.collapseToEnd();
+	}
 }
 
 function chooseImage( editor ) {
@@ -162,7 +166,8 @@ function RichField( { id, label, help, name, value, live, onChange, onNext } ) {
 
 		const element = field.current;
 		let instance;
-		let caret = -1;
+		let caret = null;
+		let typed = '';
 
 		const stop = whenReady( () =>
 			window.tinymce.init( {
@@ -215,25 +220,31 @@ function RichField( { id, label, help, name, value, live, onChange, onNext } ) {
 					} );
 					created.on( 'BeforeSetContent', ( event ) => {
 						if ( event.initial ) {
-							caret = caretOffset( element );
+							caret = getCaret( element );
+							typed = element.innerHTML;
 						}
 					} );
 					// It is not ready yet, but someone may be typing already.
+					// TinyMCE drops a space or new line at the end, which would
+					// join the last word to the next one.
 					created.on( 'SetContent', ( event ) => {
-						if ( event.initial && caret >= 0 ) {
+						if ( event.initial && caret ) {
+							if ( ! isBlank( typed ) ) {
+								element.innerHTML = typed;
+							}
 							placeCaret( element, caret );
 						}
 					} );
 					created.on( 'init', () => {
 						editor.current = created;
-						caret = caretOffset( element );
+						caret = getCaret( element );
 
 						// Someone is already in the field. The focus event came
 						// before TinyMCE listened.
 						if ( element.ownerDocument.activeElement === element ) {
 							created.fire( 'focusin' );
 
-							if ( caret >= 0 ) {
+							if ( caret ) {
 								placeCaret( element, caret );
 							}
 						}

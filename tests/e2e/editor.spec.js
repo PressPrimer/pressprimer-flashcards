@@ -707,3 +707,51 @@ test( 'AI stays out of sight until it works', async ( { as } ) => {
 		/with AI|API key/
 	);
 } );
+
+test( 'spaces and lines typed as the text editor starts are kept @browsers', async ( {
+	as,
+} ) => {
+	const page = await as( 'admin' );
+	const front = field( page, 'Front' );
+
+	for ( const [ keys, text ] of [
+		[ [ 'Space' ], /^one\stwo$/ ],
+		[ [ 'Enter' ], /^one\ntwo$/ ],
+		[ [ 'Space', 'ArrowLeft', 'ArrowLeft' ], /^ontwoe\s?$/ ],
+	] ) {
+		let start;
+		const started = new Promise( ( resolve ) => {
+			start = resolve;
+		} );
+
+		// Hold the text editor back until the keys are pressed.
+		await page.route( /tinymce\/themes\//, async ( route ) => {
+			await started;
+			await route.continue();
+		} );
+		await page.goto( screen( 'cards', '&action=new' ), {
+			waitUntil: 'commit',
+		} );
+		await front.click();
+		await page.keyboard.type( 'one' );
+		for ( const key of keys ) {
+			await page.keyboard.press( key );
+		}
+		await expect( tool( page, /^Bold/ ) ).toHaveCount( 0 );
+		start();
+		await tool( page, /^Bold/ ).waitFor();
+		await page.keyboard.type( 'two' );
+		expect(
+			await front.evaluate( ( { innerText } ) => innerText ),
+			keys.join()
+		).toMatch( text );
+		await page.evaluate( () =>
+			window.addEventListener(
+				'beforeunload',
+				( event ) => event.stopImmediatePropagation(),
+				true
+			)
+		);
+		await page.unrouteAll();
+	}
+} );
