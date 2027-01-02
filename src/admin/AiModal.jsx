@@ -360,14 +360,19 @@ export default function AiModal( {
 						</div>
 					</div>
 					<p className="pressprimer-flashcards-muted">
-						{ sprintf(
-							/* translators: %s: company name, such as OpenAI */
-							__(
-								'What you enter here and the fronts of the cards in this deck are sent to %s.',
-								'pressprimer-flashcards'
-							),
-							ai.provider
-						) }{ ' ' }
+						{ ai.provider
+							? sprintf(
+									/* translators: %s: company name, such as OpenAI */
+									__(
+										'What you enter here and the fronts of the cards in this deck are sent to %s.',
+										'pressprimer-flashcards'
+									),
+									ai.provider
+							  )
+							: __(
+									'What you enter here and the fronts of the cards in this deck are sent to the AI provider connected to this site.',
+									'pressprimer-flashcards'
+							  ) }{ ' ' }
 						{ allowance &&
 							allowance.left > 0 &&
 							sprintf(

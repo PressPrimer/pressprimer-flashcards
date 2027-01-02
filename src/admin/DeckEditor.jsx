@@ -694,13 +694,13 @@ export default function DeckEditor( { deckId: startId, onState } ) {
 					{ ai && ! ai.ready && (
 						<p className="pressprimer-flashcards-muted">
 							{ __(
-								'To draft cards with AI, add an OpenAI or Anthropic API key.',
+								'To draft cards with AI, set up an AI provider.',
 								'pressprimer-flashcards'
 							) }{ ' ' }
 							<a
 								href={ `${ boot.urls.settings }&tab=integrations` }
 							>
-								{ __( 'Add a Key', 'pressprimer-flashcards' ) }
+								{ __( 'Set Up AI', 'pressprimer-flashcards' ) }
 							</a>
 						</p>
 					) }

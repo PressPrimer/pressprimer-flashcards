@@ -86,6 +86,17 @@ abstract class PressPrimer_Flashcards_AI_Provider {
 	abstract public function get_default_model();
 
 	/**
+	 * Whether the plugin keeps a key for it
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return bool
+	 */
+	public function uses_key() {
+		return true;
+	}
+
+	/**
 	 * Models that can draft cards, newest first
 	 *
 	 * @since 1.0.0
@@ -122,9 +133,6 @@ abstract class PressPrimer_Flashcards_AI_Provider {
 	/**
 	 * Send a request, and for drafts try again when the provider fails briefly
 	 *
-	 * A timeout isn't tried again: the author has waited five minutes, and the
-	 * provider may bill for the lost answer.
-	 *
 	 * @since 1.0.0
 	 *
 	 * @param string     $url  Address.
@@ -134,10 +142,29 @@ abstract class PressPrimer_Flashcards_AI_Provider {
 	 * @return array|WP_Error Decoded answer.
 	 */
 	protected function request( $url, $key, $body = null, array $headers = [] ) {
-		$answer = $this->send( $url, $key, $body, $headers );
+		$send = function () use ( $url, $key, $body, $headers ) {
+			return $this->send( $url, $key, $body, $headers );
+		};
+
+		return null === $body ? $send() : $this->try_again( $send );
+	}
+
+	/**
+	 * Do something, and try again when it fails briefly
+	 *
+	 * A timeout isn't tried again: the author has waited five minutes, and the
+	 * provider may bill for the lost answer.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param callable $send What to do; returns a WP_Error when it fails.
+	 * @return mixed What it returned last.
+	 */
+	protected function try_again( callable $send ) {
+		$answer = $send();
 
 		for ( $retry = 0; $retry < self::MAX_RETRIES; $retry++ ) {
-			if ( null === $body || ! $this->is_brief( $answer ) ) {
+			if ( ! $this->is_brief( $answer ) ) {
 				break;
 			}
 
@@ -149,7 +176,7 @@ abstract class PressPrimer_Flashcards_AI_Provider {
 			 * @param int $seconds Seconds.
 			 */
 			sleep( absint( apply_filters( 'pressprimer_flashcards_ai_retry_delay', self::RETRY_DELAY ) ) );
-			$answer = $this->send( $url, $key, $body, $headers );
+			$answer = $send();
 		}
 
 		return $answer;
@@ -160,7 +187,7 @@ abstract class PressPrimer_Flashcards_AI_Provider {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param array|WP_Error $answer Answer to a request.
+	 * @param mixed $answer Answer to a request.
 	 * @return bool
 	 */
 	private function is_brief( $answer ) {
@@ -266,7 +293,7 @@ abstract class PressPrimer_Flashcards_AI_Provider {
 	 * @param WP_Error $error Error from the HTTP API.
 	 * @return bool
 	 */
-	private function is_timeout( WP_Error $error ) {
+	protected function is_timeout( WP_Error $error ) {
 		return (bool) preg_match( '/cURL error 28|timed? ?out/i', $error->get_error_message() );
 	}
 

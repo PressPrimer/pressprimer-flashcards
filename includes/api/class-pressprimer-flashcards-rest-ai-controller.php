@@ -134,21 +134,39 @@ class PressPrimer_Flashcards_REST_AI_Controller {
 	 */
 	public function get_state() {
 		$providers = [];
+		$in_use    = PressPrimer_Flashcards_Settings::get( 'ai_provider' );
 
 		foreach ( PressPrimer_Flashcards_AI::get_providers() as $id => $provider ) {
+			if ( ! $provider->uses_key() ) {
+				// WordPress before 7.0 doesn't have it.
+				if ( $provider->is_available() || $id === $in_use ) {
+					$providers[] = [
+						'id'        => $id,
+						'label'     => $provider->get_label(),
+						'uses_key'  => false,
+						'connected' => $provider->is_connected(),
+						// Only administrators can open that screen.
+						'url'       => $provider->is_available() && current_user_can( 'manage_options' ) ? admin_url( 'options-connectors.php' ) : '',
+					];
+				}
+
+				continue;
+			}
+
 			$providers[] = [
-				'id'      => $id,
-				'label'   => $provider->get_label(),
-				'key'     => PressPrimer_Flashcards_AI::get_masked_key( $id ),
+				'id'       => $id,
+				'label'    => $provider->get_label(),
+				'uses_key' => true,
+				'key'      => PressPrimer_Flashcards_AI::get_masked_key( $id ),
 				// There is one, but it can't be read any more.
-				'lost'    => '' === PressPrimer_Flashcards_AI::get_key( $id ) && '' !== get_option( PressPrimer_Flashcards_AI::KEY_OPTION . $id, '' ),
-				'default' => $provider->get_default_model(),
+				'lost'     => '' === PressPrimer_Flashcards_AI::get_key( $id ) && '' !== get_option( PressPrimer_Flashcards_AI::KEY_OPTION . $id, '' ),
+				'default'  => $provider->get_default_model(),
 			];
 		}
 
 		return rest_ensure_response(
 			[
-				'in_use'    => PressPrimer_Flashcards_Settings::get( 'ai_provider' ),
+				'in_use'    => $in_use,
 				'providers' => $providers,
 				'hour'      => PressPrimer_Flashcards_AI_Usage::get_hour(),
 				'per_hour'  => PressPrimer_Flashcards_AI_Usage::PER_HOUR,
@@ -238,7 +256,7 @@ class PressPrimer_Flashcards_REST_AI_Controller {
 	}
 
 	/**
-	 * The provider a request is about
+	 * The provider whose key a request is about
 	 *
 	 * @since 1.0.0
 	 *
@@ -248,7 +266,7 @@ class PressPrimer_Flashcards_REST_AI_Controller {
 	private function find_provider( $request ) {
 		$providers = PressPrimer_Flashcards_AI::get_providers();
 
-		return is_string( $request['provider'] ) && isset( $providers[ $request['provider'] ] )
+		return is_string( $request['provider'] ) && isset( $providers[ $request['provider'] ] ) && $providers[ $request['provider'] ]->uses_key()
 			? $providers[ $request['provider'] ]
 			: new WP_Error( 'pressprimer_flashcards_ai_provider', __( 'Unknown AI provider.', 'pressprimer-flashcards' ), [ 'status' => 400 ] );
 	}

@@ -491,9 +491,12 @@ class PressPrimer_Flashcards_Admin {
 	 */
 	private function get_ai_state( $user_id ) {
 		if ( PressPrimer_Flashcards_AI::is_ready() ) {
+			$provider = PressPrimer_Flashcards_AI::get_provider();
+
 			return [
 				'ready'     => true,
-				'provider'  => PressPrimer_Flashcards_AI::get_provider()->get_label(),
+				// Empty when WordPress chooses the company.
+				'provider'  => $provider->uses_key() ? $provider->get_label() : '',
 				'maxText'   => PressPrimer_Flashcards_AI::MAX_TEXT,
 				'maxTopic'  => PressPrimer_Flashcards_AI::MAX_TOPIC,
 				'maxCards'  => PressPrimer_Flashcards_AI::MAX_CARDS,

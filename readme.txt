@@ -35,7 +35,7 @@ Choose a deck in the lesson's settings and it appears in the lesson. Finishing a
 * Import flashcards from CSV, an Anki text export, or text copied from a Quizlet export
 * Export decks as CSV, JSON or XML, and import them on another site
 * Use one card in several decks, and organize cards with categories and tags
-* Draft cards from your own text or a topic with AI, using your own OpenAI or Anthropic API key. You approve every card first
+* Draft cards from your own text or a topic with AI, using your own OpenAI or Anthropic API key, or the AI provider connected to WordPress 7.0 or later. You approve every card first
 * Turn a question bank from [PressPrimer Quiz](https://wordpress.org/plugins/pressprimer-quiz/) into a deck
 
 = Eight themes that fit your site =
@@ -96,7 +96,7 @@ Yes. There is no limit on decks, cards or learners, and nothing in the plugin is
 
 = Do I need an AI key? =
 
-No. AI drafts are an extra for authors. Without a key, the plugin never connects to an AI provider.
+No. AI drafts are an extra for authors. Until an administrator sets up AI, the plugin never connects to an AI provider. You can add an OpenAI or Anthropic API key in the plugin's settings, on any supported version of WordPress. On WordPress 7.0 or later you can also choose WordPress Connectors, which uses the AI provider set up under Settings > Connectors.
 
 = Can I turn off the rating buttons or change their text? =
 
@@ -126,7 +126,7 @@ Decks, cards and learners' progress are stored in your own WordPress database. F
 
 = OpenAI and Anthropic (optional AI drafts) =
 
-If an administrator adds an API key, authors can draft flashcards with AI from a text or topic. The site uses one provider at a time: OpenAI (https://openai.com) or Anthropic (https://www.anthropic.com). Without a key, the plugin never connects to either.
+If an administrator adds an API key in the plugin's settings, authors can draft flashcards with AI from a text or topic. The site uses one provider at a time: OpenAI (https://openai.com) or Anthropic (https://www.anthropic.com). Without a key, the plugin never connects to either.
 
 * **When:** when an author clicks "Draft Cards"; when an administrator saves an API key; and when an administrator opens the AI settings with a key saved, to list the available models.
 * **What data, for drafts:** your API key, the text or topic and the notes the author entered, the number of cards, and the fronts of up to 200 cards already in the deck, so that they aren't repeated.
@@ -135,6 +135,14 @@ If an administrator adds an API key, authors can draft flashcards with AI from a
 * **Costs:** the provider bills the owner of the API key.
 * **OpenAI:** Terms of Use https://openai.com/policies/terms-of-use/ and Privacy Policy https://openai.com/policies/privacy-policy/
 * **Anthropic:** Commercial Terms https://www.anthropic.com/legal/commercial-terms and Privacy Policy https://www.anthropic.com/legal/privacy
+
+= WordPress Connectors (optional AI drafts, WordPress 7.0 or later) =
+
+An administrator can choose WordPress Connectors instead. Drafts then go through the AI client built into WordPress to the provider that the site's owner connected under Settings > Connectors. The plugin never sees that provider's key.
+
+* **When:** only when an author clicks "Draft Cards". WordPress may also ask the provider which models it has.
+* **What data:** the same text, notes, number of cards and card fronts as above, and nothing about learners or authors.
+* **Terms and privacy:** those of the provider that the site's owner connected.
 
 = PressPrimer (optional email course) =
 

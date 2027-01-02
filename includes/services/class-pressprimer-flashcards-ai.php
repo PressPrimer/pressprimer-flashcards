@@ -41,6 +41,7 @@ class PressPrimer_Flashcards_AI {
 		return [
 			'openai'    => new PressPrimer_Flashcards_AI_OpenAI(),
 			'anthropic' => new PressPrimer_Flashcards_AI_Anthropic(),
+			'wordpress' => new PressPrimer_Flashcards_AI_WordPress(),
 		];
 	}
 
@@ -56,14 +57,16 @@ class PressPrimer_Flashcards_AI {
 	}
 
 	/**
-	 * Whether cards can be drafted: the provider in use has a key
+	 * Whether cards can be drafted: the provider in use has a key or connection
 	 *
 	 * @since 1.0.0
 	 *
 	 * @return bool
 	 */
 	public static function is_ready() {
-		return '' !== self::get_key( PressPrimer_Flashcards_Settings::get( 'ai_provider' ) );
+		$provider = self::get_provider();
+
+		return $provider->uses_key() ? '' !== self::get_key( PressPrimer_Flashcards_Settings::get( 'ai_provider' ) ) : $provider->is_connected();
 	}
 
 	/**
@@ -71,9 +74,13 @@ class PressPrimer_Flashcards_AI {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @return string
+	 * @return string Empty when WordPress chooses it.
 	 */
 	public static function get_model() {
+		if ( ! self::get_provider()->uses_key() ) {
+			return '';
+		}
+
 		$model = PressPrimer_Flashcards_Settings::get( 'ai_model_' . PressPrimer_Flashcards_Settings::get( 'ai_provider' ) );
 
 		return '' === $model ? self::get_provider()->get_default_model()['id'] : $model;
@@ -181,11 +188,16 @@ class PressPrimer_Flashcards_AI {
 	 * @return array[]|WP_Error Cards with front, back and explanation as card HTML.
 	 */
 	public static function draft( array $args, $user_id ) {
-		$id  = PressPrimer_Flashcards_Settings::get( 'ai_provider' );
-		$key = self::get_key( $id );
+		$provider = self::get_provider();
+		$key      = $provider->uses_key() ? self::get_key( PressPrimer_Flashcards_Settings::get( 'ai_provider' ) ) : '';
 
-		if ( '' === $key ) {
-			return PressPrimer_Flashcards_AI_Provider::error( 'missing', __( 'Add an API key in Settings, under Integrations.', 'pressprimer-flashcards' ) );
+		if ( ! self::is_ready() ) {
+			return PressPrimer_Flashcards_AI_Provider::error(
+				'missing',
+				$provider->uses_key()
+					? __( 'Add an API key in Settings, under Integrations.', 'pressprimer-flashcards' )
+					: __( 'Connect an AI provider to WordPress under Settings > Connectors, or choose another one in Flashcards > Settings, under Integrations.', 'pressprimer-flashcards' )
+			);
 		}
 
 		$reserved = PressPrimer_Flashcards_AI_Usage::reserve( $user_id, $args['count'] );
@@ -197,7 +209,7 @@ class PressPrimer_Flashcards_AI {
 		// Finish counting even if the author closes the window.
 		ignore_user_abort( true );
 
-		$answer = self::get_provider()->ask( $key, self::get_model(), self::get_instructions( $args ), self::get_prompt( $args ), self::get_schema( $args['explanations'] ) );
+		$answer = $provider->ask( $key, self::get_model(), self::get_instructions( $args ), self::get_prompt( $args ), self::get_schema( $args['explanations'] ) );
 		$cards  = is_wp_error( $answer ) ? [] : self::read_cards( $answer, $args );
 
 		PressPrimer_Flashcards_AI_Usage::give_back( $user_id, $args['count'] - count( $cards ) );

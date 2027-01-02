@@ -84,6 +84,8 @@ up() {
 
 	sync
 	cp "$ROOT/tests/e2e/site/mu-plugin.php" "$DIR/www/wp-content/mu-plugins/tests.php"
+	mkdir "$DIR/www/wp-content/mu-plugins/tests"
+	cp "$ROOT/tests/e2e/site/connector.php" "$DIR/www/wp-content/mu-plugins/tests/"
 	cp -R "$ROOT/tests/e2e/site/hostile" "$DIR/www/wp-content/themes/"
 	sql "CREATE DATABASE $DB"
 
@@ -143,6 +145,7 @@ case "$COMMAND" in
 	integration)
 		trap down EXIT
 		up
+		wp option update tests_connector 1 --quiet
 		PRESSPRIMER_FLASHCARDS_THROWAWAY_SITE=1 wp eval-file "$ROOT/tests/integration/run.php"
 		wp option update "${SLUG//-/_}_remove_data_on_uninstall" 1 --quiet
 		wp plugin deactivate "$SLUG" --quiet

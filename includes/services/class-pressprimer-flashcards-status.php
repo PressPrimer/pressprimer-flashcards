@@ -82,8 +82,8 @@ class PressPrimer_Flashcards_Status {
 					'name'  => 'AI',
 					'rows'  => [
 						self::row( __( 'Provider', 'pressprimer-flashcards' ), 'Provider', PressPrimer_Flashcards_AI::get_provider()->get_label() ),
-						self::row( __( 'API key added', 'pressprimer-flashcards' ), 'API key added', $yes_no( PressPrimer_Flashcards_AI::is_ready() ) ),
-						self::row( __( 'Model', 'pressprimer-flashcards' ), 'Model', PressPrimer_Flashcards_AI::get_model() ),
+						self::row( __( 'Ready to use', 'pressprimer-flashcards' ), 'Ready to use', $yes_no( PressPrimer_Flashcards_AI::is_ready() ) ),
+						self::row( __( 'Model', 'pressprimer-flashcards' ), 'Model', PressPrimer_Flashcards_AI::get_provider()->uses_key() ? PressPrimer_Flashcards_AI::get_model() : __( 'Chosen by WordPress', 'pressprimer-flashcards' ) ),
 						self::row( __( 'Requests this hour', 'pressprimer-flashcards' ), 'Requests this hour', PressPrimer_Flashcards_AI_Usage::get_hour() ),
 					],
 				],

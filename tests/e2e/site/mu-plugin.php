@@ -31,8 +31,8 @@ add_filter(
 			update_option( 'tests_signups', $sent );
 		}
 
-		if ( preg_match( '#^https://api\.(openai|anthropic)\.com/v1/#', $url, $match ) ) {
-			return tests_ai_answer( $match[1], $args, $url );
+		if ( preg_match( '#^https://(?:api\.(openai|anthropic)\.com|ai\.tests\.invalid)/v1/#', $url, $match ) ) {
+			return tests_ai_answer( $match[1] ?? 'connector', $args, $url );
 		}
 
 		return new WP_Error( 'blocked', 'Tests send nothing.' );
@@ -41,8 +41,21 @@ add_filter(
 	3
 );
 
+// An AI provider for WordPress's own client, where it has one. It is only
+// connected while the option is set.
+add_action(
+	'init',
+	static function () {
+		if ( class_exists( 'WordPress\AiClient\AiClient' ) && get_option( 'tests_connector' ) ) {
+			require_once __DIR__ . '/tests/connector.php';
+			tests_connect_ai();
+		}
+	},
+	5
+);
+
 /**
- * Stands in for OpenAI and Anthropic. $GLOBALS['tests_ai'] can hold a status
+ * Stands in for OpenAI, Anthropic and the connected provider. $GLOBALS['tests_ai'] can hold a status
  * and body, or a WP_Error, to answer with; tests_ai_sent has what was sent.
  */
 function tests_ai_answer( $provider, $args, $url ) {
@@ -80,11 +93,11 @@ function tests_ai_answer( $provider, $args, $url ) {
 			? [ [ 'id' => 'gpt-6-luna', 'created' => 2 ], [ 'id' => 'gpt-6.2-sol', 'created' => 3 ], [ 'id' => 'gpt-6.2-sol-2026-09-01', 'created' => 3 ], [ 'id' => 'gpt-image-3', 'created' => 4 ], [ 'id' => 'text-embedding-3-small', 'created' => 1 ] ]
 			: [ [ 'id' => 'claude-sonnet-5-6', 'display_name' => 'Claude Sonnet 5.6', 'capabilities' => [ 'structured_outputs' => [ 'supported' => true ] ] ], [ 'id' => 'claude-old', 'display_name' => 'Old', 'capabilities' => [ 'structured_outputs' => [ 'supported' => false ] ] ] ];
 
-		return $answer( 200, [ 'data' => $models ] );
+		return $answer( 200, [ 'data' => 'connector' === $provider ? [ [ 'id' => 'tests-model' ] ] : $models ] );
 	}
 
 	$body   = json_decode( $args['body'], true );
-	$prompt = 'openai' === $provider ? $body['input'] : $body['messages'][0]['content'];
+	$prompt = 'openai' === $provider ? $body['input'] : wp_json_encode( $body['messages'] );
 	$some   = [
 		[ 'What gas do plants take in for photosynthesis?', 'Carbon dioxide', 'Plants give off oxygen, which is easy to mix up with what they take in.' ],
 		[ 'What is the equation for photosynthesis?', '\\(6CO_2 + 6H_2O \\rightarrow C_6H_{12}O_6 + 6O_2\\)', 'The atoms on both sides are the same.' ],
@@ -100,6 +113,10 @@ function tests_ai_answer( $provider, $args, $url ) {
 	}
 
 	$text = wp_json_encode( [ 'cards' => $cards ] );
+
+	if ( 'connector' === $provider ) {
+		return $answer( 200, [ 'choices' => [ [ 'finish_reason' => 'stop', 'message' => [ 'role' => 'assistant', 'content' => $text ] ] ] ] );
+	}
 
 	return $answer(
 		200,

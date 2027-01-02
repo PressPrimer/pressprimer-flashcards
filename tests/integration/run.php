@@ -642,6 +642,53 @@ foreach ( [
 }
 unset( $GLOBALS['tests_ai'] );
 
+// AI: WordPress's own client, from WordPress 7.0. The site's connector is a
+// stand-in, switched on by an option before this process started.
+$has_client = function_exists( 'wp_ai_client_prompt' );
+$find       = static function () use ( $call, $admin ) {
+	return array_column( $call( 'GET', '/ai', [], $admin )[1]['providers'], null, 'id' );
+};
+$check( 'offered only where WordPress has it', $has_client, isset( $find()['wordpress'] ) );
+$check( 'keys still work on every version', [ true, true ], [ $find()['openai']['uses_key'], $find()['anthropic']['uses_key'] ] );
+$check( 'it takes no key', [ 400, 400 ], [ $call( 'POST', '/ai/key', [ 'provider' => 'wordpress', 'key' => $key ], $admin )[0], $call( 'GET', '/ai/models', [ 'provider' => 'wordpress' ], $admin )[0] ] );
+$call( 'POST', '/settings', [ 'ai_provider' => 'wordpress' ], $admin );
+$check( 'it can be chosen', 'wordpress', PressPrimer_Flashcards_Settings::get( 'ai_provider' ) );
+$check( 'the status page works with it', 200, $call( 'GET', '/status', [], $admin )[0] );
+if ( $has_client ) {
+	$check( 'connected', [ true, true ], [ $find()['wordpress']['connected'], $ai::is_ready() ] );
+	$GLOBALS['tests_ai_sent'] = [];
+	$ai::is_ready();
+	$check( 'looking sends nothing', [], $GLOBALS['tests_ai_sent'] );
+	$check( 'drafted through WordPress', [ 200, 4 ], [ ( $answer = $send() )[0], count( $answer[1]['cards'] ?? [] ) ] );
+	list( $url, $headers, $body ) = $sent();
+	$check( 'request through WordPress', [ 'https://ai.tests.invalid/v1/chat/completions', 'tests-model', 16000, true, 300 ], [ $url, $body['model'], $body['max_tokens'], false !== strpos( wp_json_encode( $body['messages'] ), 'Plants make sugar.' ), (int) end( $GLOBALS['tests_ai_sent'] )[1]['timeout'] ] );
+	$used = $usage::get_month( $teacher );
+	$stop = static function ( $reason, $text = '{"cards":[{"front":"A","back":"B"}]}' ) {
+		return [ 200, [ 'choices' => [ [ 'finish_reason' => $reason, 'message' => [ 'role' => 'assistant', 'content' => $text ] ] ] ] ];
+	};
+	foreach ( [
+		'refused key' => [ [ 401, [ 'error' => [ 'message' => 'Bad key' ] ] ], $away, 1 ],
+		'unreachable' => [ new WP_Error( 'http_request_failed', 'cURL error 6: Could not resolve host' ), $away, 3 ],
+		'slow'        => [ new WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' ), $cases['slow'][1], 1 ],
+		'busy'        => [ [ 429, [ 'error' => [ 'message' => 'Slow down' ] ] ], $cases['busy'][1], 1 ],
+		'overloaded'  => [ [ 503, '' ], $cases['overloaded'][1], 3 ],
+		'cut off'     => [ $stop( 'length' ), $cases['cut off'][1], 1 ],
+		'filtered'    => [ $stop( 'content_filter' ), $cases['filtered'][1], 1 ],
+		'not cards'   => [ $stop( 'stop', 'Hello' ), $cases['not cards'][1], 1 ],
+	] as $label => list( $answer, $message, $tries ) ) {
+		$GLOBALS['tests_ai'] = $answer;
+		$check( "WordPress AI problem: $label", [ $message, $tries ], [ $send()[1]['message'] ?? null, count( $GLOBALS['tests_ai_sent'] ) ] );
+	}
+	unset( $GLOBALS['tests_ai'] );
+	$check( 'those cost no cards either', $used, $usage::get_month( $teacher ) );
+	add_filter( 'wp_supports_ai', '__return_false' );
+	$check( 'AI turned off for the site', [ false, 503 ], [ $ai::is_ready(), $send()[0] ] );
+	remove_filter( 'wp_supports_ai', '__return_false' );
+} else {
+	$check( 'not ready without the client', [ false, 503, [] ], [ $ai::is_ready(), $send()[0], $GLOBALS['tests_ai_sent'] ] );
+}
+$call( 'POST', '/settings', [ 'ai_provider' => 'openai' ], $admin );
+
 // AI: limits.
 $used = $usage::get_month( $teacher );
 $call( 'POST', '/settings', [ 'ai_user_limit_enabled' => true, 'ai_user_limit' => $used + 3, 'ai_provider' => 'nobody' ], $admin );

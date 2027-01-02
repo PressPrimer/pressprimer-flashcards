@@ -192,6 +192,65 @@ function ApiKey( { provider, onChange } ) {
 }
 
 /**
+ * WordPress's own AI client, which keeps the key itself.
+ *
+ * @param {Object} props
+ * @param {Object} props.provider Provider from the server.
+ */
+function Connector( { provider } ) {
+	return (
+		<>
+			<div
+				className="pressprimer-flashcards-key"
+				data-configured={ provider.connected || undefined }
+			>
+				{ provider.connected ? (
+					<CheckCircleOutlined aria-hidden="true" />
+				) : (
+					<WarningOutlined aria-hidden="true" />
+				) }
+				<span>
+					{ provider.connected
+						? __(
+								'An AI provider is connected to WordPress',
+								'pressprimer-flashcards'
+						  )
+						: __(
+								'No AI provider is connected to WordPress',
+								'pressprimer-flashcards'
+						  ) }
+				</span>
+			</div>
+			<p>
+				{ __(
+					'Uses the AI provider set up for your whole site in WordPress 7.0 or later. WordPress keeps the key and chooses the model. The provider bills your account for what you use.',
+					'pressprimer-flashcards'
+				) }
+			</p>
+			{ provider.url ? (
+				<p>
+					<a href={ provider.url }>
+						{ __(
+							'Open Settings > Connectors',
+							'pressprimer-flashcards'
+						) }
+					</a>
+				</p>
+			) : (
+				! provider.connected && (
+					<p>
+						{ __(
+							'An administrator can connect one under Settings > Connectors.',
+							'pressprimer-flashcards'
+						) }
+					</p>
+				)
+			) }
+		</>
+	);
+}
+
+/**
  * The model to use. The list comes from the provider, for this account.
  *
  * @param {Object}   props
@@ -369,7 +428,7 @@ function AiSettings( { settings, onChange, onSaved } ) {
 			<h3>{ __( 'AI Provider', 'pressprimer-flashcards' ) }</h3>
 			<p>
 				{ __(
-					'With your own API key, authors can draft cards from a text or topic in the deck editor. Without one, they don’t see the feature.',
+					'Once AI is set up, authors can draft cards from a text or topic in the deck editor. Until then, they don’t see the feature.',
 					'pressprimer-flashcards'
 				) }
 			</p>
@@ -386,12 +445,16 @@ function AiSettings( { settings, onChange, onSaved } ) {
 					onChange( { ai_provider: event.target.value } )
 				}
 			/>
-			<ApiKey
-				key={ provider.id }
-				provider={ provider }
-				onChange={ changeKey }
-			/>
-			{ provider.key !== '' && (
+			{ provider.uses_key ? (
+				<ApiKey
+					key={ provider.id }
+					provider={ provider }
+					onChange={ changeKey }
+				/>
+			) : (
+				<Connector provider={ provider } />
+			) }
+			{ provider.uses_key && provider.key !== '' && (
 				<Model
 					key={ `model-${ provider.id }` }
 					provider={ provider }
@@ -500,7 +563,7 @@ function AiSettings( { settings, onChange, onSaved } ) {
 					'pressprimer-flashcards'
 				) }
 				description={ __(
-					'API keys are encrypted on your site. What authors enter goes only to the provider you choose, and only when they ask for cards. PressPrimer never receives your key or content.',
+					'API keys you add here are encrypted on your site. What authors enter goes only to the provider you choose, and only when they ask for cards. PressPrimer never receives your key or content.',
 					'pressprimer-flashcards'
 				) }
 			/>

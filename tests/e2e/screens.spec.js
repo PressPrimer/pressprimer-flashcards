@@ -416,7 +416,7 @@ test( 'an AI key is added and removed', async ( { as } ) => {
 	await page.goto( screen( 'decks', '&action=new' ) );
 	await expect( button( page, 'Draft with AI' ) ).toBeDisabled();
 	await shot( page, 'ai-no-key', { fullPage: true } );
-	await page.getByRole( 'link', { name: 'Add a Key' } ).click();
+	await page.getByRole( 'link', { name: 'Set Up AI' } ).click();
 	await page.getByText( 'No API key added' ).waitFor();
 	await shot( page, 'integrations-no-key', { fullPage: true } );
 
@@ -793,4 +793,59 @@ test( 'reports by tag', async ( { as } ) => {
 		'What does a mitochondrion do?'
 	);
 	await shot( page, 'reports-tags', { fullPage: true } );
+} );
+
+test( 'AI can come from WordPress instead of a key', async ( { as } ) => {
+	const page = await as( 'admin' );
+	const choose = async () => {
+		await page.goto( screen( 'settings', '&tab=integrations' ) );
+		await page.getByText( 'WordPress Connectors', { exact: true } ).click();
+	};
+
+	// Not saved, because the tests share one site.
+	await choose();
+	await page
+		.getByText( 'No AI provider is connected to WordPress' )
+		.waitFor();
+	await expect(
+		page.locator( '#pressprimer-flashcards-api-key' )
+	).toHaveCount( 0 );
+	await expect(
+		page.getByRole( 'link', { name: 'Open Settings > Connectors' } )
+	).toHaveAttribute( 'href', /options-connectors\.php$/ );
+	await shot( page, 'integrations-connector', { fullPage: true } );
+
+	await page.route(
+		/pressprimer-flashcards(\/|%2F)v1(\/|%2F)ai(&|\?|$)/,
+		async ( route ) => {
+			const response = await route.fetch();
+			const state = await response.json();
+			state.providers.find(
+				( { id } ) => id === 'wordpress'
+			).connected = true;
+			await route.fulfill( { response, json: state } );
+		}
+	);
+	await choose();
+	await page
+		.getByText( 'An AI provider is connected to WordPress' )
+		.waitFor();
+} );
+
+test( 'changes need a nonce', async ( { as } ) => {
+	const page = await as( 'admin', { quiet: true } );
+	const id = await newDeck( page, 'Keep this deck', 1 );
+
+	for ( const [ name, query ] of [
+		[ 'decks', `&action=delete&deck=${ id }&confirmed=1` ],
+		[ 'decks', `&action=duplicate&deck=${ id }` ],
+		[ 'cards', '&action=delete&card=1&confirmed=1' ],
+		[ 'categories', '&action=delete&term=1' ],
+		[ 'tags', '&action=delete&term=1&_wpnonce=wrong' ],
+	] ) {
+		const response = await page.goto( screen( name, query ) );
+		expect( response.status(), name + query ).toBe( 403 );
+	}
+
+	await openDeck( page, id );
 } );
