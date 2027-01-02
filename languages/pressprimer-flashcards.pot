@@ -1,4 +1,4 @@
-# Copyright (C) 2026 PressPrimer
+# Copyright (C) 2027 PressPrimer
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T22:59:35+00:00\n"
+"POT-Creation-Date: 2027-01-02T18:11:53+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: pressprimer-flashcards\n"
@@ -42,7 +42,7 @@ msgstr ""
 msgid "https://pressprimer.com"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:79
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:87
 #: includes/admin/class-pressprimer-flashcards-admin.php:83
 #: includes/admin/class-pressprimer-flashcards-cards-list-table.php:63
 #: src/admin/CardFields.jsx:156
@@ -50,23 +50,23 @@ msgstr ""
 msgid "Categories"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:80
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:88
 msgid "Add New Category"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:81
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:89
 msgid "Edit Category"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:82
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:90
 msgid "Update Category"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:83
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:91
 msgid "Categories group your cards by subject. Use them to find cards for a new deck and to compare results in reports."
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:86
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:94
 #: includes/admin/class-pressprimer-flashcards-admin.php:84
 #: includes/admin/class-pressprimer-flashcards-cards-list-table.php:64
 #: src/admin/AddManyModal.jsx:306
@@ -75,64 +75,65 @@ msgstr ""
 msgid "Tags"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:87
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:95
 msgid "Add New Tag"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:88
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:96
 msgid "Edit Tag"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:89
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:97
 msgid "Update Tag"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:90
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:98
 msgid "Tags are short labels for details that cut across categories, such as a chapter or a skill. You can also type new tags while you write cards."
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:109
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:118
+#: includes/admin/class-pressprimer-flashcards-admin.php:221
 msgid "You can’t change this."
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:196
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:204
 msgid "Search Categories"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:196
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:204
 msgid "Search Tags"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:229
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:236
 #: includes/admin/class-pressprimer-flashcards-terms-list-table.php:65
 msgid "Name"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:233
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:240
 msgid "Parent Category"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:234
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:241
 #: src/admin/Settings.jsx:463
 msgid "None"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:236
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:243
 msgid "Optional. For example, Cells could sit under Biology."
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:239
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:246
 #: includes/admin/class-pressprimer-flashcards-terms-list-table.php:66
 #: src/admin/DeckEditor.jsx:576
 #: src/admin/DeckEditor.jsx:583
 msgid "Description"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:241
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:248
 msgid "Optional. Only people who write cards see it."
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:245
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:252
 #: src/admin/AddManyModal.jsx:124
 #: src/admin/AiModal.jsx:109
 #: src/admin/AiModal.jsx:136
@@ -147,24 +148,24 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:280
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:287
 msgid "Category added."
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:280
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:287
 msgid "Tag added."
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:281
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:288
 msgid "Category updated."
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:281
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:288
 msgid "Tag updated."
 msgstr ""
 
 #. translators: %s: number of categories
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:284
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:291
 #, php-format
 msgid "%s category deleted. Its cards are still in your library."
 msgid_plural "%s categories deleted. Their cards are still in your library."
@@ -172,7 +173,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of tags
-#: includes/admin/class-pressprimer-flashcards-admin-terms.php:286
+#: includes/admin/class-pressprimer-flashcards-admin-terms.php:293
 #, php-format
 msgid "%s tag deleted. Its cards are still in your library."
 msgid_plural "%s tags deleted. Their cards are still in your library."
@@ -190,7 +191,7 @@ msgid "Dashboard"
 msgstr ""
 
 #: includes/admin/class-pressprimer-flashcards-admin.php:81
-#: includes/admin/class-pressprimer-flashcards-admin.php:352
+#: includes/admin/class-pressprimer-flashcards-admin.php:354
 #: includes/admin/class-pressprimer-flashcards-cards-list-table.php:65
 #: src/admin/CardEditor.jsx:171
 #: src/admin/LibraryModal.jsx:180
@@ -199,7 +200,7 @@ msgid "Decks"
 msgstr ""
 
 #: includes/admin/class-pressprimer-flashcards-admin.php:82
-#: includes/admin/class-pressprimer-flashcards-admin.php:323
+#: includes/admin/class-pressprimer-flashcards-admin.php:325
 #: includes/admin/class-pressprimer-flashcards-decks-list-table.php:70
 #: includes/admin/class-pressprimer-flashcards-terms-list-table.php:67
 #: src/admin/Reports.jsx:322
@@ -213,24 +214,24 @@ msgid "Reports"
 msgstr ""
 
 #: includes/admin/class-pressprimer-flashcards-admin.php:86
-#: includes/admin/class-pressprimer-flashcards-admin.php:516
+#: includes/admin/class-pressprimer-flashcards-admin.php:521
 msgid "Settings"
 msgstr ""
 
 #. translators: %s: number of decks
-#: includes/admin/class-pressprimer-flashcards-admin.php:180
+#: includes/admin/class-pressprimer-flashcards-admin.php:178
 #, php-format
 msgid "Delete %s deck?"
 msgid_plural "Delete %s decks?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/class-pressprimer-flashcards-admin.php:182
+#: includes/admin/class-pressprimer-flashcards-admin.php:180
 #: src/admin/ListActions.jsx:12
 msgid "The cards stay in your card library. You can’t undo this."
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin.php:237
+#: includes/admin/class-pressprimer-flashcards-admin.php:241
 #: includes/admin/class-pressprimer-flashcards-cards-list-table.php:241
 #: includes/admin/class-pressprimer-flashcards-decks-list-table.php:212
 #: includes/admin/class-pressprimer-flashcards-terms-list-table.php:93
@@ -241,25 +242,25 @@ msgid "Delete"
 msgstr ""
 
 #. translators: %s: number of cards
-#: includes/admin/class-pressprimer-flashcards-admin.php:274
+#: includes/admin/class-pressprimer-flashcards-admin.php:276
 #, php-format
 msgid "Delete %s card?"
 msgid_plural "Delete %s cards?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/class-pressprimer-flashcards-admin.php:276
+#: includes/admin/class-pressprimer-flashcards-admin.php:278
 #: src/admin/ListActions.jsx:32
 msgid "This removes them from every deck and deletes learners’ progress on them. You can’t undo this."
 msgstr ""
 
-#: includes/admin/class-pressprimer-flashcards-admin.php:323
-#: includes/admin/class-pressprimer-flashcards-admin.php:352
+#: includes/admin/class-pressprimer-flashcards-admin.php:325
+#: includes/admin/class-pressprimer-flashcards-admin.php:354
 msgid "Add New"
 msgstr ""
 
 #. translators: %s: number of cards
-#: includes/admin/class-pressprimer-flashcards-admin.php:327
+#: includes/admin/class-pressprimer-flashcards-admin.php:329
 #, php-format
 msgid "%s card deleted."
 msgid_plural "%s cards deleted."
@@ -267,19 +268,19 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of cards
-#: includes/admin/class-pressprimer-flashcards-admin.php:329
+#: includes/admin/class-pressprimer-flashcards-admin.php:331
 #, php-format
 msgid "%s card added to the category."
 msgid_plural "%s cards added to the category."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/class-pressprimer-flashcards-admin.php:333
+#: includes/admin/class-pressprimer-flashcards-admin.php:335
 msgid "Search Cards"
 msgstr ""
 
 #. translators: %s: number of decks
-#: includes/admin/class-pressprimer-flashcards-admin.php:356
+#: includes/admin/class-pressprimer-flashcards-admin.php:358
 #, php-format
 msgid "%s deck deleted. The cards are still in your library."
 msgid_plural "%s decks deleted. The cards are still in your library."
@@ -287,14 +288,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of decks
-#: includes/admin/class-pressprimer-flashcards-admin.php:358
+#: includes/admin/class-pressprimer-flashcards-admin.php:360
 #, php-format
 msgid "%s deck duplicated. The copy is a draft with the same cards."
 msgid_plural "%s decks duplicated. The copies are drafts with the same cards."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/class-pressprimer-flashcards-admin.php:362
+#: includes/admin/class-pressprimer-flashcards-admin.php:364
 msgid "Search Decks"
 msgstr ""
 
@@ -316,7 +317,7 @@ msgstr ""
 
 #: includes/admin/class-pressprimer-flashcards-cards-list-table.php:66
 #: includes/admin/class-pressprimer-flashcards-decks-list-table.php:72
-#: src/admin/IntegrationsTab.jsx:481
+#: src/admin/IntegrationsTab.jsx:544
 msgid "Author"
 msgstr ""
 
@@ -491,23 +492,23 @@ msgstr ""
 msgid "Use at most %s characters."
 msgstr ""
 
-#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:178
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:196
 msgid "Add an API key first."
 msgstr ""
 
-#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:200
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:218
 msgid "Enter the whole API key."
 msgstr ""
 
-#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:211
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:229
 msgid "The key can’t be stored safely, because PHP’s OpenSSL extension is missing. Ask your host to turn it on."
 msgstr ""
 
-#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:253
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:271
 msgid "Unknown AI provider."
 msgstr ""
 
-#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:271
+#: includes/api/class-pressprimer-flashcards-rest-ai-controller.php:289
 msgid "AI isn’t available right now. Ask your site administrator."
 msgstr ""
 
@@ -579,7 +580,7 @@ msgstr ""
 msgid "Turn on JavaScript to study these flashcards."
 msgstr ""
 
-#: includes/integrations/class-pressprimer-flashcards-learnpress.php:126
+#: includes/integrations/class-pressprimer-flashcards-learnpress.php:130
 msgid "Finish the flashcards to complete this lesson."
 msgstr ""
 
@@ -639,62 +640,62 @@ msgid "This could not be saved."
 msgstr ""
 
 #. translators: 1: company name, 2: technical reason
-#: includes/services/class-pressprimer-flashcards-ai-provider.php:198
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:225
 #, php-format
 msgid "Your site could not reach %1$s. %2$s"
 msgstr ""
 
 #. translators: %s: company name
-#: includes/services/class-pressprimer-flashcards-ai-provider.php:222
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:249
 #, php-format
 msgid "%s does not accept this API key."
 msgstr ""
 
 #. translators: %s: company name
-#: includes/services/class-pressprimer-flashcards-ai-provider.php:228
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:255
 #, php-format
 msgid "Your %s account is out of credit or has a billing problem."
 msgstr ""
 
 #. translators: %s: company name
-#: includes/services/class-pressprimer-flashcards-ai-provider.php:233
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:260
 #, php-format
 msgid "%s no longer offers the chosen model to your account. Choose another one in Settings."
 msgstr ""
 
 #. translators: 1: company name, 2: the company's own message or an HTTP status
-#: includes/services/class-pressprimer-flashcards-ai-provider.php:257
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:284
 #, php-format
 msgid "%1$s refused the request: %2$s"
 msgstr ""
 
-#: includes/services/class-pressprimer-flashcards-ai-provider.php:284
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:311
 msgid "The AI service is busy. Wait a moment and try again."
 msgstr ""
 
-#: includes/services/class-pressprimer-flashcards-ai-provider.php:285
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:312
 msgid "The AI service has a problem right now. Try again in a few minutes."
 msgstr ""
 
-#: includes/services/class-pressprimer-flashcards-ai-provider.php:286
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:313
 msgid "The AI took too long to answer. Try fewer cards or a shorter text."
 msgstr ""
 
-#: includes/services/class-pressprimer-flashcards-ai-provider.php:287
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:314
 msgid "That is too much for one request. Try fewer cards or a shorter text."
 msgstr ""
 
-#: includes/services/class-pressprimer-flashcards-ai-provider.php:288
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:315
 msgid "The AI declined to write cards about this. Try other text or another topic."
 msgstr ""
 
-#: includes/services/class-pressprimer-flashcards-ai-provider.php:289
+#: includes/services/class-pressprimer-flashcards-ai-provider.php:316
 msgid "The AI’s answer had no usable cards. Try again."
 msgstr ""
 
 #. translators: 1: number of cards, 2: date
 #: includes/services/class-pressprimer-flashcards-ai-usage.php:110
-#: src/admin/AiModal.jsx:375
+#: src/admin/AiModal.jsx:380
 #, php-format,js-format
 msgid "You can draft %1$d more card this month. Your limit resets on %2$s."
 msgid_plural "You can draft %1$d more cards this month. Your limit resets on %2$s."
@@ -703,7 +704,7 @@ msgstr[1] ""
 
 #. translators: %s: date
 #: includes/services/class-pressprimer-flashcards-ai-usage.php:112
-#: src/admin/AiModal.jsx:391
+#: src/admin/AiModal.jsx:396
 #, php-format,js-format
 msgid "You have used all your AI cards for this month. Your limit resets on %s."
 msgstr ""
@@ -712,8 +713,32 @@ msgstr ""
 msgid "This site has reached its AI limit for this hour. Try again later."
 msgstr ""
 
-#: includes/services/class-pressprimer-flashcards-ai.php:188
+#: includes/services/class-pressprimer-flashcards-ai-wordpress.php:34
+msgid "WordPress Connectors"
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-ai-wordpress.php:144
+msgid "WordPress’s AI client isn’t available on this site. Choose another AI provider in Settings, under Integrations."
+msgstr ""
+
+#. translators: %s: technical reason
+#: includes/services/class-pressprimer-flashcards-ai-wordpress.php:231
+#, php-format
+msgid "Your site could not reach the AI service. %s"
+msgstr ""
+
+#. translators: %s: reason
+#: includes/services/class-pressprimer-flashcards-ai-wordpress.php:243
+#, php-format
+msgid "WordPress could not get an answer from the AI provider: %s Check it under Settings > Connectors."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-ai.php:198
 msgid "Add an API key in Settings, under Integrations."
+msgstr ""
+
+#: includes/services/class-pressprimer-flashcards-ai.php:199
+msgid "Connect an AI provider to WordPress under Settings > Connectors, or choose another one in Flashcards > Settings, under Integrations."
 msgstr ""
 
 #: includes/services/class-pressprimer-flashcards-lessons.php:477
@@ -811,17 +836,21 @@ msgid "Provider"
 msgstr ""
 
 #: includes/services/class-pressprimer-flashcards-status.php:85
-msgid "API key added"
+msgid "Ready to use"
 msgstr ""
 
 #: includes/services/class-pressprimer-flashcards-status.php:86
-#: src/admin/IntegrationsTab.jsx:241
-#: src/admin/IntegrationsTab.jsx:248
+#: src/admin/IntegrationsTab.jsx:300
+#: src/admin/IntegrationsTab.jsx:307
 msgid "Model"
 msgstr ""
 
+#: includes/services/class-pressprimer-flashcards-status.php:86
+msgid "Chosen by WordPress"
+msgstr ""
+
 #: includes/services/class-pressprimer-flashcards-status.php:87
-#: src/admin/IntegrationsTab.jsx:455
+#: src/admin/IntegrationsTab.jsx:518
 msgid "Requests this hour"
 msgstr ""
 
@@ -1316,9 +1345,13 @@ msgid "Write explanations too"
 msgstr ""
 
 #. translators: %s: company name, such as OpenAI
-#: src/admin/AiModal.jsx:365
+#: src/admin/AiModal.jsx:366
 #, js-format
 msgid "What you enter here and the fronts of the cards in this deck are sent to %s."
+msgstr ""
+
+#: src/admin/AiModal.jsx:372
+msgid "What you enter here and the fronts of the cards in this deck are sent to the AI provider connected to this site."
 msgstr ""
 
 #: src/admin/ButtonLabels.jsx:30
@@ -1675,11 +1708,11 @@ msgid "Add from Quiz Bank"
 msgstr ""
 
 #: src/admin/DeckEditor.jsx:696
-msgid "To draft cards with AI, add an OpenAI or Anthropic API key."
+msgid "To draft cards with AI, set up an AI provider."
 msgstr ""
 
 #: src/admin/DeckEditor.jsx:703
-msgid "Add a Key"
+msgid "Set Up AI"
 msgstr ""
 
 #. translators: %s: keys, such as Ctrl + Enter
@@ -1879,94 +1912,114 @@ msgstr ""
 msgid "%s bills your account for what you use."
 msgstr ""
 
+#: src/admin/IntegrationsTab.jsx:214
+msgid "An AI provider is connected to WordPress"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:218
+msgid "No AI provider is connected to WordPress"
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:225
+msgid "Uses the AI provider set up for your whole site in WordPress 7.0 or later. WordPress keeps the key and chooses the model. The provider bills your account for what you use."
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:233
+msgid "Open Settings > Connectors"
+msgstr ""
+
 #: src/admin/IntegrationsTab.jsx:242
+msgid "An administrator can connect one under Settings > Connectors."
+msgstr ""
+
+#: src/admin/IntegrationsTab.jsx:301
 msgid "Larger models can write better cards but cost more and take longer. You can change this at any time."
 msgstr ""
 
 #. translators: %s: name of an AI model
-#: src/admin/IntegrationsTab.jsx:264
+#: src/admin/IntegrationsTab.jsx:323
 #, js-format
 msgid "Recommended (%s)"
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:281
+#: src/admin/IntegrationsTab.jsx:340
 msgid "Model list updated."
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:289
+#: src/admin/IntegrationsTab.jsx:348
 msgid "Refresh"
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:293
+#: src/admin/IntegrationsTab.jsx:352
 msgid "Recommended is a good balance of quality and cost, and moves to a newer model with plugin updates. The list comes from your AI account each time you open these settings."
 msgstr ""
 
 #. translators: %s: name of an AI model
-#: src/admin/IntegrationsTab.jsx:304
+#: src/admin/IntegrationsTab.jsx:363
 #, js-format
 msgid "%s is no longer offered to your account. Choose another model, or Recommended, and save."
 msgstr ""
 
 #. translators: %s: reason
-#: src/admin/IntegrationsTab.jsx:318
+#: src/admin/IntegrationsTab.jsx:377
 #, js-format
 msgid "The list of models couldn’t be loaded. %s"
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:369
-#: src/admin/IntegrationsTab.jsx:379
+#: src/admin/IntegrationsTab.jsx:428
+#: src/admin/IntegrationsTab.jsx:438
 msgid "AI Provider"
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:371
-msgid "With your own API key, authors can draft cards from a text or topic in the deck editor. Without one, they don’t see the feature."
+#: src/admin/IntegrationsTab.jsx:430
+msgid "Once AI is set up, authors can draft cards from a text or topic in the deck editor. Until then, they don’t see the feature."
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:404
-#: src/admin/IntegrationsTab.jsx:406
+#: src/admin/IntegrationsTab.jsx:467
+#: src/admin/IntegrationsTab.jsx:469
 msgid "AI Limits"
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:407
+#: src/admin/IntegrationsTab.jsx:470
 msgid "Keeps costs predictable. The whole site can send 100 requests an hour, and you can also limit each author’s cards per month."
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:422
+#: src/admin/IntegrationsTab.jsx:485
 msgid "Limit how many cards each author can draft"
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:434
+#: src/admin/IntegrationsTab.jsx:497
 msgid "Cards per month"
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:438
+#: src/admin/IntegrationsTab.jsx:501
 msgid "cards per month"
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:448
+#: src/admin/IntegrationsTab.jsx:511
 msgid "Administrators aren’t limited."
 msgstr ""
 
 #. translators: 1: number so far, 2: total number
-#: src/admin/IntegrationsTab.jsx:462
+#: src/admin/IntegrationsTab.jsx:525
 #, js-format
 msgid "%1$d of %2$d"
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:474
+#: src/admin/IntegrationsTab.jsx:537
 msgid "No one has drafted cards this month."
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:485
+#: src/admin/IntegrationsTab.jsx:548
 msgid "Cards drafted this month"
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:498
+#: src/admin/IntegrationsTab.jsx:561
 msgid "Your data, your account"
 msgstr ""
 
-#: src/admin/IntegrationsTab.jsx:502
-msgid "API keys are encrypted on your site. What authors enter goes only to the provider you choose, and only when they ask for cards. PressPrimer never receives your key or content."
+#: src/admin/IntegrationsTab.jsx:565
+msgid "API keys you add here are encrypted on your site. What authors enter goes only to the provider you choose, and only when they ask for cards. PressPrimer never receives your key or content."
 msgstr ""
 
 #: src/admin/LibraryModal.jsx:83
@@ -2237,19 +2290,19 @@ msgstr ""
 msgid "Average mastery"
 msgstr ""
 
-#: src/admin/RichField.jsx:81
+#: src/admin/RichField.jsx:85
 msgid "Choose an image"
 msgstr ""
 
-#: src/admin/RichField.jsx:82
+#: src/admin/RichField.jsx:86
 msgid "Add to card"
 msgstr ""
 
-#: src/admin/RichField.jsx:208
+#: src/admin/RichField.jsx:213
 msgid "Image"
 msgstr ""
 
-#: src/admin/RichField.jsx:213
+#: src/admin/RichField.jsx:218
 msgid "Math"
 msgstr ""
 
